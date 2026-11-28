@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-11-28
 
+- The rank table under alliance progress no longer runs off the right edge on phones: below 800 px each condition
+  sits on its own line with its holders and value below it, and long names wrap.
 - The imperator badge gets the days it missed back: a data migration credits every day with a counted empire sync
   (the recap's sync count) that has no empire credit yet.
 - Own pages synced every few minutes earn their credits again: an own page (empire, overview, buildings, research)

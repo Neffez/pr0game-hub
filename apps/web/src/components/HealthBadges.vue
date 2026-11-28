@@ -71,7 +71,7 @@ const levels = Array.from({ length: RANK_LEVELS }, (_, i) => i + 1);
         </thead>
         <tbody>
           <tr v-for="c in order" :key="c.key">
-            <td>{{ t(`rank.conditions.${c.key}`) }} <Hint>{{ t(`rank.how.${c.key}`) }}</Hint></td>
+            <td class="cond">{{ t(`rank.conditions.${c.key}`) }} <Hint>{{ t(`rank.how.${c.key}`) }}</Hint></td>
             <td>
               <span v-if="!c.holders.length" class="muted">{{ t('rank.nobody') }}</span>
               <span v-for="(m, i) in c.holders" :key="m.userId" class="hb-holder" :class="{ me: m.userId === ctx?.me.id }"
@@ -114,7 +114,15 @@ const levels = Array.from({ length: RANK_LEVELS }, (_, i) => i + 1);
 .hb-rank-table { width: 100%; border-collapse: collapse; }
 .hb-rank-table th, .hb-rank-table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--border); vertical-align: top; }
 .hb-rank-table .num { text-align: right; white-space: nowrap; }
+.hb-holder { overflow-wrap: anywhere; }
 .hb-holder.me { color: var(--accent); font-weight: 600; }
+@media (max-width: 800px) {
+  /* Stacked rows: the condition on its own line, holder and value side by side below it. */
+  .hb-rank-table thead { display: none; }
+  .hb-rank-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 6px 0; border-top: 1px solid var(--border); }
+  .hb-rank-table td { border-top: 0; padding: 2px 0; min-width: 0; }
+  .hb-rank-table td.cond { grid-column: 1 / -1; font-weight: 600; }
+}
 .hb-ranks { margin-top: 8px; }
 .hb-ranks ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 16px; }
 .hb-ranks li { display: flex; align-items: center; gap: 6px; }
