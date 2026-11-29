@@ -16,6 +16,21 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-11-29',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Raid-Planer: Eine neue eigene Flotte zeigt die Antriebe gleich aus deinem synchronisierten Imperium statt „unbekannt“.',
+        en: 'Raid planner: a new own fleet shows your drive levels from your synced empire right away instead of "unknown".',
+      },
+      {
+        kind: 'fix',
+        de: 'Retime: Zeigt die Übersicht die Schiffe einer feindlichen Flotte nicht (Spionagetechnik zu niedrig), blieb die Tabelle der Geschwindigkeiten leer. Jetzt wählst du das langsamste Schiff der Flotte, dann erscheinen die Geschwindigkeiten.',
+        en: 'Retime: when the overview hides the ships of a hostile fleet (espionage technology too low), the speed table stayed empty. Now you pick the fleet\'s slowest ship and the speeds appear.',
+      },
+    ],
+  },
+  {
     date: '2026-11-28',
     items: [
       {

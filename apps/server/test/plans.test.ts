@@ -252,6 +252,11 @@ describe('attack plans', () => {
     expect((await call('PUT', `/plans/${created.id}/enemy`, carol, body)).statusCode).toBe(200);
     expect((await call('PUT', `/plans/${created.id}/enemy`, carol, { percent: 75 })).json().code).toBe('plan_speed_invalid');
     expect((await call('PUT', `/plans/${created.id}/enemy`, carol, { departure_from: dep })).json().code).toBe('plan_time_invalid');
+    // the slowest ship by hand (for fleets the overview shows without ships), and dropped again
+    expect((await call('PUT', `/plans/${created.id}/enemy`, carol, { slowest_ship: 401 })).json().code).toBe('plan_ships_invalid');
+    expect((await call('PUT', `/plans/${created.id}/enemy`, carol, { slowest_ship: 203 })).statusCode).toBe(200);
+    expect((await call('GET', '/plans', dave)).json().find((p: any) => p.id === created.id).enemy.slowest_ship).toBe(203);
+    expect((await call('PUT', `/plans/${created.id}/enemy`, carol, { slowest_ship: null })).statusCode).toBe(200);
     plan = (await call('GET', '/plans', dave)).json().find((p: any) => p.id === created.id);
     expect(plan.target_time).toBe(attacks[0].arrival + 5000);
     expect(plan.enemy).toMatchObject({ drives: { 115: 10, 117: 8, 118: 7 }, drives_source: 'manual', departure: { from: dep, to: dep + 300 }, percent: 70, buffer: 3, updated_by: 'carol' });

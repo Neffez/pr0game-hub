@@ -2,6 +2,16 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-11-29
+
+- Raid planner retime fixes:
+  - A new own fleet in a plan shows the member's drive levels from their empire page (or the newest spy report with
+    research) as soon as the fleet form opens; before, it showed 0 and "unknown" until the fleet was saved.
+  - Hostile attacks whose ships the overview hides (espionage technology too low) had no speed candidates, so the
+    "enemy speed" table stayed empty. The retime panel now says so and lets participants pick the fleet's slowest
+    ship; the candidates, the flight calculator link and the server's return home follow it. New column
+    `attack_plan_enemy.slowest_ship` (migration 106), `slowest_ship` on `PlanEnemy` and in `PUT /plans/{id}/enemy`.
+
 ## 2026-11-28
 
 - The rank table under alliance progress no longer runs off the right edge on phones: below 800 px each condition

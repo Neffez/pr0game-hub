@@ -33,6 +33,10 @@ interface OwnEmpire {
   /** where the planets come from: the member's empire page or the spy reports of their player */
   source?: 'empire' | 'spy';
   time?: number;
+  /** research levels by id (from spy reports only when one showed research) */
+  research?: Record<string, number>;
+  /** when the research was seen */
+  researchTime?: number;
 }
 /** Latest empire pages of the members whose fleets are edited, by user id; without one put together from spy reports. */
 const empires = reactive<Record<number, OwnEmpire>>({});
@@ -43,9 +47,9 @@ async function loadEmpire(userId: number) {
   try {
     const r = await uniApi<Imperium>(uni.value, `/imperium?user=${userId}`);
     empires[userId] = r.empire
-      ? { ...r.empire.data, source: 'empire', time: r.empire.time }
+      ? { ...r.empire.data, source: 'empire', time: r.empire.time, researchTime: r.empire.time }
       : r.spy
-        ? { planets: r.spy.planets, source: 'spy', time: r.spy.time }
+        ? { planets: r.spy.planets, source: 'spy', time: r.spy.time, ...(r.spy.researchTime != null ? { research: r.spy.research, researchTime: r.spy.researchTime } : {}) }
         : { planets: [] };
   } catch {
     empires[userId] = { planets: [] };
@@ -107,6 +111,22 @@ watch(
       ships: Object.fromEntries(Object.entries(f?.ships ?? {}).map(([id, n]) => [Number(id), n])),
       speed: f?.speed ?? 100,
       from: {},
+    });
+  },
+  { immediate: true },
+);
+/**
+ * A fleet without drive levels yet (a new one) takes them from the member's empire page or spy report once it is
+ * loaded, as the server fills them when the fleet is saved.
+ */
+watch(
+  [ownEmpire, open],
+  ([e]) => {
+    if (!e?.research || e.researchTime == null || form.drivesSource || form.drivesChanged || form.drivesReset) return;
+    Object.assign(form, {
+      drives: Object.fromEntries(DRIVE_IDS.map((id) => [id, Number(e.research![id] ?? 0)])),
+      drivesSource: e.source ?? null,
+      drivesTime: e.researchTime,
     });
   },
   { immediate: true },

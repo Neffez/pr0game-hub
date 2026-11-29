@@ -9,9 +9,13 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { readError, uniApi } from '../api';
 import { useUni } from '../composables';
-import { abbr, duration, fmt, numDate } from '../format';
+import { abbr, duration, fmt, name, numDate } from '../format';
 import { intlLocale } from '../i18n';
-import { bufferRating, candidateHome, DEFAULT_BUFFER, DRIVES_MAX_AGE, enemyCalcLink, enemyCandidates, fromLocalInput, toLocalInput, type AttackPlan, type PlanEnemy } from '../plans';
+import {
+  bufferRating, candidateHome, DEFAULT_BUFFER, DRIVES_MAX_AGE, enemyCalcLink, enemyCandidates, followedFleet, fromLocalInput, shipsUnknown, toLocalInput,
+  type AttackPlan, type PlanEnemy,
+} from '../plans';
+import { fleetShips } from '../units';
 
 /**
  * Retime analysis of a plan's hostile fleet: speed candidates of its return home, narrowed by departure window,
@@ -36,6 +40,7 @@ const draft = reactive({
   recallLead: true,
   percent: null as number | null,
   buffer: DEFAULT_BUFFER,
+  slowest: null as number | null,
 });
 const dirty = ref(false);
 function reset() {
@@ -50,6 +55,7 @@ function reset() {
     recallLead: e.recall_lead,
     percent: e.percent,
     buffer: e.buffer,
+    slowest: e.slowest_ship,
   });
   dirty.value = false;
 }
@@ -68,7 +74,18 @@ const input = computed(() => ({
   departure: win(draft.depFrom, draft.depTo),
   recall: win(draft.recFrom, draft.recTo),
   recall_lead: draft.recallLead,
+  slowest_ship: draft.slowest,
 }));
+/** The overview showed none of the followed fleet's ships (espionage technology too low): the slowest ship is entered by hand. */
+const noShips = computed(() => shipsUnknown(followedFleet(input.value)?.ships));
+/** Ships to pick as the slowest. */
+const slowestOptions = computed(() => fleetShips());
+function pickSlowest() {
+  // the candidates change with the ship: the speed is picked again
+  draft.percent = null;
+  touch();
+  speedsSection.value?.open();
+}
 const candidates = computed(() => enemyCandidates(ctx.value!.universe.settings, input.value));
 const chosen = computed(() => candidates.value.find((c) => c.percent === draft.percent) ?? null);
 /** Landing back home: shown by a phalanx, else the chosen candidate. */
@@ -126,9 +143,11 @@ const speedsTitle = computed(() =>
 
 const clock = (epoch: number) => new Date(epoch * 1000).toLocaleTimeString(intlLocale(), { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', second: '2-digit' });
 const ships = (s: Record<string, number>) =>
-  Object.entries(s)
-    .map(([id, n]) => `${fmt(n)} ${abbr(Number(id))}`)
-    .join(', ');
+  shipsUnknown(s)
+    ? t('retime.shipsHidden')
+    : Object.entries(s)
+      .map(([id, n]) => `${fmt(n)} ${abbr(Number(id))}`)
+      .join(', ');
 const drivesOld = computed(() => {
   const e = enemy.value;
   return !e.drives_time || nowSec() - e.drives_time > DRIVES_MAX_AGE;
@@ -148,6 +167,7 @@ async function save() {
         recall_lead: draft.recallLead,
         percent: draft.percent,
         buffer: draft.buffer,
+        slowest_ship: draft.slowest,
         ...(targetTime.value ? { target_time: targetTime.value } : {}),
       },
     });
@@ -174,6 +194,15 @@ async function save() {
       </div>
       <span v-else>{{ ships(enemy.fleets[0]?.ships ?? {}) }}</span>
     </EnemySummary>
+
+    <div v-if="noShips" class="notice warn-box">
+      <Icon name="warning" :size="14" />
+      <span class="grow small">{{ t('retime.shipsUnknown') }}</span>
+      <select v-model.number="draft.slowest" :disabled="!editable" :aria-label="t('retime.slowestShip')" @change="pickSlowest">
+        <option :value="null">{{ t('retime.slowestShip') }} …</option>
+        <option v-for="id in slowestOptions" :key="id" :value="id">{{ name(id) }}</option>
+      </select>
+    </div>
 
     <div v-if="recallSeen" class="notice warn-box">
       <Icon name="warning" :size="14" />
@@ -222,7 +251,8 @@ async function save() {
 
     <!-- one option per speed: when the enemy launched and when it is back home -->
     <Section ref="speedsSection" :title="speedsTitle" :card="false" :default-open="speedsOpen" class="speeds">
-    <div class="cands" role="radiogroup" :aria-label="t('plans.speed')">
+    <p v-if="!candidates.length" class="muted small">{{ t('retime.noCandidates') }}</p>
+    <div v-else class="cands" role="radiogroup" :aria-label="t('plans.speed')">
       <div class="cand cand-head" aria-hidden="true">
         <span />
         <span>{{ t('plans.speed') }}</span>

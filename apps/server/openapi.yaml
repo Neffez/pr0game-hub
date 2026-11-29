@@ -2003,7 +2003,7 @@ components:
     PlanEnemy:
       type: object
       description: 'The hostile fleet of a retime or hold plan and the inputs on it, shared by all participants'
-      required: [member_id, member, from, to, fleets, follow, arrival, first_seen, drives, drives_source, drives_time, departure, recall, recall_lead, recall_seen, hold_offset, planet_ships, phalanx, percent, buffer, updated_at, updated_by]
+      required: [member_id, member, from, to, fleets, follow, arrival, first_seen, drives, drives_source, drives_time, departure, recall, recall_lead, recall_seen, hold_offset, planet_ships, phalanx, slowest_ship, percent, buffer, updated_at, updated_by]
       properties:
         member_id: { type: [integer, 'null'], description: The attacked member }
         member: { type: [string, 'null'] }
@@ -2030,6 +2030,7 @@ components:
         recall_seen: { oneOf: [{ $ref: '#/components/schemas/Window' }, { type: 'null' }], description: 'The attack vanished from the member''s overview between these pastes, before it arrived: likely recalled' }
         hold_offset: { type: integer, description: 'Hold plans: seconds from the impact the hold fleets land' }
         planet_ships: { type: [object, 'null'], additionalProperties: { type: integer }, description: 'Hold plans: ships on the attacked planet changed by hand; null: from the empire page or spy report' }
+        slowest_ship: { type: [integer, 'null'], description: 'Retime plans: slowest ship of the followed fleet entered by hand; it decides the speed candidates while the overview shows none of the fleet''s ships (espionage technology too low)' }
         phalanx:
           type: [object, 'null']
           description: Landing back home as a pasted phalanx showed it
@@ -9619,7 +9620,7 @@ paths:
       tags: [Combat]
       operationId: updatePlanEnemy
       security: [{ sessionCookie: [] }]
-      description: Updates the enemy fleet of a retime or hold plan.
+      description: 'Updates the enemy fleet of a retime or hold plan: followed fleet, drives, departure and recall window, speed, buffer, target time; `slowest_ship` (ship id 200-299 or null) for a fleet whose ships the overview does not show; hold plans `hold_offset` and `planet_ships`.'
       parameters:
         - { $ref: '#/components/parameters/Uni' }
         - { $ref: '#/components/parameters/PlanId' }

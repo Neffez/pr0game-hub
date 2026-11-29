@@ -71,6 +71,8 @@ interface EnemyBody {
   hold_offset?: number;
   /** hold plans: ships on the attacked planet for the simulators, null = from the empire page or spy report again */
   planet_ships?: Record<string, unknown> | null;
+  /** retime plans: slowest ship of the followed fleet when the overview shows none of its ships, null = none */
+  slowest_ship?: number | null;
 }
 
 interface FleetRow {
@@ -343,6 +345,7 @@ export function plansRoutes(app: FastifyInstance, db: DB) {
     hold_offset: e.hold_offset,
     planet_ships: e.planet_ships != null ? (JSON.parse(e.planet_ships) as Record<string, number>) : null,
     phalanx: e.phalanx_home != null ? { home: e.phalanx_home, time: e.phalanx_time } : null,
+    slowest_ship: e.slowest_ship,
     percent: e.percent,
     buffer: e.buffer,
     updated_at: e.updated_at,
@@ -647,6 +650,11 @@ export function plansRoutes(app: FastifyInstance, db: DB) {
     if (b.planet_ships !== undefined) {
       if (plan.mission !== 'hold') throw new HttpError(400, 'plan_enemy_invalid', 'Planet ships only for hold plans');
       set.planet_ships = b.planet_ships === null ? null : JSON.stringify(shipsOf(b.planet_ships));
+    }
+    if (b.slowest_ship !== undefined) {
+      const v = b.slowest_ship;
+      if (v != null && !(Number.isInteger(v) && v >= 200 && v <= 299)) throw new HttpError(400, 'plan_ships_invalid', 'Invalid ships');
+      set.slowest_ship = v;
     }
     const targetTime =
       plan.mission === 'hold' ? enemy.arrival + ((set.hold_offset as number | undefined) ?? enemy.hold_offset)

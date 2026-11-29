@@ -51,20 +51,34 @@ export type GuestFleet = AttackPlan['guests'][number];
 export type OwnAttack = Schema<'OwnAttack'>;
 
 /** Inputs of the enemy analysis (plan enemy or form values). */
-export type EnemyInput = Pick<PlanEnemy, 'from' | 'to' | 'fleets' | 'follow' | 'arrival' | 'first_seen' | 'drives' | 'departure' | 'recall' | 'recall_lead'>;
+export type EnemyInput = Pick<PlanEnemy, 'from' | 'to' | 'fleets' | 'follow' | 'arrival' | 'first_seen' | 'drives' | 'departure' | 'recall' | 'recall_lead'> &
+  Partial<Pick<PlanEnemy, 'slowest_ship'>>;
+
+/** The enemy fleet the retime follows: the ACS lead after its recall (all fleets come back with it), else the chosen one. */
+export const followedFleet = (e: EnemyInput) => e.fleets[e.recall && e.recall_lead ? 0 : e.follow] ?? e.fleets[0];
+
+/** The overview showed none of the fleet's ships (espionage technology too low): no speed candidates without help. */
+export const shipsUnknown = (ships: Record<string, number> | undefined) => !Object.values(ships ?? {}).some((n) => n > 0);
+
+/**
+ * Ships deciding the speed of the followed fleet: those the overview showed, or the slowest ship entered by hand when
+ * it showed none. Like `followedShips` in the server's `repo/plans.ts`.
+ */
+export const followedShips = (e: EnemyInput): Record<string, number> => {
+  const ships = followedFleet(e)?.ships ?? {};
+  return shipsUnknown(ships) && e.slowest_ship != null ? { [e.slowest_ship]: 1 } : ships;
+};
 
 /**
  * Speed candidates of the followed enemy fleet. After a recall of the ACS lead all fleets come back with the lead,
  * so the lead's candidates count then.
  */
 export function enemyCandidates(u: UniverseSettings, e: EnemyInput): RetimeCandidate[] {
-  const index = e.recall && e.recall_lead ? 0 : e.follow;
-  const fleet = e.fleets[index] ?? e.fleets[0];
-  if (!fleet) return [];
+  if (!followedFleet(e)) return [];
   return retimeCandidates(u, {
     from: [e.from.g, e.from.s, e.from.p],
     to: [e.to.g, e.to.s, e.to.p],
-    ships: fleet.ships,
+    ships: followedShips(e),
     drives: drivesFromResearch(e.drives),
     arrival: e.arrival,
     firstSeen: e.first_seen,
@@ -97,8 +111,7 @@ export function fleetCalcLink(u: UniverseSettings, plan: AttackPlan, f: PlanFlee
  * ship, drives and the buffer.
  */
 export function enemyCalcLink(u: UniverseSettings, e: EnemyInput & Pick<PlanEnemy, 'percent' | 'buffer'>, own?: PlanFleet): string {
-  const fleet = e.fleets[e.recall && e.recall_lead ? 0 : e.follow] ?? e.fleets[0];
-  const extra: Record<string, string | number> = { m: 'retime', ships: shipsParam(fleet?.ships ?? {}), ea: e.arrival };
+  const extra: Record<string, string | number> = { m: 'retime', ships: shipsParam(followedShips(e)), ea: e.arrival };
   if (e.percent) extra.spd = e.percent / 10;
   if (e.first_seen !== e.arrival) extra.eo = e.first_seen;
   extra.eout = e.recall ? 'recall' : 'impact';

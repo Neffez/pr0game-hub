@@ -2838,7 +2838,7 @@ export type paths = {
             cookie?: never;
         };
         get?: never;
-        /** @description Updates the enemy fleet of a retime or hold plan. */
+        /** @description Updates the enemy fleet of a retime or hold plan: followed fleet, drives, departure and recall window, speed, buffer, target time; `slowest_ship` (ship id 200-299 or null) for a fleet whose ships the overview does not show; hold plans `hold_offset` and `planet_ships`. */
         put: operations["updatePlanEnemy"];
         post?: never;
         delete?: never;
@@ -4929,6 +4929,8 @@ export type components = {
             planet_ships: {
                 [key: string]: number;
             } | null;
+            /** @description Retime plans: slowest ship of the followed fleet entered by hand; it decides the speed candidates while the overview shows none of the fleet's ships (espionage technology too low) */
+            slowest_ship: number | null;
             /** @description Landing back home as a pasted phalanx showed it */
             phalanx: {
                 home: number;

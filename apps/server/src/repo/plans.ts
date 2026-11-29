@@ -67,6 +67,8 @@ export interface EnemyRow {
   planet_ships: string | null;
   phalanx_home: number | null;
   phalanx_time: number | null;
+  /** slowest ship of the followed fleet entered by hand, counts while the overview shows none of its ships */
+  slowest_ship: number | null;
   /** seconds the impact moved since the last read (a newer overview paste), set by `enemiesOf` */
   moved?: number;
 }
@@ -245,6 +247,13 @@ export function followEnemies(db: DB, plans: Pick<PlanRow, 'id' | 'mission' | 't
 }
 
 /**
+ * Ships deciding the speed of the followed enemy fleet: those the overview showed, or the slowest ship entered by hand
+ * when it showed none (espionage technology too low). Like `followedShips` in the web app's `plans.ts`.
+ */
+export const followedShips = (ships: Record<string, number>, slowest: number | null): Record<string, number> =>
+  Object.values(ships).some((n) => n > 0) || slowest == null ? ships : { [slowest]: 1 };
+
+/**
  * Landing back home of a retime's enemy fleet as the retime panel derives it: followed fleet (the lead after a recall
  * of the whole ACS), chosen speed or full speed until one is chosen; null without a known ship.
  */
@@ -256,7 +265,7 @@ export function retimeHome(u: UniverseSettings, e: EnemyRow, ships: ShipCatalog)
   const c = retimeCandidates(u, {
     from: [e.from_g, e.from_s, e.from_p],
     to: [e.to_g, e.to_s, e.to_p],
-    ships: fleet.ships,
+    ships: followedShips(fleet.ships, e.slowest_ship),
     drives: drivesFromResearch(JSON.parse(e.drives) as Record<number, number>),
     arrival: e.arrival,
     firstSeen: e.first_seen,
