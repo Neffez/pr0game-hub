@@ -4,6 +4,15 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-11-30
 
+- Build order ship steps follow the own fleets:
+  - Own ships that were in flight when a planet's ship counts were synced and come back count as on the planet
+    (`BuildPlanet.away` in `GET /buildings`, from the fleet list synced last before the counts; fleets recalled later
+    are left out). A fleet save no longer keeps a "+1 battleship" step open or lets the returning fleet check off one.
+  - A deployment between two own planets that has landed (fleet history, counts of both planets synced after the
+    arrival) moves the base of the ship steps from the start to the target, once (`BuildOrder.moved`, kept by the
+    server and dropped with the fleet history; it raises the revision). Open steps stay "this many more than there
+    are": 1 more battleship after stationing 7 elsewhere is 1, not 8, also when it was built before the next sync. The
+    base of ships and defense may go below 0 now.
 - Build order: ships and defense added by hand or from the upgrade and defense advisors count from the units the
   planet has now (shipyard queue included). Before, with earlier steps of the same unit on the planet, the base was
   not raised, so with 7 battleships on the planet a step "+1 battleship" counted as the 1st and was checked off at

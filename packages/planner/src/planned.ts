@@ -78,6 +78,7 @@ export function assignPlanet(order: BuildOrder, from: string, to: string): Build
   const planned = Object.fromEntries(Object.entries(order.planned ?? {}).filter(([k]) => k !== from));
   const out: BuildOrder = { base: { ...order.base, planets: basePlanets }, planets };
   if (Object.keys(planned).length) out.planned = planned;
+  if (order.moved) out.moved = order.moved;
   return out;
 }
 

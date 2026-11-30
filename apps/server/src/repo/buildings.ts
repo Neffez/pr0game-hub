@@ -10,7 +10,7 @@ import { catalogOf, type GroupContext } from '../context.js';
 import type { DB } from '../db.js';
 import { events } from '../events.js';
 import { latestEmpire } from './empire.js';
-import { sharedFleets, type StoredFleet } from './fleets.js';
+import { fleetLists, sharedFleets, shipsAwayAt, type StoredFleet } from './fleets.js';
 import { shipsKey } from './hostile.js';
 import { catchUpRecords } from './catchUpRecords.js';
 import { memberPlayer } from './members.js';
@@ -299,6 +299,12 @@ export function buildingsState(db: DB, ctx: GroupContext, userId: number, t = ct
   // a research lab or TechnoDome in any build queue blocks research everywhere
   const lab = labBusy([...planets.values()], researchPages[0] ?? null, overview, t);
   for (const bp of planets.values()) bp.planet.busy!.lab = lab;
+  // own ships in flight when the ship counts were synced: build orders count them as on the planet
+  const lists = fleetLists(db, ctx.groupId, userId);
+  for (const bp of planets.values()) {
+    const away = bp.unitsTime.fleet != null ? shipsAwayAt(lists, bp.unitsTime.fleet).get(bp.key) : undefined;
+    if (away) bp.planet.away = away;
+  }
   for (const bp of planets.values()) {
     // builds finished since then raise the level
     while (bp.planet.queue[0]?.end != null && bp.planet.queue[0].end <= t) {

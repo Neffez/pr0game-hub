@@ -107,4 +107,9 @@ export interface BuildOrder {
   planets: Record<string, Step[]>;
   /** details of the planned planets (keys `0:0:<n>:planet` of `planets`) */
   planned?: Record<string, PlannedPlanet>;
+  /**
+   * Deployments already applied to the base (`moveUnits`), kept by the server while its fleet history has them: start,
+   * target, arrival. Not sent by clients.
+   */
+  moved?: { from: string; to: string; at: number }[];
 }

@@ -345,3 +345,86 @@ describe('build order', () => {
     expect(db.prepare('SELECT COUNT(*) FROM build_orders').pluck().get()).toBe(0);
   });
 });
+
+describe('build order ship steps and own fleets', () => {
+  const A = '2:1:1:planet';
+  const B = '2:1:2:planet';
+  const body = (p: number) => ({ coords: { g: 2, s: 1, p }, type: 'planet', name: null });
+  const planetOf = (p: number, units: Record<number, number>) => ({
+    name: `P${p}`, coords: { g: 2, s: 1, p }, type: 'planet', values: { 1: 10, 21: 5, ...units }, fields: { used: 30, max: 163 },
+    resources: { 901: 0, 902: 0, 903: 0 }, perHour: { 901: 0, 902: 0, 903: 0 }, building: null, temp: 40,
+  });
+  const syncEmpire = (at: number, a: Record<number, number>, b: Record<number, number>) =>
+    db.prepare('INSERT INTO empire_snapshots (group_id, user_id, created_at, data) VALUES (?, ?, ?, ?)').run(
+      group, ids.dave, at, JSON.stringify({ kind: 'empire', research: {}, planets: [planetOf(1, a), planetOf(2, b)] }),
+    );
+  const syncFleets = (at: number, fleets: object[]) =>
+    db.prepare('INSERT INTO fleet_snapshots (group_id, user_id, page_time, data) VALUES (?, ?, ?, ?)').run(group, ids.dave, at, JSON.stringify(fleets));
+  const fleet = (f: object) => ({ owner: 'own', player: null, missionName: '', resources: null, seconds: 0, clock: null, acs: null, ...f });
+  const catchUp = async () => {
+    const { catchUpBuildState } = await import('../src/repo/buildOrders.js');
+    const { resolveGroup, getUniverse } = await import('../src/context.js');
+    catchUpBuildState(db, resolveGroup(db, { id: ids.dave, username: 'dave', isAdmin: false } as never, getUniverse(db, 'u8'), group));
+  };
+  const stored = () => db.prepare('SELECT data, revision FROM build_orders WHERE user_id = ?').get(ids.dave) as { data: string; revision: number };
+  const start = async (o: object) => {
+    expect((await call('PUT', '/u8/build-order', h.dave, { order: o })).statusCode).toBe(200);
+    db.prepare('UPDATE build_orders SET created_at = ? WHERE user_id = ?').run(t - 10000, ids.dave);
+  };
+
+  beforeEach(() => {
+    // empire pages stay (a reused row id would hit the parsed page cache): each test syncs a newer one
+    for (const table of ['fleet_snapshots', 'build_orders']) db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).run(ids.dave);
+  });
+
+  it('counts own ships in flight as on the planet: a fleet save neither reopens nor checks off a step', async () => {
+    // 7 battleships fly out from A before the empire page is synced; the list shows the flight out and back
+    syncFleets(t - 500, [
+      fleet({ mission: 3, phase: 'out', ships: { 207: 7 }, arrival: t + 500, from: body(1), to: body(9) }),
+      fleet({ mission: 3, phase: 'return', ships: { 207: 7 }, arrival: t + 1000, from: body(9), to: body(1) }),
+    ]);
+    syncEmpire(t - 100, {}, {});
+    const buildings = (await call('GET', '/u8/buildings', h.dave)).json();
+    expect(buildings.planets.find((p: { key: string }) => p.key === A).planet.away).toEqual({ 207: 7 });
+    // 1 battleship more is the 8th
+    await start({ base: { planets: {}, research: {} }, planets: {} });
+    const res = (await call('GET', '/u8/build-order', h.dave)).json().buildOrder;
+    const { insertSteps } = await import('@pr0hub/planner');
+    const added = insertSteps(res.order, A, [{ kind: 'ship', element: 207, count: 1 }], 0, buildings, () => 's');
+    expect(added.base.planets[A]).toEqual({ 207: 7 });
+    await call('PATCH', '/u8/build-order', h.dave, { planets: added.planets, base: added.base });
+    expect((await call('GET', '/u8/build-order', h.dave)).json().buildOrder.order.planets[A][0].done).toBeUndefined();
+    // built while the fleet is away: done
+    syncEmpire(t - 50, { 207: 1 }, {});
+    expect((await call('GET', '/u8/build-order', h.dave)).json().buildOrder.order.planets[A][0].done).toBe(true);
+  });
+
+  it('moves the base of ship steps with a landed deployment, once', async () => {
+    // A had 7 battleships (+1 planned: the 8th), B none (+2 planned)
+    await start({
+      base: { planets: { [A]: { 207: 7 }, [B]: { 207: 0 } }, research: {} },
+      planets: { [A]: [{ id: 'a', kind: 'ship', element: 207, count: 1 }], [B]: [{ id: 'b', kind: 'ship', element: 207, count: 2 }] },
+    });
+    // the 7 are stationed on B; 1 is built on A before the next sync
+    syncFleets(t - 5000, [fleet({ mission: 4, phase: 'out', ships: { 207: 7 }, arrival: t - 4000, from: body(1), to: body(2) })]);
+    syncFleets(t - 3000, []);
+    syncEmpire(t - 10, { 207: 1 }, { 207: 7 });
+    const revision = stored().revision;
+    await catchUp();
+    const order = JSON.parse(stored().data);
+    expect(order.base.planets).toEqual({ [A]: { 207: 0 }, [B]: { 207: 7 } });
+    expect(order.moved).toEqual([{ from: A, to: B, at: t - 4000 }]);
+    // A's 1 more is built, B's 2 more are not there yet
+    expect(order.planets[A][0].done).toBe(true);
+    expect(order.planets[B][0].done).toBeUndefined();
+    expect(stored().revision).toBe(revision + 1);
+    // applied once; a client write keeps what was applied
+    await catchUp();
+    expect(JSON.parse(stored().data).base.planets).toEqual({ [A]: { 207: 0 }, [B]: { 207: 7 } });
+    const current = (await call('GET', '/u8/build-order', h.dave)).json().buildOrder.order;
+    await call('PATCH', '/u8/build-order', h.dave, { planets: current.planets, base: current.base });
+    expect(JSON.parse(stored().data).moved).toHaveLength(1);
+    await catchUp();
+    expect(JSON.parse(stored().data).base.planets).toEqual({ [A]: { 207: 0 }, [B]: { 207: 7 } });
+  });
+});

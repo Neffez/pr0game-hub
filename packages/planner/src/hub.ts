@@ -39,9 +39,16 @@ export interface HubState {
   colonizing?: { coords: { g: number; s: number; p: number }; at: number; resources: Record<number, number> }[];
 }
 
-/** Building levels after the build queue and unit counts with the shipyard queue of a planet. */
-export function levelsAfterQueue(p: Pick<BuildPlanet, 'values' | 'queue' | 'shipyard'>): Record<string, number> {
+/** Building levels and unit counts of a planet as built, with its own ships in flight (`away`). */
+export function levelsBuilt(p: Pick<BuildPlanet, 'values' | 'away'>): Record<string, number> {
   const out: Record<string, number> = { ...p.values };
+  for (const [id, n] of Object.entries(p.away ?? {})) out[id] = (out[id] ?? 0) + n;
+  return out;
+}
+
+/** Building levels after the build queue and unit counts with the shipyard queue and the ships in flight of a planet. */
+export function levelsAfterQueue(p: Pick<BuildPlanet, 'values' | 'queue' | 'shipyard' | 'away'>): Record<string, number> {
+  const out = levelsBuilt(p);
   for (const q of p.queue) out[q.id] = levelAfter(q);
   for (const [id, n] of Object.entries(p.shipyard ?? {})) out[id] = (out[id] ?? 0) + n;
   return out;
@@ -98,8 +105,48 @@ export function doneStateOf(step: Step, target: number | undefined, key: string,
     return (researchAfterQueue(hub)[step.element] ?? 0) >= target ? 'queued' : 'open';
   }
   if (!p) return 'open';
-  if ((p.planet.values[step.element] ?? 0) >= target) return 'done';
+  if ((levelsBuilt(p.planet)[step.element] ?? 0) >= target) return 'done';
   return (levelsAfterQueue(p.planet)[step.element] ?? 0) >= target ? 'queued' : 'open';
+}
+
+/** A deployment of own ships from one planet to another that has landed (hub keys, arrival epoch seconds). */
+export interface UnitMove {
+  from: string;
+  to: string;
+  at: number;
+  /** element id -> count */
+  ships: Record<string, number>;
+}
+
+/** Moves of the same flight differ by up to this much in their arrival (two fleet lists, seconds). */
+const MOVE_TOLERANCE = 5;
+
+/**
+ * Applies landed deployments to the base of the ship steps: units stationed on another planet leave the base of the
+ * start and join the one of the target, so open steps stay "this many more than there are" on both (1 battleship
+ * more is still 1 more, not 8 after 7 left). Only planets with steps of the element change (without steps, a new step
+ * starts from the hub anyway); the base can go below 0 when units of steps already checked off left. Each move counts
+ * once: applied ones are kept in `moved` (dropped once their arrival is before `keepSince`, when a new one comes).
+ * Returns the build order changed, null when there is no new move.
+ */
+export function moveUnits(order: BuildOrder, moves: UnitMove[], keepSince: number): BuildOrder | null {
+  const known = (order.moved ?? []).filter((m) => m.at >= keepSince);
+  const fresh = moves.filter((m) => !known.some((k) => k.from === m.from && k.to === m.to && Math.abs(k.at - m.at) <= MOVE_TOLERANCE));
+  if (!fresh.length) return null;
+  const base: Base = { planets: { ...order.base.planets }, research: order.base.research };
+  const hasSteps = (key: string, id: number) => (order.planets[key] ?? []).some((s) => (s.kind === 'ship' || s.kind === 'defense') && s.element === id);
+  const shift = (key: string, id: number, n: number) => {
+    if (hasSteps(key, id)) base.planets[key] = { ...base.planets[key], [id]: (base.planets[key]?.[id] ?? 0) + n };
+  };
+  for (const m of fresh) {
+    for (const [id, n] of Object.entries(m.ships)) {
+      shift(m.from, Number(id), -n);
+      shift(m.to, Number(id), n);
+    }
+  }
+  const moved = [...known, ...fresh.map(({ from, to, at }) => ({ from, to, at }))];
+  const { moved: _, ...rest } = order;
+  return moved.length ? { ...rest, base, moved } : { ...rest, base };
 }
 
 /** An own fleet movement as the hub synced it (current list or history), planets by key. */

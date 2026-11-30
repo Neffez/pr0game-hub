@@ -1,9 +1,12 @@
-import { assignSynced, detectDone, simulate, withPlanned, type BuildOrder, type HubState, type OwnFleet, type Simulation, type Step, type StepResult } from '@pr0hub/planner';
+import { assignSynced, detectDone, moveUnits, simulate, withPlanned, type BuildOrder, type HubState, type OwnFleet, type Simulation, type Step, type StepResult, type UnitMove } from '@pr0hub/planner';
 import { planetStartResources, type UniverseSettings } from '@pr0hub/core/universe';
 import type { GroupContext } from '../context.js';
 import type { DB } from '../db.js';
 import { buildingsState, pruneAlerts, type BuildingPlanet, type BuildingsState } from './buildings.js';
 import { fleetHistory, sharedFleets, type StoredFleet } from './fleets.js';
+
+/** game mission id of a deployment */
+const DEPLOY = 4;
 
 /**
  * A member's build order (`build_orders`): the steps per planet with their base, and where it came from (`meta`, as
@@ -51,7 +54,31 @@ export function stampAdded(order: BuildOrder, stored: BuildOrder | null, t: numb
       }),
     ]),
   );
-  return { ...order, planets };
+  return withMoved({ ...order, planets }, stored);
+}
+
+/** `order` with the deployments `stored` has applied (`moved`, kept by the server; clients do not send it). */
+export function withMoved(order: BuildOrder, stored: BuildOrder | null): BuildOrder {
+  const { moved: _, ...rest } = order;
+  return stored?.moved?.length ? { ...rest, moved: stored.moved } : rest;
+}
+
+/**
+ * Landed deployments of the member's own ships between two of their planets since `since` (fleet history: lists
+ * synced after the arrival confirm the landing). Only once the ship counts of both planets are synced after the arrival:
+ * before, the start would still count the ships and the target not yet.
+ */
+function landedMoves(db: DB, groupId: number, userId: number, state: BuildingsState, since: number): UnitMove[] {
+  const planet = (b: StoredFleet['from'] | null) => (b && (b.type === 'planet' || b.type === 'moon') ? state.planets.find((p) => p.key === `${b.coords.g}:${b.coords.s}:${b.coords.p}:${b.type}`) : undefined);
+  const out: UnitMove[] = [];
+  for (const f of fleetHistory(db, groupId, userId, userId, since)) {
+    if (f.owner !== 'own' || f.mission !== DEPLOY || f.phase !== 'out' || !Object.keys(f.ships ?? {}).length) continue;
+    const from = planet(f.from);
+    const to = planet(f.to);
+    if (!from || !to || from === to || (from.unitsTime.fleet ?? 0) < f.arrival || (to.unitsTime.fleet ?? 0) < f.arrival) continue;
+    out.push({ from: from.key, to: to.key, at: f.arrival, ships: Object.fromEntries(Object.entries(f.ships).map(([id, n]) => [id, n])) });
+  }
+  return out;
 }
 
 /** The member's own fleet movements (newest list and history since `since`), planets by hub key. */
@@ -71,16 +98,25 @@ function ownFleets(db: DB, groupId: number, userId: number, since: number): OwnF
 export function syncBuildOrder(
   db: DB, ctx: Pick<GroupContext, 'groupId'>, userId: number, stored: StoredBuildOrder, state: BuildingsState, persist = true,
 ): StoredBuildOrder {
-  const ids = new Set(detectDone(stored.order, state, ownFleets(db, ctx.groupId, userId, stored.createdAt), stored.createdAt));
-  if (!ids.size) return stored;
+  // ships stationed on another planet move the base first, so the steps count from the units there now; deployments
+  // landed before the build order was imported or started are in its base already
+  // (the fleet history goes back to the oldest list kept: older applied ones cannot come again and are dropped)
+  const oldest = db.prepare('SELECT MIN(page_time) FROM fleet_snapshots WHERE group_id = ? AND user_id = ?').pluck().get(ctx.groupId, userId) as number | null;
+  const moved = oldest == null ? null : moveUnits(stored.order, landedMoves(db, ctx.groupId, userId, state, stored.createdAt), Math.max(stored.createdAt, oldest));
+  const from = moved ?? stored.order;
+  const ids = new Set(detectDone(from, state, ownFleets(db, ctx.groupId, userId, stored.createdAt), stored.createdAt));
+  if (!ids.size && !moved) return stored;
   const planets = Object.fromEntries(
-    Object.entries(stored.order.planets).map(([key, steps]) => [key, steps.map((s): Step => (ids.has(s.id) ? { ...s, done: true } : s))]),
+    Object.entries(from.planets).map(([key, steps]) => [key, steps.map((s): Step => (ids.has(s.id) ? { ...s, done: true } : s))]),
   );
-  const order = { ...stored.order, planets };
-  // the revision stays: storing what the game shows done must not invalidate the clients' copies (a step sent back
-  // as not done is checked off again by the next sync)
-  if (persist) db.prepare('UPDATE build_orders SET data = ? WHERE group_id = ? AND user_id = ?').run(JSON.stringify(order), ctx.groupId, userId);
-  return { ...stored, order };
+  const order = { ...from, planets };
+  // the revision stays when only steps are checked off: storing what the game shows done must not invalidate the
+  // clients' copies (a step sent back as not done is checked off again by the next sync). A moved base raises it, so a
+  // client's copy does not send the old base back.
+  if (persist) {
+    db.prepare(`UPDATE build_orders SET data = ?${moved ? ', revision = revision + 1' : ''} WHERE group_id = ? AND user_id = ?`).run(JSON.stringify(order), ctx.groupId, userId);
+  }
+  return { ...stored, order, revision: stored.revision + (persist && moved ? 1 : 0) };
 }
 
 /** The next step of a planet's list and when it can start by the timeline (`start` <= now: it can start now). */

@@ -1,5 +1,5 @@
 import { BUILDINGS, RESEARCH } from '@pr0hub/core/buildings';
-import { activeUnits } from '@pr0hub/core/units';
+import { activeUnits, isUnitId } from '@pr0hub/core/units';
 import { isPlannedKey } from './planned.js';
 import type { Base, BuildOrder, PlannedPlanet, Step, StepKind, TransportSettings } from './types.js';
 
@@ -67,11 +67,12 @@ function validatePlanned(raw: unknown, planets: Record<string, Step[]>): Record<
   return out;
 }
 
-function levels(raw: unknown): Record<string, number> | null {
+/** Levels by element id; with `units` the counts of ships and defense may be below 0 (see `rebaseUnits`). */
+function levels(raw: unknown, units = false): Record<string, number> | null {
   if (!isObject(raw)) return null;
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(raw)) {
-    if (!/^\d{1,3}$/.test(k) || !count(v)) return null;
+    if (!/^\d{1,3}$/.test(k) || !(count(v) || (units && isUnitId(Number(k)) && typeof v === 'number' && v >= -1e9))) return null;
     out[k] = Math.floor(v as number);
   }
   return out;
@@ -82,7 +83,7 @@ function validateBase(raw: Record<string, unknown>): Base | null {
   if (!research || !isObject(raw.planets)) return null;
   const planets: Base['planets'] = {};
   for (const [key, l] of Object.entries(raw.planets)) {
-    const v = levels(l);
+    const v = levels(l, true);
     if (!KEY.test(key) || !v) return null;
     planets[key] = v;
   }

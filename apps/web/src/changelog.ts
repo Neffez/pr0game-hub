@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Bauliste: Schiffe, die gerade unterwegs sind und zurückkommen (Fleetsave), zählen als auf dem Planeten. Stationierst du Schiffe auf einem anderen Planeten, zieht die Bauliste mit: „+1 Schlachtschiff“ bleibt eins mehr als dort steht.',
+        en: 'Build order: ships on their way that come back (fleet save) count as on the planet. When you station ships on another planet, the build order follows: "+1 battleship" stays one more than is there.',
+      },
+      {
+        kind: 'fix',
         de: 'Bauliste: Schiffe und Verteidigung, die du hinzufügst, zählen ab dem, was auf dem Planeten steht. Stehen dort 7 Schlachtschiffe, ist „+1“ jetzt das 8. und wird nicht mehr sofort abgehakt.',
         en: 'Build order: ships and defense you add count from what is on the planet. With 7 battleships there, "+1" now means the 8th and is no longer checked off right away.',
       },

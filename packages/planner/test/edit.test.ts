@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insertSteps, targetsOf, validateBuildOrder, type BuildOrder, type HubPlanet, type HubState } from '../src/index.js';
+import { doneStateOf, insertSteps, moveUnits, targetsOf, validateBuildOrder, type BuildOrder, type HubPlanet, type HubState } from '../src/index.js';
 
 const HOME = '1:100:8:planet';
 const COLONY = '1:120:4:planet';
@@ -80,5 +80,45 @@ describe('insertSteps', () => {
     const out = insertSteps(order, key, [{ kind: 'building', element: 1 }], 99, hub, id);
     expect(out.base.planets[key]).toEqual({ 1: 1 });
     expect(out.planets[key].map((s) => s.kind === 'building' && s.element)).toEqual([2, 1]);
+  });
+});
+
+describe('units in flight and stationed elsewhere', () => {
+  it('counts own ships in flight as on the planet', () => {
+    const away: HubState = { ...hub, planets: [{ ...hub.planets[0], planet: { ...hub.planets[0].planet, values: { 202: 0 }, away: { 202: 3 } } }] };
+    const order: BuildOrder = { base: { planets: {}, research: {} }, planets: {} };
+    const out = insertSteps(order, HOME, [{ kind: 'ship', element: 202, count: 1 }], 0, away, id);
+    expect(out.base.planets[HOME]).toEqual({ 202: 3 });
+    const step = out.planets[HOME][0];
+    expect(doneStateOf(step, targetsOf(out).get(step.id), HOME, away)).toBe('open');
+    expect(doneStateOf(step, 3, HOME, away)).toBe('done');
+  });
+
+  it('moves the base with a landed deployment once, only where the element has steps, below 0 when done units left', () => {
+    const order: BuildOrder = {
+      base: { planets: { [HOME]: { 207: 7 }, [COLONY]: { 207: 0 } }, research: {} },
+      planets: {
+        [HOME]: [{ id: 'd', kind: 'ship', element: 207, count: 1, done: true }, { id: 'a', kind: 'ship', element: 207, count: 1 }],
+        [COLONY]: [{ id: 'b', kind: 'ship', element: 207, count: 2 }],
+      },
+    };
+    const move = { from: HOME, to: COLONY, at: 1000, ships: { 207: 8, 202: 5 } };
+    const out = moveUnits(order, [move], 0)!;
+    expect(out.base.planets).toEqual({ [HOME]: { 207: -1 }, [COLONY]: { 207: 8 } });
+    expect(out.moved).toEqual([{ from: HOME, to: COLONY, at: 1000 }]);
+    const targets = targetsOf(out);
+    expect([targets.get('a'), targets.get('b')]).toEqual([1, 10]);
+    expect('order' in validateBuildOrder(out)).toBe(true);
+    // the same flight again (arrival a few seconds off in another list) is not applied twice
+    expect(moveUnits(out, [{ ...move, at: 1003 }], 0)).toBeNull();
+    // applied moves older than the history are dropped when a new one comes
+    const next = moveUnits(out, [{ ...move, at: 5000 }], 2000)!;
+    expect(next.moved).toEqual([{ from: HOME, to: COLONY, at: 5000 }]);
+  });
+
+  it('allows a base below 0 only for ships and defense', () => {
+    const order = (levels: Record<string, number>): BuildOrder => ({ base: { planets: { [HOME]: levels }, research: {} }, planets: { [HOME]: [] } });
+    expect('order' in validateBuildOrder(order({ 207: -3 }))).toBe(true);
+    expect('error' in validateBuildOrder(order({ 1: -1 }))).toBe(true);
   });
 });
