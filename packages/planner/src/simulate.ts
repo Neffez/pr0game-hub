@@ -26,7 +26,9 @@ import { allOf, fixedOf, type BuildOrder, type Step, type TransportSettings } fr
  * the colonization waits until the astrophysics research that allows the planet is done at the arrival. When that
  * research is only further down a list, the ship leaves without blocking the list and its arrival is set once the
  * research starts: it lands right after the research is done, at the slowest speed that makes it (automatic, the
- * step has no speed) or at the step's own speed, leaving as late as it can. Transports and deployments to such a
+ * step has no speed) or at the step's own speed, leaving as late as it can. When no astrophysics in the lists allows
+ * the planet, the colonization is still planned and founds it (`overLimit`: members roll planets one after the other,
+ * giving one up before the next lands). Transports and deployments to such a
  * planet leave only once it is founded. A checked-off colonization whose planet is not synced yet founds it when its
  * colony ship lands (`hub.colonizing`), with the fleet's cargo; once landed (or without a synced fleet) the planet
  * works from now on with its start resources plus the cargo (the fleet's, else the step's fixed amounts).
@@ -71,6 +73,11 @@ export interface StepResult {
   fuel?: number;
   /** colonizations without their own speed: the speed (percent) to fly at so the ship lands after the astrophysics, when below 100 */
   speed?: number;
+  /**
+   * colonizations planned although no astrophysics before the arrival allows one more planet: the game would send the
+   * ship back, unless a planet is given up first (rolling planets one after the other); planned as founding it anyway
+   */
+  overLimit?: true;
   /** planned steps: resources on the planet at the start, right before paying and after (whole units) */
   before?: Record<number, number>;
   after?: Record<number, number>;
@@ -207,6 +214,8 @@ interface Check {
   readyAt?: number;
   /** a colonization that starts now and gets its arrival once the astrophysics further down a list starts */
   defer?: boolean;
+  /** a colonization beyond the planet limit that no astrophysics allows: planned anyway, with a warning */
+  overLimit?: boolean;
 }
 
 export function simulate(order: BuildOrder, hub: HubState, o: SimulateOptions): Simulation {
@@ -676,7 +685,11 @@ function run(order: BuildOrder, hub: HubState, o: SimulateOptions): Simulation {
           if (allowed != null && count >= allowed) {
             const q = researchQueue.find((x) => x.id === ASTROPHYSICS && (limit(x.level) ?? 0) > count);
             if (q) return { ok: false, wait: 'astro', readyAt: Math.max(t + 1, q.end + ASTRO_MARGIN - f.flight) };
-            if (!astroAhead(p, count)) return { ok: false, wait: 'astro' };
+            if (!astroAhead(p, count)) {
+              // no astrophysics allows it: planned anyway with a warning (rolling planets: give one up, colonize the next)
+              const c = ready(p, stepCost(p, s), t);
+              return c.ok ? { ok: true, overLimit: true } : c;
+            }
             // the astrophysics comes later in a list: leave without blocking it, the arrival follows the research
             const c = ready(p, stepCost(p, s), t);
             return c.ok ? { ok: true, wait: 'astro', defer: true } : c;
@@ -692,7 +705,7 @@ function run(order: BuildOrder, hub: HubState, o: SimulateOptions): Simulation {
     for (const r of RES) p.res[r] = Math.max(0, p.res[r] - (cost[r] ?? 0));
   };
 
-  const start = (p: Planet, s: Step, t: number, defer = false) => {
+  const start = (p: Planet, s: Step, t: number, defer = false, overLimit = false) => {
     const target = targets.get(s.id) ?? null;
     const cost = stepCost(p, s);
     const id = s.element!;
@@ -780,6 +793,7 @@ function run(order: BuildOrder, hub: HubState, o: SimulateOptions): Simulation {
     }
     const r: Omit<StepResult, 'id' | 'planet'> = { target, state: 'planned', start: t, end, cost: costCopy, wait: p.wait, transport: shortOf, full: lean ? null : fullOf(p) };
     if (fuel) r.fuel = fuel;
+    if (overLimit) r.overLimit = true;
     if (rates) r.production = rates;
     if (energyBefore != null) r.energy = { before: energyBefore, after: energyOf(p, true)! };
     if (before) {
@@ -895,7 +909,7 @@ function run(order: BuildOrder, hub: HubState, o: SimulateOptions): Simulation {
         checks.set(p, c);
         if (c.ok) {
           if (c.wait) p.wait = c.wait;
-          start(p, p.steps[p.head], t, c.defer);
+          start(p, p.steps[p.head], t, c.defer, c.overLimit);
           started = true;
         } else if (c.never) {
           invalid(p, c.wait ?? 'requirements');

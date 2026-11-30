@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-11-30',
+    items: [
+      {
+        kind: 'new',
+        de: 'Bauliste: Eine Kolonisierung, für die die Astrophysik nicht reicht, ist nicht mehr „nicht möglich“, sondern wird geplant und nur gewarnt – praktisch, um Planeten nacheinander zu rollen.',
+        en: 'Build order: a colonization that your astrophysics does not allow is no longer "not possible" but planned with a warning, handy for rolling planets one after the other.',
+      },
+    ],
+  },
+  {
     date: '2026-11-29',
     items: [
       {

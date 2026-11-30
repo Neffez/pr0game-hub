@@ -2,6 +2,13 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-11-30
+
+- Build order: a colonization that no astrophysics in the lists allows is no longer "not possible". It is planned
+  and founds its planet like any other, with a warning on the step ("astrophysics too low"): members roll planets
+  one after the other (colonize, check, give up, colonize again). The step result has `overLimit` (planner
+  `StepResult`, `BuildOrderStepResult` in `openapi.yaml`).
+
 ## 2026-11-29
 
 - Raid planner retime fixes:

@@ -2556,6 +2556,8 @@ const de = {
     mission: { transport: 'Transport', deploy: 'Stationieren', colonize: 'Kolonisieren' },
     arrival: 'Ankunft {time}',
     astroSpeed: 'mit {speed} % fliegen',
+    overLimit: 'Astrophysik reicht nicht',
+    overLimitTitle: 'Die Astrophysik erlaubt bei der Ankunft keinen weiteren Planeten und wird vorher nicht erforscht: das Spiel schickt das Kolonieschiff zurück, außer du gibst vorher einen Planeten auf (z. B. Planeten nacheinander rollen). Geplant ist, als würde der Planet gegründet.',
     astroSpeedTitle: 'Die Astrophysik für den Planeten kommt später in der Bauliste: mit diesem Tempo landet das Kolonieschiff kurz nachdem sie fertig ist. Beim Bearbeiten lässt sich ein festes Tempo wählen, um später loszufliegen.',
     fuel: 'davon {n} Treibstoff',
     balance: 'Rohstoffe davor/danach:',

@@ -2554,6 +2554,8 @@ const en: typeof de = {
     mission: { transport: 'Transport', deploy: 'Deploy', colonize: 'Colonize' },
     arrival: 'arrival {time}',
     astroSpeed: 'fly at {speed} %',
+    overLimit: 'astrophysics too low',
+    overLimitTitle: 'Astrophysics allows no further planet at the arrival and is not researched before: the game sends the colony ship back unless you give up a planet first (e.g. rolling planets one after the other). Planned as if the planet were founded.',
     astroSpeedTitle: 'The astrophysics for the planet comes later in the build order: at this speed the colony ship lands shortly after it is done. Editing the step lets you pick a fixed speed to leave later.',
     fuel: 'of which {n} fuel',
     balance: 'Resources before/after:',

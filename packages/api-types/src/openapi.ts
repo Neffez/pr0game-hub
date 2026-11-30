@@ -3585,7 +3585,7 @@ export type components = {
                 /** @description Flight time in seconds when it cannot be calculated (0 with ships) */
                 flight: number;
                 /**
-                 * @description Default `transport`. `colonize` to a planned planet founds it at the arrival: its steps start then, with the universe's start resources plus the cargo. It leaves only when astrophysics allows one more planet at the arrival (it waits for a running astrophysics research)
+                 * @description Default `transport`. `colonize` to a planned planet founds it at the arrival: its steps start then, with the universe's start resources plus the cargo. It leaves only when astrophysics allows one more planet at the arrival (it waits for a running astrophysics research); when no astrophysics in the lists allows it, it is planned anyway and its result has `overLimit`
                  * @enum {string}
                  */
                 mission?: "transport" | "deploy" | "colonize";
@@ -3865,6 +3865,11 @@ export type components = {
             fuel?: number;
             /** @description Colonizations without their own speed: speed in percent to fly at so the ship lands after the astrophysics further down the list (only when below 100) */
             speed?: number;
+            /**
+             * @description Colonizations planned although no astrophysics allows one more planet at the arrival (the game sends the ship back unless a planet is given up first); the planet is planned as founded
+             * @constant
+             */
+            overLimit?: true;
             /** @description Planned steps: resource id -> amount on the planet at the start, before paying */
             before?: Record<string, never>;
             /** @description Planned steps: resource id -> amount on the planet at the start, after paying */

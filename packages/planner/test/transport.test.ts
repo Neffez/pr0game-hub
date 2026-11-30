@@ -168,7 +168,9 @@ describe('planned planets', () => {
 
   it('transports to a planned planet whose colonization never starts are not possible', () => {
     const hub = hubOf([planet(HOME)], { research: { 117: 3 } });
-    const sim = run(order([colonize(), transport('supply', { target: PLANNED, resources: { 901: 1000 } })]), hub);
+    // more cargo than the colony ship holds: the colonization never starts
+    const sim = run(order([colonize({ resources: { 901: 1e6 } }), transport('supply', { target: PLANNED, resources: { 901: 1000 } })]), hub);
+    expect(sim.steps.find((s) => s.id === 'col')).toMatchObject({ state: 'invalid', wait: 'cargo' });
     expect(sim.steps.find((s) => s.id === 'supply')).toMatchObject({ state: 'invalid' });
   });
 
@@ -188,10 +190,14 @@ describe('planned planets', () => {
     expect(sim.steps.find((s) => s.id === 'mine')).toMatchObject({ state: 'invalid' });
   });
 
-  it('never start without astrophysics or a colonization', () => {
+  it('without astrophysics the colonization is planned anyway, with a warning', () => {
     const none = run(order([colonize()]), hubOf([planet(HOME)], { research: { 117: 3 } }));
-    expect(none.steps.find((s) => s.id === 'col')).toMatchObject({ state: 'invalid', wait: 'astro' });
-    expect(none.steps.find((s) => s.id === 'mine')).toMatchObject({ state: 'invalid', wait: 'colony' });
+    const col = none.steps.find((s) => s.id === 'col')!;
+    expect(col).toMatchObject({ state: 'planned', start: NOW, overLimit: true });
+    expect(none.steps.find((s) => s.id === 'mine')).toMatchObject({ state: 'planned', start: col.end, wait: 'colony' });
+  });
+
+  it('never start without a colonization', () => {
     // without a colonization the planned colony is unscheduled: its steps still run from now on (an imported plan
     // shows its timeline), but it is not a planet the account has
     const free = run(order([]), hubOf([planet(HOME)]));
@@ -231,9 +237,9 @@ describe('planned planets', () => {
         planned: { [PLANNED]: { name: 'One', coords: { g: 1, s: 120, p: 4 } }, [P2]: { name: 'Two', coords: { g: 1, s: 100, p: 4 } } },
       };
       const sim = run(o, hubOf([planet(HOME, { 31: 3 })], { research }));
-      // astrophysics 2 allows 2 planets: home and planet 1, the colonization of planet 2 never founds it
+      // astrophysics 2 allows 2 planets: home and planet 1, the colonization of planet 2 is beyond the limit
       expect(sim.steps.find((s) => s.id === 'a2')).toMatchObject({ state: 'planned', target: 2 });
-      expect(sim.steps.find((s) => s.id === 'col')).toMatchObject({ state: 'invalid', wait: 'astro' });
+      expect(sim.steps.find((s) => s.id === 'col')).toMatchObject({ state: 'planned', overLimit: true });
       expect(sim.unscheduled).toEqual([]);
     });
 
@@ -271,9 +277,9 @@ describe('planned planets', () => {
       // astrophysics 1 allows 2 planets: the start planet and planet 3; planet 2 does not take the place
       expect(sim.steps.find((s) => s.id === 'col')).toMatchObject({ state: 'planned', start: NOW, end: NOW + 600 });
       expect(sim.steps.find((s) => s.id === 'mine3')).toMatchObject({ state: 'planned', start: NOW + 600 });
-      // with astrophysics 0 only the start planet: the colonization waits for astrophysics that never comes
+      // with astrophysics 0 only the start planet: the colonization is beyond the limit, planned with a warning
       const none = simulate(o, withPlanned(o, hubOf([], { research: { ...research, 124: 0 } }), NOW, { resources: { 901: 500, 902: 500, 903: 0 } }), { now: NOW, universe: UNI });
-      expect(none.steps.find((s) => s.id === 'col')).toMatchObject({ state: 'invalid', wait: 'astro' });
+      expect(none.steps.find((s) => s.id === 'col')).toMatchObject({ state: 'planned', overLimit: true });
       // two start planets by the universe: planet 2 is one too
       const two = simulate(o, hub, { now: NOW, universe: { ...UNI, maxInitialPlanets: 2 } });
       expect(two.unscheduled).toEqual([]);
