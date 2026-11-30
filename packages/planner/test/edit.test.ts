@@ -59,6 +59,21 @@ describe('insertSteps', () => {
     expect(order).toEqual(before);
   });
 
+  it('units on the planet the earlier steps do not account for: the new step is that many more than there are', () => {
+    // two light fighters built through the list (done) from a base of 0, the planet has 3 (more built or a base
+    // from an old file): one more is the 4th, not already reached
+    const order: BuildOrder = {
+      base: { planets: { [HOME]: { 202: 0 } }, research: {} },
+      planets: { [HOME]: [{ id: 'a', kind: 'ship', element: 202, count: 2, done: true }] },
+    };
+    const out = insertSteps(order, HOME, [{ kind: 'ship', element: 202, count: 1 }, { kind: 'ship', element: 202, count: 2 }], 99, hub, id);
+    const targets = targetsOf(out);
+    expect(out.planets[HOME].map((s) => targets.get(s.id))).toEqual([3, 4, 6]);
+    // a list already ahead of the planet keeps its base
+    const ahead = insertSteps({ ...order, base: { planets: { [HOME]: { 202: 5 } }, research: {} } }, HOME, [{ kind: 'ship', element: 202, count: 1 }], 99, hub, id);
+    expect(ahead.base.planets[HOME]).toEqual({ 202: 5 });
+  });
+
   it('appends past the end and leaves planned planets on their base', () => {
     const key = '0:0:2:planet';
     const order: BuildOrder = { base: { planets: { [key]: { 1: 1 } }, research: {} }, planets: { [key]: [{ id: 'a', kind: 'building', element: 2 }] } };

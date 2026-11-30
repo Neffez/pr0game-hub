@@ -40,7 +40,7 @@ export interface HubState {
 }
 
 /** Building levels after the build queue and unit counts with the shipyard queue of a planet. */
-export function levelsAfterQueue(p: BuildPlanet): Record<string, number> {
+export function levelsAfterQueue(p: Pick<BuildPlanet, 'values' | 'queue' | 'shipyard'>): Record<string, number> {
   const out: Record<string, number> = { ...p.values };
   for (const q of p.queue) out[q.id] = levelAfter(q);
   for (const [id, n] of Object.entries(p.shipyard ?? {})) out[id] = (out[id] ?? 0) + n;

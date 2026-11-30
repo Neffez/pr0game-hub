@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-11-30',
     items: [
       {
+        kind: 'fix',
+        de: 'Bauliste: Schiffe und Verteidigung, die du hinzufügst, zählen ab dem, was auf dem Planeten steht. Stehen dort 7 Schlachtschiffe, ist „+1“ jetzt das 8. und wird nicht mehr sofort abgehakt.',
+        en: 'Build order: ships and defense you add count from what is on the planet. With 7 battleships there, "+1" now means the 8th and is no longer checked off right away.',
+      },
+      {
         kind: 'new',
         de: 'Bauliste: Eine Kolonisierung, für die die Astrophysik nicht reicht, ist nicht mehr „nicht möglich“, sondern wird geplant und nur gewarnt – praktisch, um Planeten nacheinander zu rollen.',
         en: 'Build order: a colonization that your astrophysics does not allow is no longer "not possible" but planned with a warning, handy for rolling planets one after the other.',

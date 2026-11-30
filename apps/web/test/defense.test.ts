@@ -8,7 +8,7 @@ import { i18n, setLocale } from '../src/i18n';
 
 // The defense advisor lists the attackers, calculates the chosen ones and puts the defense into the build order.
 const KEY = '1:100:8:planet';
-const hub = { planets: [{ key: KEY, type: 'planet', planet: { values: { 21: 8, 401: 20 } } }], research: { 113: 8 } };
+const hub = { planets: [{ key: KEY, type: 'planet', planet: { values: { 21: 8, 401: 20 }, queue: [] } }], research: { 113: 8 } };
 const ctx = {
   universe: { id: 1, slug: 'u8', name: 'U8', deck: [], settings: { galaxies: 9, systems: 400, positions: 15, circularGalaxies: true, circularSystems: true, galaxyDistanceFactor: 20000, systemDistanceFactor: 95, systemDistance: 2700, planetDistanceFactor: 5, planetDistance: 1000, fleetSpeed: 2500, timezone: 'Europe/Berlin', gameUrl: '' } },
   group: { id: 1, name: 'A', role: 'member' }, members: [], me: { id: 1, username: 'carol', isAdmin: false }, own: null,
@@ -116,7 +116,7 @@ describe('defense advisor', () => {
     const put = calls.find((c) => c.method === 'PUT')!;
     expect(put.body.meta).toEqual({ source: 'defense' });
     expect(put.body.order.planets[KEY].map((s: any) => [s.kind, s.element, s.count])).toEqual([['ship', 402, 139], ['ship', 403, 35]]);
-    expect(put.body.order.base.planets[KEY]).toEqual({ 21: 8, 401: 20 });
+    expect(put.body.order.base.planets[KEY]).toEqual({ 21: 8, 401: 20, 402: 0, 403: 0 });
     expect(root.textContent).toContain('in der Bauliste');
   });
 

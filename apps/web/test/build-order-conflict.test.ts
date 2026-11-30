@@ -122,7 +122,7 @@ describe('build order writes', () => {
       srv.changeElsewhere(stored(3, [{ id: 'a', done: true }, { id: 'b' }, { id: 'c' }]));
       return res as never;
     });
-    await addToBuildOrder('u8', HOME, [{ kind: 'building', element: 2 }], () => ({ planets: {}, research: {} }), 'advisor');
+    await addToBuildOrder('u8', HOME, [{ kind: 'building', element: 2 }], { planets: [], research: {} }, 'advisor');
     const ids = srv.current!.order.planets[HOME].map((x) => x.id);
     expect(ids).toHaveLength(4);
     expect(ids[0]).toBe('a');

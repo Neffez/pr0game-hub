@@ -5,6 +5,7 @@ import { readError, uniApi } from '../api';
 import type { Schema } from '../apiTypes';
 import { useClock } from '../clock';
 import { addToBuildOrder } from '../buildOrderAdd';
+import type { BuildPlanet } from '@pr0hub/core/buildings';
 import { useStored, useUni } from '../composables';
 import { abbr, ago, battleSimLink, dateTime, duration, fmt, name, short } from '../format';
 import Hint from './Hint.vue';
@@ -28,7 +29,7 @@ type Advice = Schema<'DefenseSearchResult'>;
 type ResearchOption = Schema<'ResearchOption'>;
 type ResearchStep = Schema<'ResearchStep'>;
 type Comparison = Extract<NonNullable<Data['researchAdvice']>, { error: null }>;
-interface HubPlanet { key: string; type: 'planet' | 'moon'; planet: { values: Record<string, number> } }
+interface HubPlanet { key: string; type: 'planet' | 'moon'; planet: Pick<BuildPlanet, 'values' | 'queue' | 'shipyard'> }
 
 const props = defineProps<{
   hub: { planets: HubPlanet[]; research: Record<string, number> };
@@ -226,8 +227,7 @@ async function addToOrder() {
   adding.value = true;
   error.value = null;
   try {
-    const base = () => ({ planets: Object.fromEntries(props.hub.planets.map((p) => [p.key, { ...p.planet.values }])), research: { ...props.hub.research } });
-    await addToBuildOrder(uni.value, props.planetKey, addList.value.map((a) => ({ kind: 'ship' as const, element: a.id, count: a.n })), base, 'defense');
+    await addToBuildOrder(uni.value, props.planetKey, addList.value.map((a) => ({ kind: 'ship' as const, element: a.id, count: a.n })), props.hub, 'defense');
     added.value = true;
   } catch (e) {
     error.value = readError(e);

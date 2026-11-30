@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-11-30
 
+- Build order: ships and defense added by hand or from the upgrade and defense advisors count from the units the
+  planet has now (shipyard queue included). Before, with earlier steps of the same unit on the planet, the base was
+  not raised, so with 7 battleships on the planet a step "+1 battleship" counted as the 1st and was checked off at
+  once. The advisors now add their steps like the build order page (`insertSteps`), including the correction for
+  building and research levels reached without the build order.
 - Build order: a colonization that no astrophysics in the lists allows is no longer "not possible". It is planned
   and founds its planet like any other, with a warning on the step ("astrophysics too low"): members roll planets
   one after the other (colonize, check, give up, colonize again). The step result has `overLimit` (planner

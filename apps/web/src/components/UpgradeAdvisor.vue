@@ -104,7 +104,7 @@ async function addToOrder(a: Advice) {
   const planet = planets.value.find((p) => p.key === key);
   try {
     const base = () => ({ planets: Object.fromEntries(props.hub.planets.map((p) => [p.key, levelsOf(p)])), research: research.value });
-    await addToBuildOrder(uni.value, key, stepsOf(a, planet ? levelsOf(planet) : {}), base, 'advisor');
+    await addToBuildOrder(uni.value, key, stepsOf(a, planet ? levelsOf(planet) : {}), props.hub, 'advisor');
     added.value = new Set([...added.value, keyOf(a)]);
   } catch (e) {
     message.value = readError(e);
