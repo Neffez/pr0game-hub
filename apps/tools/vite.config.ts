@@ -17,6 +17,7 @@ export default defineConfig({
         battleSimulator: resolve(import.meta.dirname, 'battle-simulator/index.html'),
         moonDestruction: resolve(import.meta.dirname, 'moon-destruction/index.html'),
         autoPlan: resolve(import.meta.dirname, 'auto-plan/index.html'),
+        expeditionCalculator: resolve(import.meta.dirname, 'expedition-calculator/index.html'),
       },
     },
   },

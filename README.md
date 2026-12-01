@@ -148,6 +148,13 @@ German and English, keep their input locally in the browser and put it into shar
 - **Moon destruction calculator** (`/moon-destruction/`): chance to destroy a moon with Death Stars and to lose them,
   per wave and in total over several waves (formulas of the game), and the fewest Death Stars per wave for a wanted
   total chance; the diameter is typed in or taken from the pasted moon tooltip of the galaxy view.
+- **Expedition calculator** (`/expedition-calculator/`): expedition caps by the points of rank 1 (ship cap and the
+  twice as high resource cap), expedition points and cargo of a fleet against the cap and the largest metal find,
+  every card of the game's expedition deck with its chance, outcome and average value, battles against pirates and
+  aliens (small, medium, large) on the game's battle engine, and the net yield in DSE per expedition and per hour
+  (flight and hold time, fuel, losses, faster and slower returns, depleted systems). Out of the ships at hand (typed
+  in or from a pasted empire page) it suggests the fleet with the highest yield per hour or the cheapest one that
+  reaches the cap and a chosen cargo, with a spy probe and an escort ship that raises the findable ships.
 - **Auto plan** (`/auto-plan/`): the build order that reaches target levels of buildings, research, ships and defense
   on one planet fastest, with all requirements and the mines, power plants and storages that make it faster (the
   hub's auto plan, `@pr0hub/planner`, searched in several Web Workers). A new planet starts at 0; the pasted buildings
@@ -177,11 +184,13 @@ packages/parser   @pr0hub/core – page parsers, deck calculation, element data 
 packages/flight   @pr0hub/flight – flight times, recall and fuel like the game's FleetFunctions
 packages/loot     @pr0hub/loot – ACS loot settlement: loot shares, covering losses, profit split, transfers
 packages/battle   @pr0hub/battle – battle simulation on the game's Rust engine (Battlerust as WebAssembly)
+packages/expedition @pr0hub/expedition – expedition caps, expected finds and losses, yield per hour, fleet optimizer
 packages/planner  @pr0hub/planner – build orders: pr0plan import, timeline from the hub's state, auto plan (also without the hub)
 packages/api-types @pr0hub/api-types – types of the HTTP API generated from apps/server/openapi.yaml
 apps/server       Fastify + SQLite: auth, ingest, data APIs, battle report crawler; serves the SPA
 apps/web          Vue 3 SPA (base path /hub/)
-apps/tools        static pr0game tools next to the hub: tools index, flight, ACS loot and IPM calculator, battle simulator
+apps/tools        static pr0game tools next to the hub: tools index, flight, ACS loot and IPM calculator, battle simulator,
+                  moon destruction, auto plan, expedition calculator
 scripts           generators for the element data (gen:tech, gen:costs)
 ```
 
@@ -200,7 +209,7 @@ pnpm --filter @pr0hub/web dev
 
 # tools (flight calculator), no server needed
 pnpm --filter @pr0hub/tools dev
-# -> http://localhost:5174/flight-calculator/, /acs-loot/, /ipm-calculator/, /battle-simulator/, /moon-destruction/ and /auto-plan/
+# -> http://localhost:5174/flight-calculator/, /acs-loot/, /ipm-calculator/, /battle-simulator/, /moon-destruction/, /auto-plan/ and /expedition-calculator/
 ```
 
 ```bash

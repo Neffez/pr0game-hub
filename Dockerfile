@@ -25,6 +25,7 @@ COPY packages/parser/package.json packages/parser/
 COPY packages/flight/package.json packages/flight/
 COPY packages/loot/package.json packages/loot/
 COPY packages/battle/package.json packages/battle/
+COPY packages/expedition/package.json packages/expedition/
 COPY packages/planner/package.json packages/planner/
 COPY packages/api-types/package.json packages/api-types/
 COPY apps/server/package.json apps/server/

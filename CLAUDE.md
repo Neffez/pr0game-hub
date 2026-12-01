@@ -72,6 +72,11 @@ pnpm build
   (`pnpm build:battle` exports it to `wasm/` via the `battle-wasm` Docker stage): engine input like the game's
   `createRustJson` (`input.ts`), evaluation like `parseRustJson` (`result.ts`), loot (`steal.ts`), runs and summary
   (`simulate.ts`), link format (`share.ts`); unit values from the unit catalog of `@pr0hub/core/units`, engine abilities (stun, shield domes) in `src/live.ts`.
+- `packages/expedition` (`@pr0hub/expedition`): expeditions ported from the game's `MissionCaseExpedition`: caps by
+  the top player's points (`caps.ts`), expected outcome of every deck card with depletion and fast/slow returns
+  (`evaluate.ts`, deck from `@pr0hub/core/deck`), pirates and aliens on `@pr0hub/battle` (`combat.ts`), the flight
+  (`trip.ts`) and the fleet optimizer (`optimize.ts`: yield per hour or cheapest cap); used by the expedition
+  calculator in `apps/tools`.
 - `packages/planner` (`@pr0hub/planner`): build orders: import of pr0plan exports (`pr0plan.ts`), target levels, done
   steps and the settings check against the hub (`hub.ts`), the timeline from the hub's state (`simulate.ts`, like
   pr0plan's `GameReducer` with storage, synced fleets and production from `@pr0hub/core/production`); used by the
@@ -87,7 +92,9 @@ pnpm build
   `src/battle.ts` on top of `@pr0hub/battle`, battles in a Web Worker `worker.js`) and `moon-destruction/`
   (calculation in `src/moon.ts`, formulas of the game's `MissionCaseDestruction`) and `auto-plan/` (state and input
   in `src/autoplan.ts` on top of `@pr0hub/planner`'s `standaloneInput`, searches in Web Workers `worker.js`, pasted
-  buildings/research pages via `@pr0hub/core/planetPages`); each tool has its UI in `main.js`
+  buildings/research pages via `@pr0hub/core/planetPages`) and `expedition-calculator/` (glue in `src/expedition.ts`
+  on top of `@pr0hub/expedition`, battles and the optimizer in a Web Worker `worker.js`, pasted empire page via
+  `@pr0hub/core/messages`); each tool has its UI in `main.js`
   and its texts DE/EN in `i18n.js`. All pages share `shared/tools.css` and `shared/shell.js` (header with language
   switch and share link, texts via `data-t*`, toast, tooltips); tabs of independent calculations (flight calculator,
   battle simulator, loot calculator) are `shared/tabs.js`; the universe settings dialog (fields, hash keys,

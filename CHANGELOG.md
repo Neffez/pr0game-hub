@@ -2,6 +2,26 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-01
+
+- New tool: the expedition calculator (`/expedition-calculator/` in `apps/tools`) on top of the new package
+  `@pr0hub/expedition` (ported from the game's `MissionCaseExpedition`, `ExpeditionDeckHandler` and
+  `FleetFunctions::calculateMaxFactor`):
+  - Caps by the points of rank 1 (ship cap, resource cap twice as high, 2400 instead of 2500 like the game), the
+    fleet's expedition points ((metal + crystal) × 5 / 1000 per ship) and cargo against the cap and the largest metal
+    find, and the ships a ship find can bring (decided by the largest ship of the fleet).
+  - Every deck card with its chance, average outcome and value in DSE: resource finds averaged over the factors and
+    resource chances with the cargo limit, ship finds sampled like `determineFoundShips`, faster and slower returns,
+    black holes, depleted systems (expeditions to the position within 24 hours).
+  - Battles against pirates and aliens of each size on Battlerust in a Web Worker: the enemy is the game's share of
+    the own fleet plus the bonus ships, technology −3 / +3, a new share drawn per run.
+  - Net yield per expedition and per hour (flight and hold time, fuel, losses at full build costs).
+  - Fleet optimizer out of the ships at hand (typed in or from a pasted empire page, split over several expeditions):
+    the highest yield per hour or the cheapest fleet reaching the resource cap and a chosen cargo (large, medium or
+    small find, or automatic), with a spy probe and an escort ship raising the findable ships; the best candidates
+    are refined with battles.
+  - `@pr0hub/core/deck` is a subpath export now; the tools index links the calculator.
+
 ## 2026-11-30
 
 - Build order ship steps follow the own fleets:

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Expedition Calculator · pr0game</title>
+<meta name="description" content="Expedition calculator for pr0game: caps by the top player's points, finds and their chances, battles against pirates and aliens, yield per hour and the best fleet from your ships. Expeditions-Rechner für pr0game: Caps, Funde, Kämpfe, Ertrag pro Stunde und die optimale Flotte.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pr0game tools">
+<meta property="og:title" content="Expedition Calculator · pr0game">
+<meta property="og:description" content="Expedition calculator for pr0game: caps by the top player's points, finds and their chances, battles against pirates and aliens, yield per hour and the best fleet from your ships. Expeditions-Rechner für pr0game: Caps, Funde, Kämpfe, Ertrag pro Stunde und die optimale Flotte.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d1117'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23f2683c' stroke-width='2.5'/%3E%3Cpath d='M19 13l-2 5-5 2 2-5z' fill='%23f2683c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tools.css">
+<style>
+/* Expedition calculator: layout, unit grids, events table, battles and fleet suggestions (base look in ../shared/tools.css) */
+body .wrap { max-width: 1440px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 1050px) {
+  .layout { grid-template-columns: minmax(420px, 1fr) minmax(0, 1.15fr); align-items: start; }
+}
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card-title { gap: 8px; }
+.card-title .spacer { flex: 1; }
+.card-sub { font-size: 12.5px; color: var(--muted); margin: -6px 0 12px; }
+.units { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.unit {
+  display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 6px;
+  padding: 5px 5px 5px 10px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid transparent;
+}
+.unit.has { border-color: var(--border-strong); }
+.unit-name { min-width: 0; }
+.unit-name strong { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
+.unit-name span { display: block; font-size: 11px; color: var(--faint); font-family: var(--mono); }
+.unit input {
+  width: 100%; text-align: right; font-family: var(--mono); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; outline: none;
+}
+.unit input:focus { border-color: var(--accent); }
+.unit input.invalid, .field input.invalid { border-color: var(--danger); }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.techs .field label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tier { font-size: 12px; color: var(--muted); margin-top: 6px; font-family: var(--mono); }
+.paste textarea { min-height: 64px; width: 100%; font-family: var(--mono); font-size: 12px; }
+.paste .hint { margin-top: 6px; }
+.opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.opts .seg { width: 100%; }
+.opts .seg button { flex: 1; }
+.opt-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.opt-run { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.cands { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.cands:empty { display: none; }
+.cand {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center;
+  padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid transparent;
+}
+.cand.best { border-color: var(--accent); }
+.cand-fleet { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.cand-meta { grid-column: 1; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.cand-meta .warn { color: var(--warn); }
+.cand .btn { grid-row: 1 / span 2; grid-column: 2; }
+.bars { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 4px; }
+.bar-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); }
+.bar { position: relative; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 4px; }
+.bar > i.ok { background: var(--ok); }
+.bar > b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); opacity: .5; }
+.bar-val { font-family: var(--mono); white-space: nowrap; }
+.sub-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 20px 0 8px; display: flex; align-items: center; gap: 10px; }
+.sub-title .spacer { flex: 1; }
+.sub-note { font-size: 12px; color: var(--faint); margin: -4px 0 10px; }
+.events td, .events th { padding: 6px 8px; }
+.events td:nth-child(2), .events td:nth-child(4), .events th:nth-child(2), .events th:nth-child(4) { text-align: right; white-space: nowrap; }
+.events td.out { color: var(--muted); font-size: 12px; white-space: normal; }
+.events td:first-child { white-space: nowrap; }
+.events .out-m { display: none; }
+.events tr.group td { border-top: 1px solid var(--border-strong); }
+.events .sz { color: var(--faint); font-weight: 400; margin-left: 4px; }
+.events tr.bad td:first-child { color: var(--danger); }
+.events tr.good td:first-child { color: var(--ok); }
+.fights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fight { padding: 10px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fight h4 { font-size: 13px; margin: 0; display: flex; justify-content: space-between; gap: 6px; }
+.fight h4 span { font-family: var(--mono); font-weight: 600; }
+.fight .k { color: var(--faint); }
+.fight .list { font-family: var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.fight .loss { font-family: var(--mono); }
+.win-ok { color: var(--ok); }
+.win-bad { color: var(--danger); }
+.runs-field { width: 110px; }
+.runs-field input { font-family: var(--mono); padding: 4px 8px; }
+.summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; font-size: 12.5px; }
+.summary .k { color: var(--muted); }
+.summary .v { font-family: var(--mono); text-align: right; overflow-wrap: anywhere; }
+.summary .net { font-weight: 600; border-top: 1px solid var(--border-strong); padding-top: 6px; }
+#results.busy .fights { opacity: .55; }
+@media (max-width: 640px) {
+  .units { grid-template-columns: minmax(0, 1fr); }
+  .unit { grid-template-columns: 1fr 110px; }
+  .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opts { grid-template-columns: minmax(0, 1fr); }
+  .fights { grid-template-columns: minmax(0, 1fr); }
+  .kpi.big { grid-column: 1 / -1; }
+  .bar-row { grid-template-columns: 80px minmax(0, 1fr); }
+  .bar-val { grid-column: 1 / -1; }
+  .events td, .events th { padding: 5px 6px; }
+  .events td.out, .events th:nth-child(3) { display: none; }
+  .events td:first-child { white-space: normal; }
+  .events .out-m { display: block; font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/" data-t-title="allTools">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg>
+      </div>
+      <div><strong data-t="title">Expedition Calculator</strong></div>
+    </a>
+    <div class="top-actions">
+      <button class="uni-chip" id="uniChip" type="button" data-t-title="uniSettings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+        <span id="uniSummary"></span>
+      </button>
+      <div class="seg small" id="langSeg" role="group" data-t-aria="language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="de">DE</button>
+      </div>
+      <button type="button" class="btn share-btn" id="shareBtn" data-t-title="shareTitle">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span class="lbl" data-t="share">Share link</span>
+      </button>
+      <button type="button" class="btn ghost" id="resetBtn" data-t="reset">New</button>
+      <button class="icon-btn" id="settingsBtn" type="button" data-t-title="uniSettings" data-t-aria="uniSettings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="col">
+      <section class="card">
+        <h2 class="card-title" data-t="expedition">Expedition</h2>
+        <div class="stack">
+          <div class="field">
+            <div class="label-row"><label for="topIn" data-t="topPoints">Points of rank 1</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="topPointsTip"></button></div>
+            <input id="topIn" class="num" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+            <div class="tier" id="tier"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="fromIn" data-t="from">Start planet</label><input id="fromIn" class="coord" type="text" autocomplete="off" placeholder="1:234:5"></div>
+            <div class="field">
+              <div class="label-row"><label for="targetIn" data-t="targetSystem">Target system</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="targetTip"></button></div>
+              <input id="targetIn" class="coord" type="text" autocomplete="off" placeholder="1:234">
+            </div>
+          </div>
+          <div class="grid3">
+            <div class="field">
+              <div class="label-row"><label for="holdIn" data-t="hold">Hold time</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="holdTip"></button></div>
+              <select id="holdIn"></select>
+            </div>
+            <div class="field"><label for="speedIn" data-t="speed">Speed</label><select id="speedIn"></select></div>
+            <div class="field">
+              <div class="label-row"><label for="trafficIn" data-t="traffic">Other expos (24 h)</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="trafficTip"></button></div>
+              <input id="trafficIn" type="number" min="0" step="1" inputmode="numeric">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title"><span data-t="fleet">Fleet</span><span class="card-meta mono" id="fleetMeta"></span><span class="spacer"></span><button type="button" class="link-btn" id="clearFleet" data-t="clear">Clear</button></h2>
+        <p class="card-sub" data-t="fleetSub">The ships you send.</p>
+        <div class="units" id="fleetGrid"></div>
+      </section>
+
+      <section class="card" id="optCard">
+        <h2 class="card-title"><span data-t="optimizer">Best fleet</span><span class="spacer"></span><button type="button" class="link-btn" id="clearAvail" data-t="clear">Clear</button></h2>
+        <p class="card-sub" data-t="optimizerSub">Out of the ships you have.</p>
+        <div class="stack">
+          <div class="field paste">
+            <label for="empireIn" data-t="empirePaste">Paste empire</label>
+            <textarea id="empireIn" spellcheck="false" data-t-ph="empirePh"></textarea>
+            <p class="hint" id="empireHint" hidden></p>
+          </div>
+          <div class="field" id="planetField" hidden><label for="planetSel" data-t="planet">Start planet of the ships</label><select id="planetSel"></select></div>
+          <details>
+            <summary class="field-label" data-t="available">Ships at hand</summary>
+            <div class="units" id="availGrid" style="margin-top:8px"></div>
+          </details>
+          <div class="opts">
+            <div class="field">
+              <div class="label-row"><span class="field-label" data-t="goal">Goal</span><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="goalTip"></button></div>
+              <div class="seg small" id="goalSeg" role="group">
+                <button type="button" data-goal="perHour" data-t="goalPerHour">Yield / hour</button>
+                <button type="button" data-goal="cheapest" data-t="goalCheapest">Cheapest cap</button>
+              </div>
+            </div>
+            <div class="field">
+              <div class="label-row"><label for="cargoSel" data-t="cargoTarget">Cargo for</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="cargoTip"></button></div>
+              <select id="cargoSel">
+                <option value="Big" data-t="cargoBig">large find</option>
+                <option value="Medium" data-t="cargoMedium">medium find</option>
+                <option value="Small" data-t="cargoSmall">small find</option>
+                <option value="auto" data-t="cargoAuto">automatic</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="label-row"><label for="leadSel" data-t="lead">Escort ship</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="leadTip"></button></div>
+              <select id="leadSel"></select>
+            </div>
+            <div class="field">
+              <div class="label-row"><label for="slotsIn" data-t="slots">Expos at once</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="slotsTip"></button></div>
+              <input id="slotsIn" type="number" min="1" step="1" inputmode="numeric">
+            </div>
+          </div>
+          <div class="opt-row">
+            <label class="switch"><input type="checkbox" id="probeIn"><span class="track"></span><span data-t="probe">Take one spy probe</span></label>
+            <button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="probeTip"></button>
+            <span class="card-meta" id="slotsHint"></span>
+          </div>
+          <div class="opt-run">
+            <button type="button" class="btn primary" id="optBtn" data-t="optimize">Suggest fleet</button>
+            <button type="button" class="btn" id="optCancel" data-t="cancel" hidden>Cancel</button>
+            <span class="card-meta" id="optStatus"></span>
+          </div>
+          <div class="cands" id="cands"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title" data-t="research">Research</h2>
+        <div class="grid4 techs" id="techGrid"></div>
+      </section>
+
+      <details class="card">
+        <summary class="card-title"><span data-t="gameSettings">Game settings</span></summary>
+        <div class="grid3">
+          <div class="field">
+            <div class="label-row"><label for="metalIn" data-t="metalChance">Metal find (%)</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="chanceTip"></button></div>
+            <input id="metalIn" type="number" min="0" max="100" step="1" inputmode="numeric">
+          </div>
+          <div class="field"><label for="crystalIn" data-t="crystalChance">Crystal find (%)</label><input id="crystalIn" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+          <div class="field"><span class="field-label">&nbsp;</span><span class="card-meta" id="deutChance"></span></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="col">
+      <section class="card" id="results" aria-live="off">
+        <h2 class="card-title" data-t="result">Result</h2>
+        <div class="notes" id="notes"></div>
+        <div class="hero" id="hero"></div>
+        <div class="bars" id="bars"></div>
+        <div class="sub-title"><span data-t="events">Events</span></div>
+        <div class="table-wrap events"><table id="events"><thead></thead><tbody></tbody></table></div>
+        <div class="sub-title"><span data-t="battles">Battles</span><span class="spacer"></span>
+          <div class="field runs-field"><input id="runsIn" type="number" min="1" max="500" step="1" inputmode="numeric" data-t-title="runs" data-t-aria="runs"></div>
+        </div>
+        <p class="sub-note" id="battlesSub"></p>
+        <div class="fights" id="fights"></div>
+        <div class="sub-title"><span data-t="summary">On average per expedition</span></div>
+        <div class="summary" id="summary"></div>
+      </section>
+    </div>
+  </main>
+
+  <p class="foot"><span data-t="foot">All inputs stay in your browser</span> · <a href="https://github.com/Tsaranoga/Battlerust" target="_blank" rel="noopener">Battlerust</a> · <a href="https://github.com/Neffez/pr0game-hub" target="_blank" rel="noopener" data-t="source">Source code</a></p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <form method="dialog" class="dlg">
+    <div class="dlg-head">
+      <div><h2 id="settingsTitle" data-t="uniSettings">Universe settings</h2><p data-t="storedLocally">Stored locally in your browser.</p></div>
+      <button class="icon-btn" value="close" data-t-aria="close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body" id="uniFields"></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn ghost" id="uniReset" data-t="defaults">Defaults</button>
+      <button class="btn primary" value="close" data-t="done">Done</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

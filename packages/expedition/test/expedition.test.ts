@@ -1,0 +1,212 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_DECK } from '@pr0hub/core/deck';
+import { DEFAULT_UNITS } from '@pr0hub/core/units';
+import {
+  capTier,
+  combatOutcomes,
+  DEFAULT_RATES,
+  depletionChance,
+  drawShips,
+  enemyFleet,
+  enemyResearch,
+  evaluate,
+  expeditionTrip,
+  expoPoints,
+  findableShips,
+  fleetValue,
+  optimizeFleet,
+  perExpedition,
+  resourceCap,
+  resourceFind,
+  returnSeconds,
+  seeded,
+  shipCap,
+  shipFind,
+  stayHours,
+  type Fleet,
+  type Trip,
+} from '../src/index.js';
+import { fight, hasEngine } from './wasm.js';
+
+const TOP = 150_000_000;
+const TRIP: Trip = { oneWay: 3600, stay: 3600, fuel: 0 };
+const settings = { topPoints: TOP, rates: DEFAULT_RATES, units: DEFAULT_UNITS };
+
+describe('caps', () => {
+  it('follows calculateMaxFactor and the 2400 exception', () => {
+    expect(shipCap(100_000_001)).toBe(12500);
+    expect(shipCap(100_000_000)).toBe(10500);
+    expect(shipCap(10_001)).toBe(1250);
+    expect(resourceCap(10_001)).toBe(2400);
+    expect(shipCap(10_000)).toBe(100);
+    expect(resourceCap(10_000)).toBe(200);
+    expect(resourceCap(TOP)).toBe(25000);
+    expect(capTier(TOP).next).toBeNull();
+    expect(capTier(2_000_000)).toEqual({ ships: 4500, resources: 9000, next: 5_000_000 });
+  });
+
+  it('counts (metal + crystal) × 5 / 1000 per ship', () => {
+    expect([203, 204, 225, 207, 210].map((id) => expoPoints(id, DEFAULT_UNITS))).toEqual([60, 20, 50, 300, 5]);
+  });
+
+  it('lets the largest ship of the order decide the findable ships', () => {
+    expect(findableShips({ 207: 1, 203: 10 })).toContain(215);
+    // the storm transporter is outside the order: only probes and small cargos
+    expect(findableShips({ 225: 10, 210: 1 })).toEqual([210, 202]);
+    expect(findableShips({ 213: 1 })).toContain(213);
+  });
+});
+
+describe('finds', () => {
+  it('averages resource finds over the factors and the resource chances', () => {
+    const big = resourceFind('Big', 30000, 1e12, 25000);
+    expect(big.resources[0]).toBeCloseTo(0.5 * 150 * 25000, 6);
+    expect(big.resources[1]).toBeCloseTo(0.33 * 75 * 25000, 6);
+    expect(big.resources[2]).toBeCloseTo(0.17 * 50 * 25000, 6);
+    expect(big.capped).toBe(0);
+    // at most the cargo space: half of the big metal finds exceed 3.75M
+    const limited = resourceFind('Big', 25000, 3_750_000, 25000, 100, 0);
+    expect(limited.capped).toBeCloseTo(50 / 101, 6);
+    // fewer than 200 points count as 200
+    expect(resourceFind('Small', 0, 1e12, 25000, 100, 0).resources[0]).toBeCloseTo(30 * 200, 6);
+  });
+
+  it('draws found ships worth at most the find', () => {
+    const random = seeded(1);
+    for (let i = 0; i < 200; i++) {
+      const found = drawShips(500_000, findableShips({ 207: 1 }), DEFAULT_UNITS, random);
+      const value = Object.entries(found).reduce((s, [id, n]) => s + n * (DEFAULT_UNITS.units[id].cost[0] + DEFAULT_UNITS.units[id].cost[1]), 0);
+      expect(value).toBeGreaterThan(0);
+      expect(value).toBeLessThanOrEqual(500_000);
+    }
+  });
+
+  it('caps ship finds at the ship cap', () => {
+    const findable = findableShips({ 207: 1 });
+    expect(shipFind('Small', 20000, 12500, findable, DEFAULT_UNITS)).toEqual(shipFind('Small', 12500, 12500, findable, DEFAULT_UNITS));
+  });
+
+  it('shortens or lengthens the return flight', () => {
+    expect(returnSeconds('Fast', 'Small', 7200.7)).toBe(7200 - 2400);
+    expect(returnSeconds('Fast', 'Big', 3000)).toBe(1);
+    expect(returnSeconds('Slow', 'Medium', 3600)).toBe(3600 + 3 * 3600);
+  });
+
+  it('counts depletion like random_int(0, 100) < chance', () => {
+    expect(depletionChance(10)).toBe(0);
+    expect(depletionChance(11)).toBeCloseTo(25 / 101);
+    expect(depletionChance(51)).toBeCloseTo(75 / 101);
+  });
+});
+
+describe('evaluate', () => {
+  const fleet: Fleet = { 210: 1, 207: 1, 203: 200, 204: 635 };
+
+  it('gives chances that add up to one and loses the fleet in black holes', () => {
+    const e = evaluate(fleet, { ...settings, traffic: 30 }, TRIP);
+    expect(e.events.reduce((s, x) => s + x.chance, 0)).toBeCloseTo(1, 9);
+    expect(e.events[0]).toMatchObject({ depleted: true, chance: 50 / 101 });
+    const hole = e.events.find((x) => x.type === 'BlackHole')!;
+    expect(hole.loss).toBeCloseTo(fleetValue(fleet, DEFAULT_RATES, DEFAULT_UNITS), 6);
+    expect(hole.seconds).toBe(7200);
+    expect(e.combatKnown).toBe(false);
+    expect(e.points).toBe(5 + 300 + 12000 + 12700);
+    expect(e.cargo).toBeGreaterThanOrEqual(e.maxFind.Big);
+  });
+
+  it('earns more per hour with a shorter flight', () => {
+    const near = evaluate(fleet, settings, TRIP);
+    const far = evaluate(fleet, settings, { ...TRIP, oneWay: 7200 });
+    expect(near.perHour).toBeGreaterThan(far.perHour);
+    expect(near.hours).toBeGreaterThan(2);
+  });
+
+  it('uses the deck it is given', () => {
+    const onlyBig = evaluate(fleet, { ...settings, deck: [{ type: 'Res', size: 'Big', count: 1 }] }, TRIP);
+    expect(onlyBig.expected.resources[0]).toBeCloseTo(0.5 * 150 * 25000, 0);
+    const full = evaluate(fleet, { ...settings, deck: DEFAULT_DECK }, TRIP);
+    expect(full.expected.gain).toBeGreaterThan(0);
+  });
+});
+
+describe('enemies', () => {
+  it('builds pirates (down) and aliens (up) like the game', () => {
+    expect(enemyFleet('Pirates', 'Small', { 204: 100 })).toEqual({ 204: 35 });
+    // 100 × 0.29 is 28.999… in floating point, the game floors it to 28 too
+    expect(enemyFleet('Pirates', 'Small', { 203: 100 }, 29)).toEqual({ 204: 5, 203: 28 });
+    expect(enemyFleet('Aliens', 'Small', { 207: 1, 210: 1 })).toEqual({ 205: 5, 207: 1, 210: 1 });
+    expect(enemyResearch('Pirates', { 109: 2, 110: 10 })).toEqual({ 109: 0, 110: 7, 111: 0 });
+    expect(enemyResearch('Aliens', { 109: 2 })).toEqual({ 109: 5, 110: 3, 111: 3 });
+  });
+});
+
+describe('trip', () => {
+  it('flies to the position after the last one', () => {
+    const universe = {
+      galaxies: 1, systems: 400, circularGalaxies: true, circularSystems: false, galaxyDistanceFactor: 20000, systemDistanceFactor: 95,
+      systemDistance: 2700, planetDistanceFactor: 5, planetDistance: 1000, fleetSpeed: 2500,
+    };
+    const drives = { combustion: 10, impulse: 8, hyperspace: 6 };
+    const t = expeditionTrip({ 203: 10 }, { universe, positions: 15, from: [1, 100, 8], drives, stayHours: stayHours(1, 1), units: DEFAULT_UNITS });
+    expect(t.distance).toBe(8 * 5 + 1000);
+    expect(t.stay).toBe(3600);
+    expect(t.slowest?.id).toBe('203');
+    expect(t.fuel).toBeGreaterThan(0);
+    expect(stayHours(1, 3)).toBe(0.33);
+  });
+});
+
+describe('optimize', () => {
+  const available: Fleet = { 210: 10, 207: 5, 203: 1000, 204: 5000, 202: 50 };
+  const evalOf = (fleet: Fleet) => evaluate(fleet, settings, TRIP);
+
+  it('finds the cheapest fleet reaching the resource cap and the big find', () => {
+    const r = optimizeFleet({ available, goal: 'cheapest', cargo: 'Big', probe: true, lead: 207, evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
+    const best = r.best!;
+    expect(best.fleet[210]).toBe(1);
+    expect(best.fleet[207]).toBe(1);
+    expect(best.evaluation.points).toBeGreaterThanOrEqual(25000);
+    expect(best.evaluation.cargo).toBeGreaterThanOrEqual(5_000_000);
+    expect(r.cargoNeeded).toBe(5_000_000);
+    // light fighters fill the points cheaper than large cargos
+    expect(best.fleet[204]).toBeGreaterThan(0);
+    expect(best.fleet[203]).toBeLessThan(250);
+  });
+
+  it('settles for less cargo with the medium target', () => {
+    const big = optimizeFleet({ available, goal: 'cheapest', cargo: 'Big', probe: true, lead: 207, evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
+    const medium = optimizeFleet({ available, goal: 'cheapest', cargo: 'Medium', probe: true, lead: 207, evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
+    expect(medium.best!.evaluation.value).toBeLessThan(big.best!.evaluation.value);
+  });
+
+  it('ranks by net DSE per hour', () => {
+    const r = optimizeFleet({ available, goal: 'perHour', cargo: 'auto', probe: true, lead: 'auto', evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
+    expect(r.candidates.length).toBeGreaterThan(5);
+    for (let i = 1; i < r.candidates.length; i++) expect(r.candidates[i - 1].evaluation.perHour).toBeGreaterThanOrEqual(r.candidates[i].evaluation.perHour);
+  });
+
+  it('uses everything when the ships do not reach the cap', () => {
+    const r = optimizeFleet({ available: { 203: 10, 210: 1 }, goal: 'cheapest', cargo: 'Big', probe: true, lead: 'auto', evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
+    expect(r.best!.fleet).toEqual({ 203: 10, 210: 1 });
+    expect(r.best!.meetsCap).toBe(true);
+  });
+
+  it('splits the ships over the slots', () => {
+    expect(perExpedition({ 203: 10, 204: 3, 210: 1 }, 3)).toEqual({ 203: 3, 204: 1 });
+  });
+});
+
+describe.skipIf(!hasEngine)('battles', () => {
+  it('beats small pirates with little loss and loses more to large aliens', () => {
+    const fleet: Fleet = { 210: 1, 207: 1, 203: 200, 204: 635 };
+    const research = { 109: 12, 110: 12, 111: 12 };
+    const c = combatOutcomes(fight, fleet, research, { runs: 5, random: seeded(7), rates: DEFAULT_RATES, units: DEFAULT_UNITS });
+    expect(c['Pirates:Small']!.win).toBe(1);
+    const small = c['Pirates:Small']!.lostCost.reduce((a, b) => a + b, 0);
+    const big = c['Aliens:Big']!.lostCost.reduce((a, b) => a + b, 0);
+    expect(big).toBeGreaterThan(small);
+    const e = evaluate(fleet, settings, TRIP, c);
+    expect(e.combatKnown).toBe(true);
+    expect(e.expected.loss).toBeGreaterThan(evaluate(fleet, settings, TRIP).expected.loss);
+  });
+});

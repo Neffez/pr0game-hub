@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-01',
+    items: [
+      {
+        kind: 'new',
+        de: 'Neues Tool: der Expeditions-Rechner. Er zeigt die Caps nach den Punkten von Platz 1, ob deine Flotte sie und den größten Fund erreicht, alle Ereignisse mit Chance und Wert, die Kämpfe gegen Piraten und Aliens und den Ertrag pro Stunde. Aus deinen Schiffen (auch per Imperium einfügen) schlägt er die beste Expeditionsflotte vor.',
+        en: 'New tool: the expedition calculator. It shows the caps by the points of rank 1, whether your fleet reaches them and the largest find, every event with its chance and value, the battles against pirates and aliens and the yield per hour. Out of your ships (also from a pasted empire page) it suggests the best expedition fleet.',
+      },
+    ],
+  },
+  {
     date: '2026-11-30',
     items: [
       {

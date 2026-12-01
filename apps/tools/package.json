@@ -14,6 +14,7 @@
     "@pr0hub/flight": "workspace:*",
     "@pr0hub/loot": "workspace:*",
     "@pr0hub/battle": "workspace:*",
+    "@pr0hub/expedition": "workspace:*",
     "@pr0hub/planner": "workspace:*"
   },
   "devDependencies": {

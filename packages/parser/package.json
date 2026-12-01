@@ -57,6 +57,10 @@
     "./colonize": {
       "types": "./dist/colonize.d.ts",
       "default": "./dist/colonize.js"
+    },
+    "./deck": {
+      "types": "./dist/deck.d.ts",
+      "default": "./dist/deck.js"
     }
   },
   "scripts": {
