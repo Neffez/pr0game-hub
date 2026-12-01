@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Rangabzeichen: Meiste zerstörte und verlorene Units nutzen jetzt die Units-Statistik, wenn sie bekannt ist. So zählen auch Mitglieder, die ihre Kampfberichte nicht synchronisieren.',
+        en: 'Rank badge: most units destroyed and lost now use the units statistics when known, so members who do not sync their battle reports count too.',
+      },
+      {
+        kind: 'fix',
         de: 'Expeditionen: Sturmtransporter zählen jetzt bei Schiffsfunden. Mit ihnen findet man auch Leichte und Schwere Jäger und Sturmtransporter, und Sturmtransporter können gefunden werden. Das ändert die Werte und Flottenvorschläge im Planer und im Expeditions-Rechner.',
         en: 'Expeditions: storm transporters now count for ship finds. With them you also find light and heavy fighters and storm transporters, and storm transporters can be found. This changes the values and fleet suggestions in the planner and the expedition calculator.',
       },

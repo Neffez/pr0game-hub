@@ -28,7 +28,8 @@ export const RANK_CONDITIONS = [
   'totalPoints',
   /**
    * most units destroyed by the member's own fleets ("real" on the game's player card): the newest synced player card
-   * plus the battle reports after it, without a card the battle reports alone (in an ACS a share, see `realUnits`)
+   * plus the battle reports after it, without a card the battle reports alone (in an ACS a share, see `realUnits`);
+   * a newer Units statistic (destroyed minus lost) fixes the balance, see `withBalance`
    */
   'unitsDestroyed',
   /** most resources gained: loot of the member's attacks plus recycled debris */
@@ -55,6 +56,17 @@ export interface MemberRank {
   fleetSource: 'stats' | 'empire' | null;
   /** units destroyed and lost: the time of the player card they start from (battle reports after it added), null for battle reports only */
   combatCard: number | null;
+  /** units destroyed and lost: the time of the Units statistic (newer than the card) whose balance they were raised to, null for none */
+  unitsStat: number | null;
+}
+
+/**
+ * Units destroyed and lost raised to the balance of the game's Units statistic (`destroyed - lost` of the "real"
+ * block, the same as the player card): the known values (card and synced battles) are lower bounds, so the smaller
+ * side is raised until their difference equals the balance.
+ */
+export function withBalance(destroyed: number, lost: number, balance: number): { destroyed: number; lost: number } {
+  return { destroyed: Math.max(destroyed, lost + balance), lost: Math.max(lost, destroyed - balance) };
 }
 
 /** A fleet of a stored combat report: side (0 attacker, 1 defender), name, ships [element, before, after]. */
@@ -92,6 +104,8 @@ export function empireFleetPoints(ctx: GroupContext, e: EmpireRecord): { points:
 
 /** Statistics categories of the point conditions. */
 const STAT_TYPE: Partial<Record<RankCondition, number>> = { totalPoints: 1, fleetPoints: 2, researchPoints: 3, buildingPoints: 4 };
+/** Statistics category Units: units destroyed minus lost of the "real" block (universes since 8). */
+const STAT_UNITS = 7;
 
 interface BattleRow {
   user_id: number;
@@ -185,9 +199,22 @@ export function ranksAt(db: DB, ctx: GroupContext, userIds: number[], ends: numb
     const streak = new Map<number, { n: number; best: number }>();
 
     const ids = userIds.map((u) => players.get(u)).filter((x): x is number => x != null);
-    const scores = latestScores(db, g, ids, [1, 2, 3, 4], end);
+    const scores = latestScores(db, g, ids, [1, 2, 3, 4, STAT_UNITS], end);
     const sources = new Map<number, MemberRank['fleetSource']>();
     const cards = new Map<number, number>();
+    /** a Units statistic newer than the player card, applied before the first battle after it (or at the end) */
+    const balances = new Map<number, { time: number; points: number }>();
+    const unitStats = new Map<number, number>();
+    const applyBalance = (u: number) => {
+      const b = balances.get(u);
+      if (!b) return;
+      const v = values.get(u)!;
+      const r = withBalance(v.unitsDestroyed, v.unitsLost, b.points);
+      v.unitsDestroyed = r.destroyed;
+      v.unitsLost = r.lost;
+      unitStats.set(u, b.time);
+      balances.delete(u);
+    };
     for (const u of userIds) {
       const pid = players.get(u);
       const score = pid == null ? undefined : scores.get(pid);
@@ -208,6 +235,8 @@ export function ranksAt(db: DB, ctx: GroupContext, userIds: number[], ends: numb
         values.get(u)!.unitsLost = card.real_lost;
         cards.set(u, card.seen_at);
       }
+      const units = score?.[STAT_UNITS];
+      if (units && (!card || units.time > card.seen_at)) balances.set(u, { time: units.time, points: units.points });
     }
 
     for (const b of battles) {
@@ -224,6 +253,7 @@ export function ranksAt(db: DB, ctx: GroupContext, userIds: number[], ends: numb
         const fleets = b.report_id ? reportFleets(b.report_id) : null;
         const real = fleets ? withUnits(catalog, () => realUnits(fleets, defense ? 1 : 0, names.get(b.user_id) ?? new Set(), destroyed)) : null;
         if (card == null || b.at > card) {
+          if ((balances.get(b.user_id)?.time ?? Infinity) < b.at) applyBalance(b.user_id);
           v.unitsDestroyed += real?.destroyed ?? destroyed;
           v.unitsLost += real?.lost ?? lost;
         }
@@ -254,6 +284,7 @@ export function ranksAt(db: DB, ctx: GroupContext, userIds: number[], ends: numb
       else if (b.outcome === 'lose' && !friendly) st.n = 0;
       streak.set(b.user_id, st);
     }
+    for (const u of [...balances.keys()]) applyBalance(u);
     for (const r of recycled) {
       if (r.t >= end || !values.has(r.user_id)) continue;
       gained.set(r.user_id, (gained.get(r.user_id) ?? 0) + r.n);
@@ -276,7 +307,7 @@ export function ranksAt(db: DB, ctx: GroupContext, userIds: number[], ends: numb
       if (top <= 0) continue;
       for (const [u, v] of values) if (v[k] === top) holds.get(u)!.push(k);
     }
-    out.set(end, new Map(userIds.map((u) => [u, { points: holds.get(u)!.length, holds: holds.get(u)!, values: values.get(u)!, fleetSource: sources.get(u) ?? null, combatCard: cards.get(u) ?? null }])));
+    out.set(end, new Map(userIds.map((u) => [u, { points: holds.get(u)!.length, holds: holds.get(u)!, values: values.get(u)!, fleetSource: sources.get(u) ?? null, combatCard: cards.get(u) ?? null, unitsStat: unitStats.get(u) ?? null }])));
   }
   return out;
 }

@@ -1997,7 +1997,7 @@ const en: typeof de = {
     nobody: 'nobody yet',
     you: 'Your value: {v}',
     ranks: 'All ranks',
-    source: { stats: 'from statistics', empire: 'from empire', card: 'player card of {date} + fights since', battles: 'from battle reports' },
+    source: { stats: 'from statistics', empire: 'from empire', card: 'player card of {date} + fights since', units: 'Units statistics of {date} + fights since', battles: 'from battle reports' },
     names: { 1: 'Private', 2: 'Corporal', 3: 'Sergeant', 4: 'Staff sergeant', 5: 'Lieutenant', 6: 'Captain', 7: 'Major', 8: 'Colonel', 9: 'General', 10: 'Marshal' },
     conditions: {
       fleetPoints: 'Most fleet points',

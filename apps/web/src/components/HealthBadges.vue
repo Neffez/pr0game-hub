@@ -41,7 +41,12 @@ const order = computed(() => {
   });
 });
 /** where a member's units destroyed and lost come from */
-const unitsSource = (r: MemberRank) => (r.combatCard != null ? t('rank.source.card', { date: dateTime(r.combatCard) }) : t('rank.source.battles'));
+const unitsSource = (r: MemberRank) =>
+  r.unitsStat != null
+    ? t('rank.source.units', { date: dateTime(r.unitsStat) })
+    : r.combatCard != null
+      ? t('rank.source.card', { date: dateTime(r.combatCard) })
+      : t('rank.source.battles');
 const levels = Array.from({ length: RANK_LEVELS }, (_, i) => i + 1);
 </script>
 

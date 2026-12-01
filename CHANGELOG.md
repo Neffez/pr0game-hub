@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-01
 
+- Rank badge: "most units destroyed" and "most units lost" use the synced **Units** statistic (destroyed minus lost
+  of the player card's "real" block) when it is newer than the player card: the known values (card and battle
+  reports) are lower bounds, so the smaller side is raised until the balance matches, and the battles after the
+  statistic are added on top. A member who does not sync battle reports is no longer left behind. `MemberRank` gets
+  `unitsStat` (time of the statistic used); the badge names it as the source.
 - Expeditions: findable ships follow the game's expedition settings of finder ships (`DEFAULT_FINDERS` of
   `@pr0hub/expedition`, optional `finders` setting of `evaluate`): a ship can be found when the fleet holds one of its
   finders. The classic ladder stays the same; storm transporters now find small and large cargos, light and heavy

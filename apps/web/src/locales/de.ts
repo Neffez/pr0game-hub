@@ -1998,7 +1998,7 @@ const de = {
     nobody: 'noch niemand',
     you: 'Dein Wert: {v}',
     ranks: 'Alle Ränge',
-    source: { stats: 'aus Statistik', empire: 'aus Imperium', card: 'Spielerkarte vom {date} + Kämpfe danach', battles: 'aus Kampfberichten' },
+    source: { stats: 'aus Statistik', empire: 'aus Imperium', card: 'Spielerkarte vom {date} + Kämpfe danach', units: 'Units-Statistik vom {date} + Kämpfe danach', battles: 'aus Kampfberichten' },
     names: { 1: 'Gefreiter', 2: 'Korporal', 3: 'Sergeant', 4: 'Feldwebel', 5: 'Leutnant', 6: 'Hauptmann', 7: 'Major', 8: 'Oberst', 9: 'General', 10: 'Marschall' },
     conditions: {
       fleetPoints: 'Meiste Flottenpunkte',

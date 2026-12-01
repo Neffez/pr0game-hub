@@ -5,7 +5,7 @@ process.env.WEB_DIR = '/nonexistent';
 const { buildApp } = await import('../src/app.js');
 const { openDb } = await import('../src/db.js');
 const { hashPassword } = await import('../src/auth.js');
-const { empireFleetPoints, ranksAt, realUnits } = await import('../src/repo/rank.js');
+const { empireFleetPoints, ranksAt, realUnits, withBalance } = await import('../src/repo/rank.js');
 const { resolveGroup, getUniverse } = await import('../src/context.js');
 
 const db = openDb(':memory:');
@@ -190,6 +190,31 @@ describe('rank badge', () => {
     expect(d).toMatchObject({ combatCard: cardTime, values: { unitsDestroyed: 100_550, unitsLost: 4050 } });
     // before the card: battle reports only
     expect(ranksAt(db, c, [daveId], [T + 7]).get(T + 7)!.get(daveId)!).toMatchObject({ combatCard: null });
+  });
+
+  it('raises units destroyed or lost to the balance of a newer Units statistic', () => {
+    expect(withBalance(8000, 100, 20_000)).toEqual({ destroyed: 20_100, lost: 100 });
+    expect(withBalance(8000, 100, -500)).toEqual({ destroyed: 8000, lost: 8500 });
+    expect(withBalance(8000, 100, 7900)).toEqual({ destroyed: 8000, lost: 100 });
+    const pid = (name: string) => db.prepare('SELECT id FROM players WHERE group_id = ? AND name = ?').pluck().get(group, name) as number;
+    const units = (playerId: number, points: number, time: number) => {
+      const s = Number(db.prepare("INSERT INTO stat_snapshots (group_id, who, type, stat_time) VALUES (?, 'player', 7, ?)").run(group, time).lastInsertRowid);
+      db.prepare('INSERT INTO player_scores (snapshot_id, player_id, rank, points, type, stat_time) VALUES (?, ?, 1, ?, 7, ?)').run(s, playerId, points, time);
+      return s;
+    };
+    // carol (no card): battles up to T + 2 destroyed 8000 and lost 100, the statistic says 20,000 more destroyed than lost;
+    // her battles after it (T + 3: lost 2000, T + 4: destroyed 1000) come on top. Dave's statistic is older than his card.
+    const snaps = [units(pid('carol'), 20_000, T + 2), units(pid('dave'), 999_999, T + 5)];
+    const c = ctx();
+    const ranks = ranksAt(db, c, [carolId, daveId], [T + 10_000]).get(T + 10_000)!;
+    expect(ranks.get(carolId)!).toMatchObject({ combatCard: null, unitsStat: T + 2, values: { unitsDestroyed: 21_100, unitsLost: 2100 } });
+    expect(ranks.get(daveId)!).toMatchObject({ unitsStat: null, values: { unitsDestroyed: 100_550, unitsLost: 4050 } });
+    // before the statistic: battle reports only
+    expect(ranksAt(db, c, [carolId], [T + 2]).get(T + 2)!.get(carolId)!).toMatchObject({ unitsStat: null, values: { unitsDestroyed: 8000 } });
+    for (const s of snaps) {
+      db.prepare('DELETE FROM player_scores WHERE snapshot_id = ?').run(s);
+      db.prepare('DELETE FROM stat_snapshots WHERE id = ?').run(s);
+    }
   });
 
   it('is part of the achievements and the recap', async () => {

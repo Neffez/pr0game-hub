@@ -1036,7 +1036,9 @@ components:
         newest empire page (ships on the planets and in flight; a page without the ships in flight only without
         statistics), see `fleetSource`; `unitsDestroyed` and `unitsLost` what the member's own fleets destroyed and
         lost (metal + crystal, the "real" block of the game's player card): the newest synced player card plus the
-        battle reports after it (see `combatCard`), without a card the battle reports alone, each battle from its
+        battle reports after it (see `combatCard`), without a card the battle reports alone; a synced Units statistic
+        (destroyed minus lost) newer than the card fixes their balance at its time by raising the smaller side (see
+        `unitsStat`), the battles after it added; each battle from its
         combat report when stored (the losses of the member's fleets, the opponents' losses in the share of the
         member's fleets in their side's value, for an ACS) or else the battle message's side totals; from the member's
         synced battle reports without expedition fights (the member's side from the target: an own planet is a
@@ -1046,9 +1048,10 @@ components:
         over the last 30 days only (loot, recycling and the battles' own losses in that window, without the player card),
         `playersAttacked` different players (outside the own alliance) owning attacked planets. Each held condition is
         one point, the points (0–10) are the rank.
-      required: [points, holds, values, fleetSource, combatCard]
+      required: [points, holds, values, fleetSource, combatCard, unitsStat]
       properties:
         combatCard: { type: [integer, 'null'], description: 'Sync time of the player card that `unitsDestroyed` and `unitsLost` start from (Unix seconds); null when they come from battle reports only' }
+        unitsStat: { type: [integer, 'null'], description: 'Statistics time of the Units statistic (newer than `combatCard`) whose balance `unitsDestroyed` and `unitsLost` were raised to (Unix seconds); null when none is known' }
         fleetSource: { type: [string, 'null'], enum: [stats, empire, null], description: 'Where `fleetPoints` comes from: the statistics, the empire page, null for neither' }
         points: { type: integer, description: 'Held conditions, the rank: 0 none … 10 the highest' }
         holds: { type: array, items: { $ref: '#/components/schemas/RankCondition' } }
