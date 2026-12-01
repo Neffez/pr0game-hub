@@ -15,6 +15,7 @@ import {
   findableShips,
   fleetValue,
   optimizeFleet,
+  nextDeck,
   perExpedition,
   resourceCap,
   resourceFind,
@@ -23,6 +24,7 @@ import {
   shipCap,
   shipFind,
   stayHours,
+  waveDepletion,
   type Fleet,
   type Trip,
 } from '../src/index.js';
@@ -208,5 +210,28 @@ describe.skipIf(!hasEngine)('battles', () => {
     const e = evaluate(fleet, settings, TRIP, c);
     expect(e.combatKnown).toBe(true);
     expect(e.expected.loss).toBeGreaterThan(evaluate(fleet, settings, TRIP).expected.loss);
+  });
+});
+
+describe('plan', () => {
+  it('draws the next cards from the remaining deck and then from a fresh one', () => {
+    const remaining = [
+      { type: 'Res' as const, size: 'Big' as const, count: 1 },
+      { type: 'Nothing' as const, size: 'None' as const, count: 1 },
+    ];
+    const share = (deck: { type: string; size: string; count: number }[], type: string, size: string) =>
+      deck.filter((c) => c.type === type && c.size === size).reduce((s, c) => s + c.count, 0) / deck.reduce((s, c) => s + c.count, 0);
+    expect(share(nextDeck(remaining, 1), 'Res', 'Big')).toBeCloseTo(0.5, 9);
+    expect(share(nextDeck(remaining, 2), 'Res', 'Big')).toBeCloseTo(0.5, 9);
+    // 4 draws: two from the two cards left, two from a full deck (4 big of 1000)
+    expect(share(nextDeck(remaining, 4), 'Res', 'Big')).toBeCloseTo(0.5 * 0.5 + 0.5 * 0.004, 9);
+    expect(nextDeck([], 3)).toEqual(DEFAULT_DECK);
+  });
+
+  it('averages the depletion over a wave to one system', () => {
+    expect(waveDepletion(0, 10)).toBe(0);
+    expect(waveDepletion(9, 2)).toBeCloseTo((0 + 25 / 101) / 2, 9);
+    const fleet: Fleet = { 210: 1, 207: 1, 203: 200 };
+    expect(evaluate(fleet, { ...settings, depleted: 0.5 }, TRIP).depleted).toBe(0.5);
   });
 });

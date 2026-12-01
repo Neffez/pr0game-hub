@@ -430,6 +430,12 @@ export function ipmCalcUrl(u: UniverseSettings): string {
   return flight ? new URL('../ipm-calculator/', flight.split('#')[0]).href : `${toolsBase}ipm-calculator/`;
 }
 
+/** The public expedition calculator, next to the flight calculator of the universe. */
+export function expoCalcUrl(u: UniverseSettings): string {
+  const flight = u.flightCalculatorUrl;
+  return flight ? new URL('../expedition-calculator/', flight.split('#')[0]).href : `${toolsBase}expedition-calculator/`;
+}
+
 /** The public moon destruction calculator, next to the flight calculator of the universe. */
 export function moonCalcUrl(u: UniverseSettings): string {
   const flight = u.flightCalculatorUrl;

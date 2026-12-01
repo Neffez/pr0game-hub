@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Expeditionen: neuer Tab „Planer“. Er schlägt aus deinen Schiffen die Flotte für deine nächsten Expos vor und zeigt, was sie im Schnitt pro Stunde bringt, mit Kämpfen gegen Piraten und Aliens. Er startet vom Mond, zählt zurückfliegende Expos mit, nutzt dein Restdeck und weicht in ein freies System aus, wenn die Allianz im eigenen schon zu viele Expos geflogen ist. Ein Klick öffnet alles im Expeditions-Rechner.',
+        en: 'Expeditions: new "Planner" tab. It suggests the fleet for your next expeditions out of your ships and shows what it brings per hour on average, with battles against pirates and aliens. It starts from the moon, counts returning expeditions, uses your remaining deck and moves to a free system when the alliance already flew too many expeditions in your own. One click opens everything in the expedition calculator.',
+      },
+      {
+        kind: 'new',
         de: 'Neues Tool: der Expeditions-Rechner. Er zeigt die Caps nach den Punkten von Platz 1, ob deine Flotte sie und den größten Fund erreicht, alle Ereignisse mit Chance und Wert, die Kämpfe gegen Piraten und Aliens und den Ertrag pro Stunde. Aus deinen Schiffen (auch per Imperium einfügen) schlägt er die beste Expeditionsflotte vor.',
         en: 'New tool: the expedition calculator. It shows the caps by the points of rank 1, whether your fleet reaches them and the largest find, every event with its chance and value, the battles against pirates and aliens and the yield per hour. Out of your ships (also from a pasted empire page) it suggests the best expedition fleet.',
       },

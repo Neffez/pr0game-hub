@@ -89,7 +89,7 @@ External analysis tool for [pr0game](https://codeberg.org/pr0game/pr0game) based
   recycling, missile impacts, flight and recycler deuterium) and following later syncs, with corrections by hand kept
   on top; a data status shows who still has to sync what; "Finalize" freezes it for the deliveries, which transport
   reports tick off
-- **Raid statistics** (incl. recycling and interplanetary missile attacks: intercepted missiles, destroyed defense), **expeditions** (statistics and the expedition deck for card counting as tabs), **battle hall** archive
+- **Raid statistics** (incl. recycling and interplanetary missile attacks: intercepted missiles, destroyed defense), **expeditions** (statistics, the expedition deck for card counting and the expedition planner as tabs: the best fleet out of the own ships for the next expeditions with its yield per hour), **battle hall** archive
 - **Admin**: universes (size, distance factors, fleet speed, time zone, deck; scheduled start and optional end; an ended universe is frozen read-only), groups, members (including placeholders by in-game name with claim links), ingest log with reparse, player merge
 - **Member names**: three names per member. The login username, the in-game name per alliance (how the hub
   matches the member's synced pages and the game's players) and an optional hub display name. Wherever a member acts
@@ -184,7 +184,7 @@ packages/parser   @pr0hub/core – page parsers, deck calculation, element data 
 packages/flight   @pr0hub/flight – flight times, recall and fuel like the game's FleetFunctions
 packages/loot     @pr0hub/loot – ACS loot settlement: loot shares, covering losses, profit split, transfers
 packages/battle   @pr0hub/battle – battle simulation on the game's Rust engine (Battlerust as WebAssembly)
-packages/expedition @pr0hub/expedition – expedition caps, expected finds and losses, yield per hour, fleet optimizer
+packages/expedition @pr0hub/expedition – expedition caps, expected finds and losses, yield per hour, fleet optimizer, next-wave deck
 packages/planner  @pr0hub/planner – build orders: pr0plan import, timeline from the hub's state, auto plan (also without the hub)
 packages/api-types @pr0hub/api-types – types of the HTTP API generated from apps/server/openapi.yaml
 apps/server       Fastify + SQLite: auth, ingest, data APIs, battle report crawler; serves the SPA

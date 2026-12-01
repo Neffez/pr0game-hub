@@ -38,6 +38,8 @@ export interface ExpoSettings {
   crystalChance?: number;
   /** expeditions to the target position within 24 hours, this one included (depletion) */
   traffic?: number;
+  /** chance (0-1) that the system is depleted, instead of the one of `traffic` (e.g. averaged over a wave, see `waveDepletion`) */
+  depleted?: number;
   rates?: Rates;
   units?: UnitCatalog;
 }
@@ -218,7 +220,7 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
   const value = dse(fleetCost(clean, units), rates);
   const deck = (settings.deck ?? DEFAULT_DECK).filter((c) => c.count > 0);
   const total = deck.reduce((s, c) => s + c.count, 0);
-  const depleted = depletionChance(settings.traffic ?? 0);
+  const depleted = settings.depleted ?? depletionChance(settings.traffic ?? 0);
   const back = Math.floor(trip.oneWay);
   const out = Math.floor(trip.oneWay) + trip.stay;
   const home = out + back;

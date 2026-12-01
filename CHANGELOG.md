@@ -4,6 +4,19 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-01
 
+- Expedition planner as a third tab of the expeditions page: the best expedition fleet out of the own ships for the
+  next wave, with its yield per hour, computed in the browser (optimizer and battles of `@pr0hub/expedition` in a Web
+  Worker with Battlerust).
+  - Start per position from its moon when there is one, with the planet's ships and, optionally, the ships of own
+    expeditions still flying when the empire page was taken (each flight once: its return line, out and hold lines
+    only without one).
+  - Rank 1 from the synced statistics (or typed in), slots from the fleet list, the market rate of the group.
+  - The cards left in the own deck: `nextDeck` gives each of the next draws the remaining shares and draws past the
+    deck's end a fresh deck; `waveDepletion` averages the depletion over a wave to one system (new `depleted`
+    setting of `evaluate`).
+  - Target system by the group's expeditions of the last 24 hours: the start system while the wave stays within 10,
+    else the nearest system that does.
+  - Event table, alternative fleets and a link into the expedition calculator with all values; tour steps.
 - Lockfile: the expedition package resolves Vitest 5.1.2 like the rest of the workspace, so
   `pnpm install --frozen-lockfile` works again in CI.
 - New tool: the expedition calculator (`/expedition-calculator/` in `apps/tools`) on top of the new package

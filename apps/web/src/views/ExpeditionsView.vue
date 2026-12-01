@@ -2,6 +2,7 @@
 import CsvButton from '../components/CsvButton.vue';
 import FleetSlots from '../components/FleetSlots.vue';
 import ExpeditionDeck from '../components/ExpeditionDeck.vue';
+import ExpeditionPlanner from '../components/ExpeditionPlanner.vue';
 import ExpeditionStats from '../components/ExpeditionStats.vue';
 import Hint from '../components/Hint.vue';
 import PageHeader from '../components/PageHeader.vue';
@@ -13,13 +14,13 @@ import type { ApiResponse } from '../apiTypes';
 import { useStored, useUni } from '../composables';
 import { tables, useLiveReload } from '../live';
 
-/** Expeditions: the alliance's statistics and the own card-counting deck as tabs (link: ?tab=stats / deck). */
+/** Expeditions: the alliance's statistics, the own card-counting deck and the fleet planner as tabs (link: ?tab=stats / deck / plan). */
 const { t } = useI18n();
 const { ctx, uni } = useUni();
 const route = useRoute();
 const router = useRouter();
 
-const TABS = ['stats', 'deck'] as const;
+const TABS = ['stats', 'deck', 'plan'] as const;
 type ExpoTab = (typeof TABS)[number];
 const storedTab = useStored<ExpoTab>('expeditions.tab', 'stats');
 const tab = computed<ExpoTab>({
@@ -50,7 +51,12 @@ useLiveReload(loadSlots, tables('fleets', 'expeditions', 'empire', 'research'));
 <template>
   <PageHeader :title="t('nav.expeditions')" tour="expeditions" sync>
     <template #hint>
-      <Hint v-if="tab === 'deck'">
+      <Hint v-if="tab === 'plan'">
+        <p>{{ t('expoPlan.hint1') }}</p>
+        <p>{{ t('expoPlan.hint2') }}</p>
+        <p>{{ t('expoPlan.hint3') }}</p>
+      </Hint>
+      <Hint v-else-if="tab === 'deck'">
         <p>{{ t('deck.hint1', { n: ctx!.universe.deck.reduce((s, c) => s + c.count, 0) || 1000 }) }}</p>
         <p>{{ t('deck.hint2') }}</p>
       </Hint>
@@ -61,14 +67,16 @@ useLiveReload(loadSlots, tables('fleets', 'expeditions', 'empire', 'research'));
         <p>{{ t('expeditions.hintLosses') }}</p>
       </Hint>
     </template>
-    <CsvButton v-if="tab !== 'deck'" dataset="expeditions" />
+    <CsvButton v-if="tab === 'stats'" dataset="expeditions" />
   </PageHeader>
   <FleetSlots v-if="slots" :slots="slots" expeditions-only />
   <div class="seg tab-seg">
     <button :class="{ active: tab === 'stats' }" data-tour="expo-tab-stats" @click="tab = 'stats'">{{ t('expeditions.tabStats') }}</button>
     <button :class="{ active: tab === 'deck' }" data-tour="expo-tab-deck" @click="tab = 'deck'">{{ t('expeditions.tabDeck') }}</button>
+    <button :class="{ active: tab === 'plan' }" data-tour="expo-tab-plan" @click="tab = 'plan'">{{ t('expeditions.tabPlan') }}</button>
   </div>
   <ExpeditionDeck v-if="tab === 'deck'" @show-stats="tab = 'stats'" />
+  <ExpeditionPlanner v-else-if="tab === 'plan'" :slots="slots" />
   <ExpeditionStats v-else />
 </template>
 
