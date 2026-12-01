@@ -99,6 +99,18 @@ describe('badges and ranking', () => {
     expect(members.find((m: any) => m.userId === daveId).badges.every((b: any) => b.level === 0)).toBe(true);
   });
 
+  it('counts foreign espionage on the day of the sync, not of the espionage', async () => {
+    const t = now();
+    // dave syncs today an espionage of yesterday: yesterday stays missed
+    db.prepare(
+      `INSERT INTO hostile_spying (group_id, user_id, dedupe_key, time, from_player, from_g, from_s, from_p, from_type, target_g, target_s, target_p, target_type, created_at)
+       VALUES (?, ?, 'hs1', ?, 'Enemy', 1, 1, 1, 'planet', 1, 1, 2, 'planet', ?)`,
+    ).run(group, daveId, t - 86400, t);
+    const { members } = await getJson('u8/achievements');
+    expect(members.find((m: any) => m.userId === daveId).streak).toEqual({ current: 1, best: 1, today: true });
+    db.prepare("DELETE FROM hostile_spying WHERE dedupe_key = 'hs1'").run();
+  });
+
   it('gives several days in one pass what each day gives alone', () => {
     const ctx = resolveGroup(db, { id: carolId, username: 'carol', isAdmin: false } as never, getUniverse(db, 'u8'), group);
     const today = dayOf(now(), TZ);

@@ -467,11 +467,11 @@ export class Store {
     const res = this.db
       .prepare(
         `INSERT OR IGNORE INTO hostile_spying (group_id, user_id, dedupe_key, msg_id, time, from_player, from_planet, from_g, from_s, from_p,
-           from_type, target_planet, target_g, target_s, target_p, target_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           from_type, target_planet, target_g, target_s, target_p, target_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         this.t.groupId, this.t.userId, key, r.msgId, time, r.fromPlayerName, r.fromPlanetName, r.fromCoords.g, r.fromCoords.s,
-        r.fromCoords.p, r.fromType, r.targetPlanetName, r.targetCoords.g, r.targetCoords.s, r.targetCoords.p, r.targetType,
+        r.fromCoords.p, r.fromType, r.targetPlanetName, r.targetCoords.g, r.targetCoords.s, r.targetCoords.p, r.targetType, now(),
       );
     this.count('hostile_spying', res.changes > 0);
   }

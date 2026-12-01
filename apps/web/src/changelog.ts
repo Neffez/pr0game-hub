@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Abzeichen-Serie: Ein verpasster Tag beendet die Serie jetzt zuverlässig. Bisher konnte eine am nächsten Tag hochgeladene fremde Spionage den verpassten Tag nachträglich füllen.',
+        en: 'Badge streak: a missed day now reliably ends the streak. Before, foreign espionage synced the next day could fill the missed day afterwards.',
+      },
+      {
+        kind: 'fix',
         de: 'Rangabzeichen: Meiste zerstörte und verlorene Units nutzen jetzt die Units-Statistik, wenn sie bekannt ist. So zählen auch Mitglieder, die ihre Kampfberichte nicht synchronisieren.',
         en: 'Rank badge: most units destroyed and lost now use the units statistics when known, so members who do not sync their battle reports count too.',
       },

@@ -264,7 +264,8 @@ export function achievementsAt(db: DB, ctx: GroupContext, days: string[]): Map<s
   hours('SELECT DISTINCT user_id, created_at / 3600 AS h FROM battle_reports WHERE group_id = ? AND created_at >= ? AND created_at < ? AND user_id IS NOT NULL');
   hours('SELECT DISTINCT user_id, created_at / 3600 AS h FROM expeditions WHERE group_id = ? AND created_at >= ? AND created_at < ?');
   hours('SELECT DISTINCT user_id, created_at / 3600 AS h FROM player_messages WHERE group_id = ? AND created_at >= ? AND created_at < ?');
-  hours('SELECT DISTINCT user_id, time / 3600 AS h FROM hostile_spying WHERE group_id = ? AND time >= ? AND time < ? AND user_id IS NOT NULL');
+  // the sync time, not the espionage's: a message of a missed day synced later does not fill the gap
+  hours('SELECT DISTINCT user_id, created_at / 3600 AS h FROM hostile_spying WHERE group_id = ? AND created_at >= ? AND created_at < ? AND user_id IS NOT NULL');
 
   // vacation mode of the members' players over time (status log: the status from each entry on)
   const players = memberPlayers(db, ctx);
