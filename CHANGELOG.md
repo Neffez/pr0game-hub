@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-01
 
+- Lockfile: the expedition package resolves Vitest 5.1.2 like the rest of the workspace, so
+  `pnpm install --frozen-lockfile` works again in CI.
 - New tool: the expedition calculator (`/expedition-calculator/` in `apps/tools`) on top of the new package
   `@pr0hub/expedition` (ported from the game's `MissionCaseExpedition`, `ExpeditionDeckHandler` and
   `FleetFunctions::calculateMaxFactor`):
