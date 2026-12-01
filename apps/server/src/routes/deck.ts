@@ -2,9 +2,31 @@ import { computeDeck, type DeckEvent } from '@pr0hub/core';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { HttpError } from '../auth.js';
+import type { GroupContext } from '../context.js';
 import type { DB } from '../db.js';
 import { events } from '../events.js';
 import { contextOf, type Q } from './util.js';
+
+/** A member's deck settings, the expeditions counted since the deck start and the deck state they leave. */
+export function deckOf(db: DB, ctx: GroupContext, userId: number) {
+  const settings = (db.prepare('SELECT * FROM deck_settings WHERE group_id = ? AND user_id = ?').get(ctx.groupId, userId) as any) ?? {
+    start_time: null,
+    initial_drawn: '{}',
+    unknown_depletion: 0,
+  };
+  const events = db
+    .prepare(
+      `SELECT id, event, size, depletion, COALESCE(time, created_at) AS time, dedupe_key LIKE 'manual:%' AS manual FROM expeditions
+       WHERE group_id = ? AND user_id = ? AND (? IS NULL OR COALESCE(time, created_at) >= ?)
+       ORDER BY COALESCE(time, created_at), id`,
+    )
+    .all(ctx.groupId, userId, settings.start_time, settings.start_time) as (DeckEvent & { id: number; time: number; manual: number })[];
+  const state = computeDeck(ctx.universe.deck, events, {
+    unknownDepletionChance: settings.unknown_depletion,
+    initialDrawn: JSON.parse(settings.initial_drawn),
+  });
+  return { settings, events, state };
+}
 
 export function deckRoutes(app: FastifyInstance, db: DB) {
   const ctxOf = contextOf(db);
@@ -15,26 +37,11 @@ export function deckRoutes(app: FastifyInstance, db: DB) {
     if (!db.prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?').get(ctx.groupId, userId)) {
       throw new HttpError(404, 'member_not_found', 'Member not found');
     }
-    const settings = (db.prepare('SELECT * FROM deck_settings WHERE group_id = ? AND user_id = ?').get(ctx.groupId, userId) as any) ?? {
-      start_time: null,
-      initial_drawn: '{}',
-      unknown_depletion: 0,
-    };
-    const events = db
-      .prepare(
-        `SELECT id, event, size, depletion, COALESCE(time, created_at) AS time, dedupe_key LIKE 'manual:%' AS manual FROM expeditions
-         WHERE group_id = ? AND user_id = ? AND (? IS NULL OR COALESCE(time, created_at) >= ?)
-         ORDER BY COALESCE(time, created_at), id`,
-      )
-      .all(ctx.groupId, userId, settings.start_time, settings.start_time) as (DeckEvent & { id: number; time: number; manual: number })[];
-    const state = computeDeck(ctx.universe.deck, events, {
-      unknownDepletionChance: settings.unknown_depletion,
-      initialDrawn: JSON.parse(settings.initial_drawn),
-    });
+    const { settings, events: evts, state } = deckOf(db, ctx, userId);
     return {
       userId,
       settings: { startTime: settings.start_time, initialDrawn: JSON.parse(settings.initial_drawn), unknownDepletion: settings.unknown_depletion },
-      lastEvents: events.slice(-15).reverse(),
+      lastEvents: evts.slice(-15).reverse(),
       state,
     };
   });

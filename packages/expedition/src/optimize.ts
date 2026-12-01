@@ -21,6 +21,9 @@ export const PROBE = 210;
  */
 export const FILLER_SHIPS: readonly number[] = [202, 203, 204, 225];
 
+/** The game refuses an expedition of spy probes only: a fleet needs another ship. */
+export const sendable = (fleet: Fleet) => Object.entries(fleet).some(([id, n]) => n > 0 && Number(id) !== PROBE);
+
 /** Combat ships that fly as the escort only: the findable-ship order from the heavy fighter on. */
 export const ESCORT_SHIPS: readonly number[] = LEAD_SHIPS.slice(LEAD_SHIPS.indexOf(205));
 export const isEscortShip = (id: number | string) => ESCORT_SHIPS.includes(Number(id));
@@ -180,7 +183,7 @@ export function optimizeFleet(options: OptimizeOptions): OptimizeResult {
   const seen = new Map<string, Candidate>();
   const consider = (fleet: Fleet, lead: number | null, size: Size | null) => {
     const k = key(fleet);
-    if (!k || seen.has(k)) return;
+    if (!k || seen.has(k) || !sendable(fleet)) return;
     const evaluation = options.evaluate(fleet);
     const allPointShips = ids.every((id) => (fleet[id] ?? 0) >= (available[id] ?? 0));
     seen.set(k, {

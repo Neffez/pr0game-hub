@@ -20,6 +20,16 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Expeditionen: Der Planer zeigt deine Expos der gewählten Position live mit Restzeit, wie im Imperium. Neu ist auch eine API für den Flottenvorschlag, z. B. für eigene Skripte und Bots.',
+        en: 'Expeditions: the planner shows your expeditions of the chosen position live with the time left, like the empire page. New too: an API for the fleet suggestion, e.g. for your own scripts and bots.',
+      },
+      {
+        kind: 'fix',
+        de: 'Flotten nur aus Spionagesonden werden nicht mehr vorgeschlagen, das Spiel lässt solche Expos nicht zu. Der Expeditions-Rechner weist darauf hin.',
+        en: 'Fleets of spy probes only are no longer suggested, the game does not allow such expeditions. The expedition calculator points it out.',
+      },
+      {
+        kind: 'new',
         de: 'Expeditionen: Im Planer und im Expeditions-Rechner schaltest du per Klick einzelne Schiffe für den Flottenvorschlag ein oder aus, z. B. Große Transporter weglassen oder Recycler zum Auffüllen mitnehmen.',
         en: 'Expeditions: in the planner and the expedition calculator a click turns single ships on or off for the fleet suggestion, e.g. leave out large cargos or take recyclers to fill up.',
       },

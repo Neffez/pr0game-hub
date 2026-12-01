@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_UNITS } from '@pr0hub/core/units';
 import { UNIVERSE_DEFAULTS } from '@pr0hub/core/universe';
-import { expeditionLimit, expoCalcLink, groupTraffic, pickTarget, startBodies } from '../src/expeditionPlan';
+import { expeditionLimit, expoCalcLink, groupTraffic, pickTarget, startBodies, waveData } from '../src/expeditionPlan';
 import type { Imperium } from '../src/apiTypes';
 
 const body = (g: number, s: number, p: number, type: 'planet' | 'moon') => ({ g, s, p, type });
@@ -63,7 +63,10 @@ describe('start bodies', () => {
   } as unknown as Pick<Imperium, 'empire' | 'fleets'>;
 
   it('starts from the moon with the planet ships and the returning expeditions', () => {
-    const [home, colony] = startBodies(imperium, DEFAULT_UNITS);
+    const data = waveData({
+      imperium: imperium as Imperium, stats: null, deck: null, expeditions: null, slots: null, universe: UNIVERSE_DEFAULTS, fullDeck: [], rate: null, units: DEFAULT_UNITS, now: 0,
+    });
+    const [home, colony] = startBodies(data.empire, data.fleets, DEFAULT_UNITS);
     expect(home).toMatchObject({ key: '1:10:5', moon: true, name: 'Moon', ships: { 203: 100, 204: 50 }, flying: { 203: 40, 202: 5 } });
     // solar satellites have no drive
     expect(home.ships[212]).toBeUndefined();

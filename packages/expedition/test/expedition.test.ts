@@ -17,6 +17,7 @@ import {
   optimizeFleet,
   nextDeck,
   applyShipChoice,
+  sendable,
   nightTrip,
   perExpedition,
   resourceCap,
@@ -29,7 +30,12 @@ import {
   waveDepletion,
   type Fleet,
   type Trip,
+  prepareWave,
+  runWave,
+  wakeTime,
+  type WaveData,
 } from '../src/index.js';
+import { UNIVERSE_DEFAULTS } from '@pr0hub/core/universe';
 import { fight, hasEngine } from './wasm.js';
 
 const TOP = 150_000_000;
@@ -235,6 +241,13 @@ describe('optimize', () => {
     expect(r.best!.fleet[207] ?? 0).toBeLessThanOrEqual(1);
   });
 
+  it('never suggests spy probes alone (the game refuses them)', () => {
+    const r = optimizeFleet({ available: { 210: 50 }, goal: 'perHour', cargo: 'auto', probe: true, lead: 'auto', evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
+    expect(r.best).toBeNull();
+    expect(sendable({ 210: 3 })).toBe(false);
+    expect(sendable({ 210: 3, 202: 1 })).toBe(true);
+  });
+
   it('splits the ships over the slots', () => {
     expect(perExpedition({ 203: 10, 204: 3, 210: 1 }, 3)).toEqual({ 203: 3, 204: 1 });
   });
@@ -275,5 +288,56 @@ describe('plan', () => {
     expect(waveDepletion(9, 2)).toBeCloseTo((0 + 25 / 101) / 2, 9);
     const fleet: Fleet = { 210: 1, 207: 1, 203: 200 };
     expect(evaluate(fleet, { ...settings, depleted: 0.5 }, TRIP).depleted).toBe(0.5);
+  });
+});
+
+describe('wave', () => {
+  const universe = { ...UNIVERSE_DEFAULTS, galaxies: 1, systems: 400 };
+  const data = (over: Partial<WaveData> = {}): WaveData => ({
+    empire: {
+      time: 1000,
+      planets: [
+        { name: 'Home', coords: { g: 1, s: 10, p: 5 }, type: 'planet', values: { 203: 600, 204: 3000, 207: 4, 210: 3 } },
+        { name: 'Moon', coords: { g: 1, s: 10, p: 5 }, type: 'moon', values: { 203: 300 } },
+      ],
+      research: { 124: 9, 115: 10, 117: 8, 118: 6, 109: 12, 110: 12, 111: 12 },
+    },
+    fleets: [],
+    syncedTop: TOP,
+    deck: null,
+    fullDeck: [],
+    expeditions: Array.from({ length: 9 }, () => ({ g: 1, s: 10 })),
+    slots: { used: 0, max: 3 },
+    universe,
+    rates: DEFAULT_RATES,
+    units: DEFAULT_UNITS,
+    now: 2000,
+    ...over,
+  });
+
+  it('starts from the moon, splits the ships over the slots and moves out of a crowded system', () => {
+    const w = prepareWave(data());
+    expect(w.body).toMatchObject({ moon: true, ships: { 203: 900 } });
+    expect(w.wave).toBe(3);
+    expect(w.choice.available).toMatchObject({ 203: 300, 204: 1000, 207: 1, 210: 1 });
+    expect(w.target).toEqual([1, 9]);
+    expect(w.job!.settings.depleted).toBe(0);
+    const r = runWave(w.job!, DEFAULT_UNITS);
+    expect(r.battles).toBe(false);
+    expect((r.candidates[0].fleet[207] ?? 0)).toBeLessThanOrEqual(1);
+  });
+
+  it('has no job without the points of rank 1 or ships to send', () => {
+    expect(prepareWave(data({ syncedTop: null })).job).toBeNull();
+    expect(prepareWave(data(), { topPoints: 5_000_000 }).job!.settings.topPoints).toBe(5_000_000);
+    expect(prepareWave(data(), { use: { 203: false, 204: false, 207: false } }).job).toBeNull();
+  });
+
+  it('wakes at a time of day in the universe time zone', () => {
+    const now = Date.UTC(2026, 11, 1, 22, 0) / 1000; // 23:00 in Berlin (winter)
+    expect(new Date(wakeTime('07:00', now, 'Europe/Berlin') * 1000).toISOString()).toBe('2026-12-02T06:00:00.000Z');
+    expect(new Date(wakeTime('23:30', now, 'Europe/Berlin') * 1000).toISOString()).toBe('2026-12-01T22:30:00.000Z');
+    const summer = Date.UTC(2026, 6, 1, 12, 0) / 1000;
+    expect(new Date(wakeTime('07:00', summer, 'Europe/Berlin') * 1000).toISOString()).toBe('2026-07-02T05:00:00.000Z');
   });
 });

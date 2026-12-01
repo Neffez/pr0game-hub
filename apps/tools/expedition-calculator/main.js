@@ -22,7 +22,7 @@ import {
   planetIndex,
   tripInput,
 } from '../src/expedition.ts';
-import { ENCOUNTERS, ESCORT_SHIPS, applyShipChoice, enemyFleet, isEscortShip, perExpedition, shipAllowed, stayHours } from '@pr0hub/expedition';
+import { ENCOUNTERS, ESCORT_SHIPS, applyShipChoice, enemyFleet, isEscortShip, perExpedition, sendable, shipAllowed, stayHours } from '@pr0hub/expedition';
 import { activeUnits } from '@pr0hub/core/units';
 import { DEFAULT_UNI, parseAmount } from '../src/core.ts';
 import { TEXTS } from './i18n.js';
@@ -330,6 +330,7 @@ function notes(e) {
   var list = [];
   var units = activeUnits();
   if (!fleetKey(S.fleet)) { list.push(['', t('noteNoFleet')]); return list; }
+  if (!sendable(S.fleet)) list.push(['err', t('noteOnlyProbes')]);
   var resCap = e.caps.resources;
   if (e.points < resCap) {
     var missing = resCap - e.points;

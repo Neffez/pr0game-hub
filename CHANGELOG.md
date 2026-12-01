@@ -4,6 +4,17 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-01
 
+- Expedition plan API and the planner's live expeditions:
+  - `POST /api/{uni}/expeditions/plan` (`planExpeditions`, read-only tokens allowed, the battle simulator's limits):
+    the planner's suggestion for the caller from their newest empire page, fleet list, deck, the statistics and the
+    group's expeditions, all settings optional in the body (night expedition as "HH:MM" in the universe time zone or
+    epoch seconds); the search and the battles run in the battle worker (`runExpeditionInWorker`).
+  - The wave is shared code now: `wave.ts` of `@pr0hub/expedition` (`prepareWave`, `runWave`, `startBodies`,
+    `pickTarget`, `expoCalcLink`, `wakeTime` with time zones) serves the hub's planner and the API.
+  - The planner shows the own expeditions of the start position from the newest fleet list, live until they land.
+  - Spy probes alone never make a suggestion (`sendable`): the game refuses such an expedition; the calculator warns.
+  - `deckOf` gives the deck state of a member to the deck route and the plan.
+
 - Expeditions: ships can be included and excluded for the fleet suggestion (expedition calculator, share link key
   `u`, and the hub's planner): `shipAllowed` / `applyShipChoice` of `@pr0hub/expedition` drop excluded ships from the
   ships at hand and let included non-escort ships (recyclers, colony ships, …) fill up via the optimizer's new

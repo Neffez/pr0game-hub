@@ -18,6 +18,7 @@ import { attackAssistRoutes } from './routes/attackAssist.js';
 import { defenseRoutes } from './routes/defense.js';
 import { exportRoutes } from './routes/export.js';
 import { battleRoutes } from './routes/battle.js';
+import { expeditionPlanRoutes } from './routes/expeditionPlan.js';
 import { settlementRoutes } from './routes/settlements.js';
 import { commentsRoutes } from './routes/comments.js';
 import { notificationRoutes } from './routes/notifications.js';
@@ -179,6 +180,7 @@ export function buildApp(db: DB, opts: { logger?: boolean; push?: PushOptions; d
       claimsRoutes(scope, db);
       plansRoutes(scope, db);
       battleRoutes(scope, db);
+      expeditionPlanRoutes(scope, db);
       optimizeRoutes(scope, db);
       attackAssistRoutes(scope, db);
       defenseRoutes(scope, db);

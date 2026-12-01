@@ -1,6 +1,7 @@
 import { Worker } from 'node:worker_threads';
 import { defenseIds, encodeShare, shipIds, type BattleSetup, type DefenseAdvice, type DefenseSearch, type ResearchComparison, type ResearchSearch, type RiskInput, type RiskResult, type SimSettings, type SimSummary } from '@pr0hub/battle';
 import { DEFAULT_UNITS, type UnitCatalog, type UnitOverrides } from '@pr0hub/core/units';
+import type { WaveJob, WaveResult } from '@pr0hub/expedition';
 import { encodeUnitOverrides, toolsHash } from '@pr0hub/core/universe';
 import { distance, drivesFromResearch, fleetConsumption, flightDuration, slowestShip } from '@pr0hub/flight';
 import { HttpError } from './auth.js';
@@ -242,6 +243,14 @@ export function runInWorker(
 /** The defense advisor's search in the battle worker (one slot of `concurrent`, longer time limit). */
 export function runDefenseInWorker(search: DefenseSearch, settings: SimSettings, units: UnitOverrides = {}, workerUrl: URL | string = WORKER): Promise<DefenseAdvice> {
   return inWorker<DefenseAdvice>({ job: 'defense', search, settings, units }, DEFENSE_TIMEOUT_MS, workerUrl);
+}
+
+/** Time limit of an expedition plan (the optimizer, its best fleets against pirates and aliens). */
+export const EXPEDITION_TIMEOUT_MS = 30_000;
+
+/** The expedition plan's search (`runWave` of `@pr0hub/expedition`) in the battle worker (one slot of `concurrent`). */
+export function runExpeditionInWorker(wave: WaveJob, units: UnitOverrides = {}, workerUrl: URL | string = WORKER): Promise<WaveResult> {
+  return inWorker<WaveResult>({ job: 'expedition', wave, units }, EXPEDITION_TIMEOUT_MS, workerUrl);
 }
 
 /** Time limit of a research comparison (the defense search once per research step, see `researchComparison`). */

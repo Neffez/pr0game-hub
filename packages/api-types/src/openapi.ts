@@ -1578,6 +1578,26 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/{uni}/expeditions/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Best expedition fleet for the caller's next wave of expeditions
+         * @description Computes the expedition planner of the hub for the caller: out of the ships of their newest empire page at a start position (its moon when there is one, with the planet's ships and, with `flying`, the ships of own expeditions still on their way back by the newest fleet list), split over the expeditions of the wave (all expedition slots with `flying`, else the free ones), the fleets that bring the most net DSE per hour (or reach the resource cap at the lowest cost), refined with battles against pirates and aliens on Battlerust. Caps by the first player's points of the group's newest statistics, card chances by the caller's remaining deck, the target system by the group's expeditions of the last 24 hours, values at the group's market rate. At most one combat ship flies along (the escort); transporters and light fighters fill up, `use` turns ships on or off. Every field of the body is optional. Allowed with a read-only API token (it writes nothing); shares the battle simulator's limits (20 per minute and user, 30 seconds).
+         */
+        post: operations["planExpeditions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/{uni}/spy/{g}/{s}/{p}": {
         parameters: {
             query?: never;
@@ -4467,6 +4487,168 @@ export type components = {
             carried: number;
             /** @description Player or fleet name, shown in the battle simulator page of `link` */
             name?: string;
+        };
+        /** @description Settings of the wave; each one optional with the planner's default */
+        ExpeditionPlanRequest: {
+            /** @description Start position "g:s:p"; default the one with the most expedition points */
+            start?: string;
+            /** @description Expeditions of the wave; default all expedition slots (with `flying`) or the free ones */
+            slots?: number;
+            /** @description Count the ships of own expeditions on their way back (default true) */
+            flying?: boolean;
+            /**
+             * @description Most net DSE per hour (default) or the cheapest fleet reaching the resource cap
+             * @enum {string}
+             */
+            goal?: "perHour" | "cheapest";
+            /**
+             * @description Cargo for the largest metal find of a size; auto (default): whatever brings most
+             * @enum {string}
+             */
+            cargo?: "auto" | "Big" | "Medium" | "Small";
+            /** @description Take one espionage probe (default true) */
+            probe?: boolean;
+            /** @description The one escort ship: auto (default), none or a ship id */
+            lead?: ("auto" | "none") | number;
+            /** @description Holding hours (block of the game's selection */
+            hold?: number;
+            /** @description Speed step 10, 20, … 100 (default 100) */
+            speed?: number;
+            /** @description Night expedition: back no earlier than this time of day "HH:MM" (universe time zone) or these epoch seconds; hold and speed are chosen for it */
+            night?: string | number;
+            /** @description Ship id -> may be used; unset: transporters, light fighters, probe and escort ships yes, others no */
+            use?: {
+                [key: string]: boolean;
+            };
+            /**
+             * @description The cards left in the caller's deck (default) or the full deck
+             * @enum {string}
+             */
+            deck?: "remaining" | "full";
+            /** @description Target system "g:s"; default the start system, or the nearest with room by the group's expeditions */
+            target?: string;
+            /** @description Points of the first player; default the group's newest statistics */
+            topPoints?: number;
+            /** @description Battles per encounter for the best fleets (default 20) */
+            runs?: number;
+        };
+        /** @description The fleet of one expedition and what it brings on average (DSE at the market rate, ships at full build cost) */
+        ExpeditionSuggestion: {
+            fleet: components["schemas"]["UnitCounts"];
+            /** @description Expeditions of the wave the ships suffice for with this fleet */
+            sends: number;
+            /** @description Reaches the resource cap (or uses every ship) */
+            meetsCap: boolean;
+            /** @description Cargo for the largest metal find of the chosen size */
+            meetsCargo: boolean;
+            /** @description Expedition points */
+            points: number;
+            cargo: number;
+            /** @description Fleet value in DSE */
+            value: number;
+            /** @description Net DSE per hour away */
+            perHour: number;
+            /** @description `perHour` × `sends` */
+            perHourAll: number;
+            /** @description Net DSE per expedition: gain − loss − fuel */
+            net: number;
+            gain: number;
+            loss: number;
+            /** @description Deuterium in DSE */
+            fuel: number;
+            /** @description Expected hours away */
+            hours: number;
+            /** @description Pirates and aliens were simulated (the best six fleets) */
+            combatKnown: boolean;
+            trip: {
+                /** @description Seconds one way */
+                oneWay: number;
+                /** @description Holding seconds */
+                stay: number;
+                /** @description Deuterium */
+                fuel: number;
+                /** @description Night expedition only - the chosen holding block */
+                hold: number | null;
+                /** @description Night expedition only - the chosen speed step */
+                speed: number | null;
+                /** @description Night expedition only - epoch seconds back home */
+                back: number | null;
+                /** @description Night expedition only - back no earlier than the wake-up time */
+                reaches: boolean | null;
+            };
+            events: {
+                /** @description Card: Res, Ships, Pirates, Aliens, Fast, Slow, BlackHole, Nothing */
+                type: string;
+                /** @description Small, Medium, Big or None */
+                size: string;
+                /** @description Nothing because the system was depleted (no card drawn) */
+                depleted: boolean;
+                /** @description 0-1 */
+                chance: number;
+                /** @description Expected DSE gained when it happens */
+                gain: number;
+                /** @description Expected DSE lost when it happens */
+                loss: number;
+                /** @description Share of won battles (pirates and aliens with battles) */
+                win: number | null;
+            }[];
+        };
+        ExpeditionPlan: {
+            /**
+             * @description Why there is no suggestion: no empire page synced, no points of rank 1, no ships to send (spy probes alone cannot fly)
+             * @enum {string|null}
+             */
+            reason: "no_empire" | "no_top_points" | "no_ships" | null;
+            start: {
+                coords: number[];
+                moon: boolean;
+                name: string;
+            } | null;
+            /** @description Positions of the empire, most expedition points first */
+            bodies: {
+                coords: number[];
+                moon: boolean;
+                name: string;
+                /** @description Expedition points of the ships there */
+                points: number;
+            }[];
+            ships: components["schemas"]["UnitCounts"];
+            flying: components["schemas"]["UnitCounts"];
+            /** @description Expeditions the ships are split over */
+            wave: number;
+            slots: {
+                max: number;
+                free: number;
+            };
+            /** @description Galaxy and system */
+            target: number[] | null;
+            /** @description The group's expeditions of the last 24 hours in the target and the start system */
+            traffic: {
+                target: number;
+                start: number;
+            };
+            topPoints: number;
+            topPlayer: string | null;
+            caps: {
+                ships: number;
+                resources: number;
+            };
+            deck: {
+                /** @description The remaining deck counts (else the full deck) */
+                remaining: boolean;
+                /** @description Cards left in the deck */
+                left: number;
+            };
+            night: {
+                /** @description Epoch seconds to be back at */
+                wake: number;
+            } | null;
+            /** @description The best fleets were refined with battles */
+            battles: boolean;
+            suggestions: components["schemas"]["ExpeditionSuggestion"][];
+            home: components["schemas"]["UnitCounts"];
+            /** @description The best fleet in the expedition calculator */
+            link: string | null;
         };
         BattleRequest: {
             /** @description Attacking fleets (ACS) */
@@ -11761,6 +11943,78 @@ export interface operations {
                 };
             };
             /** @description The simulation took longer than 20 seconds (`battle_timeout`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    planExpeditions: {
+        parameters: {
+            query?: {
+                /** @description Alliance group id (alternative to `X-Hub-Group`, required for SSE) */
+                group?: components["parameters"]["HubGroupQuery"];
+            };
+            header?: {
+                /** @description Alliance group id (see `GET /api/auth/me`) */
+                "X-Hub-Group"?: components["parameters"]["HubGroupHeader"];
+            };
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "goal": "perHour",
+                 *       "cargo": "auto",
+                 *       "lead": 207,
+                 *       "use": {
+                 *         "203": true,
+                 *         "209": false
+                 *       },
+                 *       "night": "07:30"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ExpeditionPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description The wave and the suggested fleets, best first (none with a `reason`) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpeditionPlan"];
+                };
+            };
+            /** @description Invalid request (`plan_invalid`, the message names the field) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description More than 20 simulations per minute (`battle_rate_limit`) or the simulator is busy (`battle_busy`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The search took longer than 30 seconds (`battle_timeout`) */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -1,33 +1,31 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { applyShipChoice, capTier, DEFAULT_RATES, fleetPoints, isEscortShip, nextDeck, nextTime, perExpedition, shipAllowed, waveDepletion, type Candidate, type EventOutcome, type Fleet, type NightTrip } from '@pr0hub/expedition';
-import { DEFAULT_DECK } from '@pr0hub/core/deck';
+import { isEscortShip, prepareWave, shipAllowed, type Candidate, type EventOutcome, type Fleet, type NightTrip } from '@pr0hub/expedition';
 import type { ApiResponse, Deck, Expeditions, Imperium, Stats } from '../apiTypes';
 import { uniApi } from '../api';
-import { nowSec } from '../clock';
+import { nowSec, upcoming, useClock } from '../clock';
 import { useStored, useUni } from '../composables';
 import { tables, useLiveReload } from '../live';
 import { useAutoTour } from '../tours';
 import { units, unitsLinkValue } from '../units';
-import { coords, currentMarketRate, duration, EVENT_LABEL, expoCalcUrl, fmt, name, short, SIZE_LABEL } from '../format';
+import { coords, currentMarketRate, dateTime, duration, EVENT_LABEL, expoCalcUrl, fmt, name, short, SIZE_LABEL } from '../format';
 import {
   addFleet,
   DEFAULT_PLAN,
+  EXPEDITION_MISSION,
   escortShips,
-  expeditionLimit,
   expoCalcLink,
+  firstPlayer,
   FREE_TRAFFIC,
-  groupTraffic,
-  pickTarget,
-  planTrip,
   pointsOf,
-  remainingCards,
-  startBodies,
+  waveData,
   type PlanJob,
   type PlanSettings,
+  type PlanSources,
 } from '../expeditionPlan';
 import type { PlanResult } from '../expeditionPlan.worker';
+import FleetList from './FleetList.vue';
 import Icon from './Icon.vue';
 import Section from './Section.vue';
 
@@ -35,7 +33,8 @@ import Section from './Section.vue';
  * Expedition planner (tab of the expeditions page): the best expedition fleet out of the own ships for the next wave
  * of expeditions, with its expected yield per hour. Ships of the newest empire page (and of own expeditions on their
  * way back), the first player's points of the synced statistics, the cards left in the own deck and the group's
- * expeditions of the last 24 hours per system; the search and the battles run in a Web Worker.
+ * expeditions of the last 24 hours per system; the wave is `prepareWave` of `@pr0hub/expedition` (like the plan API),
+ * the search and the battles run in a Web Worker.
  */
 const props = defineProps<{ slots: ApiResponse<'/api/{uni}/fleets/slots'>['slots'] }>();
 const { t, locale } = useI18n();
@@ -59,7 +58,6 @@ async function load() {
       uniApi<Imperium>(uni.value, '/imperium'),
       uniApi<Stats>(uni.value, '/stats?who=player&type=1').catch(() => null),
       uniApi<Deck>(uni.value, '/deck').catch(() => null),
-      // the list holds at most 300 expeditions: enough for one group's last 24 hours
       uniApi<Expeditions>(uni.value, `/expeditions?from=${nowSec() - 86400}`).catch(() => null),
     ]);
     imperium.value = imp;
@@ -76,42 +74,58 @@ async function load() {
 onMounted(load);
 useLiveReload(load, tables('empire', 'research', 'fleets', 'expeditions', 'player_scores', 'market_rates'));
 
-const research = computed<Record<string, number>>(() => imperium.value?.empire?.data.research ?? {});
-const bodies = computed(() => (imperium.value ? startBodies(imperium.value, units.value) : []));
-const body = computed(() => bodies.value.find((b) => b.key === plan.value.start) ?? bodies.value[0] ?? null);
-const ships = computed<Fleet>(() => (body.value ? (plan.value.flying ? addFleet(body.value.ships, body.value.flying) : body.value.ships) : {}));
+const rate = computed(() => currentMarketRate());
+/** The wave of the current data and settings (start time: the last load, so the job does not change every second). */
+const loadedAt = computed(() => (imperium.value, nowSec()));
+const w = computed(() =>
+  prepareWave(
+    waveData({
+      imperium: imperium.value,
+      stats: stats.value,
+      deck: deck.value,
+      expeditions: expeditions.value,
+      slots: props.slots,
+      universe: ctx.value!.universe.settings,
+      fullDeck: (ctx.value!.universe.deck ?? []) as PlanSources['fullDeck'],
+      rate: rate.value,
+      units: units.value,
+      now: loadedAt.value,
+    }),
+    plan.value,
+  ),
+);
+const research = computed(() => w.value.research);
+const bodies = computed(() => w.value.bodies);
+const body = computed(() => w.value.body);
+const ships = computed(() => w.value.ships);
 const flyingCount = computed(() => Object.values(body.value?.flying ?? {}).reduce((s, n) => s + n, 0));
 
-/** First player's total points: the synced statistics, or the member's own value. */
-const syncedTop = computed(() => {
-  const rows = stats.value?.rows ?? [];
-  const first = rows.find((r) => r.rank === 1);
-  return first ? { points: first.points, name: first.name } : null;
-});
-const topPoints = computed(() => plan.value.topPoints ?? syncedTop.value?.points ?? 0);
-const caps = computed(() => capTier(topPoints.value));
+/** Own expeditions of the newest fleet list that start from or return to the start position, live until they land. */
+const now = useClock();
+const atBody = (b: { coords: { g: number; s: number; p: number } } | null) =>
+  !!b && !!body.value && b.coords.g === body.value.coords[0] && b.coords.s === body.value.coords[1] && b.coords.p === body.value.coords[2];
+const expoFlights = upcoming(
+  computed(() =>
+    (imperium.value?.fleets?.data ?? [])
+      .filter((f) => f.owner === 'own' && f.mission === EXPEDITION_MISSION && (atBody(f.from) || atBody(f.to)))
+      .sort((a, b) => a.arrival - b.arrival),
+  ),
+  (f) => f.arrival,
+  now,
+);
 
-/** Expedition slots: the research's limit; the wave takes all of them (with returning ships) or the free ones. */
-const slotMax = computed(() => props.slots?.expeditions.max ?? expeditionLimit(research.value));
-const slotsFree = computed(() => Math.max(0, slotMax.value - (props.slots?.expeditions.used ?? 0)));
-const wave = computed(() => Math.max(1, plan.value.slots ?? (plan.value.flying ? slotMax.value : slotsFree.value) ?? 1));
-
-const traffic = computed(() => groupTraffic(expeditions.value?.list ?? []));
-const target = computed<[number, number] | null>(() => {
-  if (!body.value) return null;
-  const manual = plan.value.target?.match(/^(\d+):(\d+)$/);
-  if (manual) return [Number(manual[1]), Number(manual[2])];
-  return pickTarget(body.value.coords, traffic.value, wave.value, ctx.value!.universe.settings);
-});
-const known = computed(() => (target.value ? (traffic.value.get(target.value.join(':')) ?? 0) : 0));
-const startKnown = computed(() => (body.value ? (traffic.value.get(`${body.value.coords[0]}:${body.value.coords[1]}`) ?? 0) : 0));
-
-const fullDeck = computed(() => (ctx.value!.universe.deck?.length ? ctx.value!.universe.deck : DEFAULT_DECK) as typeof DEFAULT_DECK);
-const deckLeft = computed(() => deck.value?.state.remainingTotal ?? 0);
-const useRemaining = computed(() => plan.value.deck === 'remaining' && !!deck.value && deckLeft.value > 0);
-const rate = computed(() => currentMarketRate());
-/** The ships of one expedition after the member's choice of ships, and the ships that fill up. */
-const choice = computed(() => applyShipChoice(perExpedition(ships.value, wave.value), plan.value.use, units.value));
+const syncedTop = computed(() => firstPlayer(stats.value));
+const topPoints = computed(() => w.value.topPoints);
+const caps = computed(() => w.value.caps);
+const slotMax = computed(() => w.value.slotMax);
+const slotsFree = computed(() => w.value.slotsFree);
+const wave = computed(() => w.value.wave);
+const target = computed(() => w.value.target);
+const known = computed(() => w.value.known);
+const startKnown = computed(() => w.value.startKnown);
+const deckLeft = computed(() => w.value.deckLeft);
+const useRemaining = computed(() => w.value.useRemaining);
+const choice = computed(() => w.value.choice);
 /** Chips of the ships at hand (without the probe, it has its own switch). */
 const useChips = computed(() =>
   Object.keys(ships.value)
@@ -120,7 +134,7 @@ const useChips = computed(() =>
 );
 const toggleUse = (id: number) => set('use', { ...plan.value.use, [id]: !shipAllowed(id, plan.value.use, units.value) });
 const escorts = computed(() => escortShips(choice.value.available));
-const holdBlocks = computed(() => Array.from({ length: Math.max(1, research.value[124] ?? 1) }, (_, i) => i + 1));
+const holdBlocks = computed(() => Array.from({ length: w.value.holdBlocks }, (_, i) => i + 1));
 
 // ------------------------------------------------- search in the worker
 const result = shallowRef<PlanResult | null>(null);
@@ -130,46 +144,17 @@ let worker: Worker | null = null;
 let jobId = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-function job(): PlanJob | null {
-  if (!body.value || !target.value || !topPoints.value) return null;
-  const { available, fillers } = choice.value;
-  if (!fleetPoints(available, units.value)) return null;
-  const p = plan.value;
-  const r = rate.value;
-  const raw: PlanJob = {
-    id: ++jobId,
-    available,
-    goal: p.cargo === 'auto' && p.goal === 'cheapest' ? 'perHour' : p.goal,
-    cargo: p.goal === 'cheapest' && p.cargo === 'auto' ? 'Big' : p.cargo,
-    probe: p.probe,
-    lead: p.lead,
-    fillers,
-    settings: {
-      topPoints: topPoints.value,
-      deck: useRemaining.value ? nextDeck(remainingCards(deck.value!.state.cards), wave.value, fullDeck.value) : fullDeck.value,
-      depleted: waveDepletion(known.value, wave.value),
-      rates: r ? { metal: r.m, crystal: r.k } : DEFAULT_RATES,
-    },
-    trip: planTrip(ctx.value!.universe.settings, body.value.coords, target.value, research.value, p.hold, p.speed),
-    night: p.night ? { start: nowSec(), wake: nextTime(p.night, nowSec()), maxBlock: holdBlocks.value.length } : null,
-    research: research.value,
-    bigShields: !!ctx.value!.universe.settings.bigShields,
-    units: JSON.parse(units.value.key),
-    runs: 20,
-  };
-  // reactive proxies cannot be posted
-  return JSON.parse(JSON.stringify(raw));
-}
-
 function run() {
-  const j = job();
+  const job = w.value.job;
   worker?.terminate();
   worker = null;
-  if (!j) {
+  if (!job) {
     result.value = null;
     running.value = false;
     return;
   }
+  // reactive proxies cannot be posted
+  const j: PlanJob = JSON.parse(JSON.stringify({ ...job, id: ++jobId, units: JSON.parse(units.value.key) }));
   running.value = true;
   worker = new Worker(new URL('../expeditionPlan.worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = (e: MessageEvent<PlanResult>) => {
@@ -187,7 +172,8 @@ function run() {
   worker.postMessage(j);
 }
 
-const inputs = computed(() => JSON.stringify([plan.value, body.value?.key, ships.value, topPoints.value, target.value, known.value, wave.value, useRemaining.value, deck.value?.state.remainingTotal, rate.value, research.value]));
+// the night's start time moves with every load; the rest of the job decides when to search again
+const inputs = computed(() => JSON.stringify(w.value.job && { ...w.value.job, night: w.value.job.night && { ...w.value.job.night, start: 0 } }));
 watch(
   inputs,
   () => {
@@ -388,8 +374,15 @@ const numberInput = (e: Event) => {
       </div>
     </div>
 
+    <Section :title="t('expoPlan.flights')" :count="expoFlights.length" store-key="expoPlan.flights" data-tour="expo-plan-flights">
+      <FleetList v-if="expoFlights.length" :fleets="expoFlights" />
+      <p v-else class="muted small m-0">
+        {{ imperium?.fleets ? t('expoPlan.noFlights', { time: dateTime(imperium.fleets.time) }) : t('expoPlan.noFleetList') }}
+      </p>
+    </Section>
+
     <div v-if="!topPoints" class="card muted">{{ t('expoPlan.noTop') }}</div>
-    <div v-else-if="!fleetPoints(choice.available, units)" class="card muted">{{ t('expoPlan.noShips') }}</div>
+    <div v-else-if="!w.job" class="card muted">{{ t('expoPlan.noShips') }}</div>
     <template v-else-if="ev && best">
       <div class="card result" data-tour="expo-plan-result">
         <div class="row head">
@@ -451,6 +444,7 @@ const numberInput = (e: Event) => {
       </Section>
     </template>
     <div v-else-if="running" class="card muted">{{ t('expoPlan.running') }}</div>
+    <div v-else-if="result" class="card muted">{{ t('expoPlan.noFleet') }}</div>
   </template>
 </template>
 

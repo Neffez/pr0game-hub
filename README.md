@@ -240,9 +240,9 @@ First start: log in with the bootstrap admin and create a universe (e.g. `u8`) a
 
 The hub exposes the same JSON the web app uses under `{BASE_PATH}/api` (default `/hub/api`). Under **Account** you can create personal API tokens (`hubpat_…`): they read what you see and can write one thing, your own build order (so a script or an AI assistant can plan for you; check the result with `GET /api/{uni}/build-order/timeline`). Send `Authorization: Bearer …` and, for universe routes, the alliance group id as `X-Hub-Group` (or `group` query parameter).
 
-OpenAPI 3.1: `GET /hub/api/openapi.json` (also `.yaml`). Token management requires a browser session cookie; data endpoints accept Bearer tokens for GET requests, the build order routes and the battle simulator only.
+OpenAPI 3.1: `GET /hub/api/openapi.json` (also `.yaml`). Token management requires a browser session cookie; data endpoints accept Bearer tokens for GET requests, the build order routes, the battle simulator and the expedition plan only.
 
-The one exception is the battle simulator for scripts and AI agents, `POST /hub/api/{uni}/battle/simulate`: it fights a
+One exception is the battle simulator for scripts and AI agents, `POST /hub/api/{uni}/battle/simulate`: it fights a
 battle many times on the game's engine (in a worker thread with a time limit) and returns win chances, losses, debris,
 loot, moon chance, flight times and a link to the battle simulator page. Without a planet in the request it takes the
 group's newest spy report of the target. It writes nothing, so read-only tokens may call it; see the OpenAPI spec
@@ -252,6 +252,15 @@ group's newest spy report of the target. It writes nothing, so read-only tokens 
 curl -H "Authorization: Bearer hubpat_…" -H 'X-Hub-Group: 1' -H 'Content-Type: application/json' \
   -d '{"attackers":[{"units":{"207":200,"203":50},"research":{"109":12,"110":12,"111":12}}],"target":"1:110:8"}' \
   https://hub.example/hub/api/u8/battle/simulate
+```
+
+The expedition planner works the same way, `POST /hub/api/{uni}/expeditions/plan`: the best fleet for your next wave of
+expeditions out of your newest empire page (start from the moon, ships of returning expeditions, split over the
+expedition slots), with yield per hour, battles against pirates and aliens and a link to the expedition calculator. All
+settings are optional (`goal`, `cargo`, `lead`, `use`, `night`, `slots`, …; see `planExpeditions` in the OpenAPI spec).
+
+```bash
+curl -H "Authorization: Bearer hubpat_…" -H 'X-Hub-Group: 1' -H 'Content-Type: application/json'   -d '{"night":"07:30","lead":207}' https://hub.example/hub/api/u8/expeditions/plan
 ```
 
 ### Export into Google Sheets

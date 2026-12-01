@@ -1582,6 +1582,137 @@ components:
         speed: { type: integer, enum: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], default: 100, description: 'Attackers and holding fleets, speed in percent' }
         carried: { type: integer, minimum: 0, default: 0, description: 'Attackers only, resources already on board (less cargo space for loot)' }
         name: { type: string, maxLength: 40, description: 'Player or fleet name, shown in the battle simulator page of `link`' }
+    ExpeditionPlanRequest:
+      type: object
+      description: Settings of the wave; each one optional with the planner's default
+      properties:
+        start: { type: string, description: 'Start position "g:s:p"; default the one with the most expedition points' }
+        slots: { type: integer, minimum: 1, maximum: 99, description: Expeditions of the wave; default all expedition slots (with `flying`) or the free ones }
+        flying: { type: boolean, description: 'Count the ships of own expeditions on their way back (default true)' }
+        goal: { type: string, enum: [perHour, cheapest], description: 'Most net DSE per hour (default) or the cheapest fleet reaching the resource cap' }
+        cargo: { type: string, enum: [auto, Big, Medium, Small], description: 'Cargo for the largest metal find of a size; auto (default): whatever brings most' }
+        probe: { type: boolean, description: Take one espionage probe (default true) }
+        lead: { oneOf: [{ type: string, enum: [auto, none] }, { type: integer }], description: 'The one escort ship: auto (default), none or a ship id' }
+        hold: { type: integer, minimum: 1, maximum: 99, description: Holding hours (block of the game's selection, default 1) }
+        speed: { type: integer, minimum: 10, maximum: 100, description: 'Speed step 10, 20, … 100 (default 100)' }
+        night:
+          oneOf: [{ type: string }, { type: integer }]
+          description: 'Night expedition: back no earlier than this time of day "HH:MM" (universe time zone) or these epoch seconds; hold and speed are chosen for it'
+        use: { type: object, additionalProperties: { type: boolean }, description: 'Ship id -> may be used; unset: transporters, light fighters, probe and escort ships yes, others no' }
+        deck: { type: string, enum: [remaining, full], description: "The cards left in the caller's deck (default) or the full deck" }
+        target: { type: string, description: 'Target system "g:s"; default the start system, or the nearest with room by the group''s expeditions' }
+        topPoints: { type: integer, minimum: 0, description: "Points of the first player; default the group's newest statistics" }
+        runs: { type: integer, minimum: 1, maximum: 50, description: Battles per encounter for the best fleets (default 20) }
+    ExpeditionSuggestion:
+      type: object
+      description: The fleet of one expedition and what it brings on average (DSE at the market rate, ships at full build cost)
+      required: [fleet, sends, meetsCap, meetsCargo, points, cargo, value, perHour, perHourAll, net, gain, loss, fuel, hours, combatKnown, trip, events]
+      properties:
+        fleet: { $ref: '#/components/schemas/UnitCounts' }
+        sends: { type: integer, description: Expeditions of the wave the ships suffice for with this fleet }
+        meetsCap: { type: boolean, description: Reaches the resource cap (or uses every ship) }
+        meetsCargo: { type: boolean, description: Cargo for the largest metal find of the chosen size }
+        points: { type: number, description: Expedition points }
+        cargo: { type: number }
+        value: { type: number, description: Fleet value in DSE }
+        perHour: { type: number, description: Net DSE per hour away, one expedition }
+        perHourAll: { type: number, description: '`perHour` × `sends`' }
+        net: { type: number, description: 'Net DSE per expedition: gain − loss − fuel' }
+        gain: { type: number }
+        loss: { type: number }
+        fuel: { type: number, description: Deuterium in DSE }
+        hours: { type: number, description: Expected hours away }
+        combatKnown: { type: boolean, description: Pirates and aliens were simulated (the best six fleets) }
+        trip:
+          type: object
+          required: [oneWay, stay, fuel, hold, speed, back, reaches]
+          properties:
+            oneWay: { type: integer, description: Seconds one way }
+            stay: { type: integer, description: Holding seconds }
+            fuel: { type: number, description: Deuterium }
+            hold: { type: [integer, 'null'], description: Night expedition only - the chosen holding block }
+            speed: { type: [integer, 'null'], description: Night expedition only - the chosen speed step }
+            back: { type: [integer, 'null'], description: Night expedition only - epoch seconds back home }
+            reaches: { type: [boolean, 'null'], description: Night expedition only - back no earlier than the wake-up time }
+        events:
+          type: array
+          items:
+            type: object
+            required: [type, size, depleted, chance, gain, loss, win]
+            properties:
+              type: { type: string, description: 'Card: Res, Ships, Pirates, Aliens, Fast, Slow, BlackHole, Nothing' }
+              size: { type: string, description: 'Small, Medium, Big or None' }
+              depleted: { type: boolean, description: Nothing because the system was depleted (no card drawn) }
+              chance: { type: number, description: 0-1 }
+              gain: { type: number, description: Expected DSE gained when it happens }
+              loss: { type: number, description: Expected DSE lost when it happens }
+              win: { type: [number, 'null'], description: Share of won battles (pirates and aliens with battles) }
+    ExpeditionPlan:
+      type: object
+      required: [reason, start, bodies, ships, flying, wave, slots, target, traffic, topPoints, topPlayer, caps, deck, night, battles, suggestions, home, link]
+      properties:
+        reason:
+          type: [string, 'null']
+          enum: [no_empire, no_top_points, no_ships, null]
+          description: 'Why there is no suggestion: no empire page synced, no points of rank 1, no ships to send (spy probes alone cannot fly)'
+        start:
+          type: [object, 'null']
+          required: [coords, moon, name]
+          properties:
+            coords: { type: array, items: { type: integer } }
+            moon: { type: boolean }
+            name: { type: string }
+        bodies:
+          type: array
+          description: Positions of the empire, most expedition points first
+          items:
+            type: object
+            required: [coords, moon, name, points]
+            properties:
+              coords: { type: array, items: { type: integer } }
+              moon: { type: boolean }
+              name: { type: string }
+              points: { type: number, description: Expedition points of the ships there }
+        ships: { $ref: '#/components/schemas/UnitCounts' }
+        flying: { $ref: '#/components/schemas/UnitCounts' }
+        wave: { type: integer, description: Expeditions the ships are split over }
+        slots:
+          type: object
+          required: [max, free]
+          properties:
+            max: { type: integer }
+            free: { type: integer }
+        target: { type: [array, 'null'], items: { type: integer }, description: Galaxy and system }
+        traffic:
+          type: object
+          required: [target, start]
+          description: "The group's expeditions of the last 24 hours in the target and the start system"
+          properties:
+            target: { type: integer }
+            start: { type: integer }
+        topPoints: { type: number }
+        topPlayer: { type: [string, 'null'] }
+        caps:
+          type: object
+          required: [ships, resources]
+          properties:
+            ships: { type: number }
+            resources: { type: number }
+        deck:
+          type: object
+          required: [remaining, left]
+          properties:
+            remaining: { type: boolean, description: The remaining deck counts (else the full deck) }
+            left: { type: number, description: Cards left in the deck }
+        night:
+          type: [object, 'null']
+          required: [wake]
+          properties:
+            wake: { type: integer, description: Epoch seconds to be back at }
+        battles: { type: boolean, description: The best fleets were refined with battles }
+        suggestions: { type: array, items: { $ref: '#/components/schemas/ExpeditionSuggestion' } }
+        home: { $ref: '#/components/schemas/UnitCounts' }
+        link: { type: [string, 'null'], description: The best fleet in the expedition calculator }
     BattleRequest:
       type: object
       required: [attackers]
@@ -7559,6 +7690,61 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '503':
           description: The simulation took longer than 20 seconds (`battle_timeout`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/{uni}/expeditions/plan:
+    post:
+      tags: [Combat]
+      operationId: planExpeditions
+      summary: Best expedition fleet for the caller's next wave of expeditions
+      description: >-
+        Computes the expedition planner of the hub for the caller: out of the ships of their newest empire page at a
+        start position (its moon when there is one, with the planet's ships and, with `flying`, the ships of own
+        expeditions still on their way back by the newest fleet list), split over the expeditions of the wave (all
+        expedition slots with `flying`, else the free ones), the fleets that bring the most net DSE per hour (or reach
+        the resource cap at the lowest cost), refined with battles against pirates and aliens on Battlerust. Caps by
+        the first player's points of the group's newest statistics, card chances by the caller's remaining deck, the
+        target system by the group's expeditions of the last 24 hours, values at the group's market rate. At most one
+        combat ship flies along (the escort); transporters and light fighters fill up, `use` turns ships on or off.
+        Every field of the body is optional. Allowed with a read-only API token (it writes nothing); shares the battle
+        simulator's limits (20 per minute and user, 30 seconds).
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - { $ref: '#/components/parameters/Uni' }
+        - { $ref: '#/components/parameters/HubGroupHeader' }
+        - { $ref: '#/components/parameters/HubGroupQuery' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExpeditionPlanRequest' }
+            example:
+              goal: perHour
+              cargo: auto
+              lead: 207
+              use: { '203': true, '209': false }
+              night: '07:30'
+      responses:
+        '200':
+          description: The wave and the suggested fleets, best first (none with a `reason`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExpeditionPlan' }
+        '400':
+          description: Invalid request (`plan_invalid`, the message names the field)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: More than 20 simulations per minute (`battle_rate_limit`) or the simulator is busy (`battle_busy`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: The search took longer than 30 seconds (`battle_timeout`)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
