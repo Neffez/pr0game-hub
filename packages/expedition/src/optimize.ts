@@ -21,11 +21,39 @@ export const PROBE = 210;
  */
 export const FILLER_SHIPS: readonly number[] = [202, 203, 204, 225];
 
+/** Combat ships that fly as the escort only: the findable-ship order from the heavy fighter on. */
+export const ESCORT_SHIPS: readonly number[] = LEAD_SHIPS.slice(LEAD_SHIPS.indexOf(205));
+export const isEscortShip = (id: number | string) => ESCORT_SHIPS.includes(Number(id));
+
+/**
+ * Whether the optimizer may use a ship: the member's choice (`use`, by id), else transporters, light fighters, the
+ * probe and the escort ships yes, other ships (recyclers, colony ships, …) no.
+ */
+export const shipAllowed = (id: number | string, use: Record<string, boolean> = {}, units: UnitCatalog = activeUnits()) =>
+  use[id] ?? (Number(id) === PROBE || FILLER_SHIPS.includes(Number(id)) || isEscortShip(id));
+
+/**
+ * The ships at hand and the fillers after the member's choice: excluded ships are left out; included ships that are no
+ * escort fill points and cargo.
+ */
+export function applyShipChoice(available: Fleet, use: Record<string, boolean> = {}, units: UnitCatalog = activeUnits()): { available: Fleet; fillers: number[] } {
+  const out: Fleet = {};
+  const fillers: number[] = [];
+  for (const [id, n] of Object.entries(available)) {
+    if (n <= 0 || !shipAllowed(id, use, units)) continue;
+    out[id] = n;
+    if (Number(id) !== PROBE && !isEscortShip(id)) fillers.push(Number(id));
+  }
+  return { available: out, fillers };
+}
+
 export interface OptimizeOptions {
   /** ships at hand for this expedition */
   available: Fleet;
   goal: Goal;
   cargo: CargoTarget;
+  /** ships that fill points and cargo (default `FILLER_SHIPS`); escort ships fly one at most anyway */
+  fillers?: readonly number[];
   /** take one spy probe when there is one */
   probe: boolean;
   /** one ship raising the findable ships: chosen by the optimizer, none, or this ship */
@@ -123,7 +151,8 @@ export function optimizeFleet(options: OptimizeOptions): OptimizeResult {
   const units = options.units ?? activeUnits();
   const { available, goal, rates } = options;
   const cargoTarget: CargoTarget = goal === 'cheapest' && options.cargo === 'auto' ? 'Big' : options.cargo;
-  const ids = flying(available, units).filter((id) => FILLER_SHIPS.includes(id));
+  const fillers = options.fillers ?? FILLER_SHIPS;
+  const ids = flying(available, units).filter((id) => fillers.includes(id) && !isEscortShip(id) && id !== PROBE);
   const probe = options.probe && (available[PROBE] ?? 0) > 0;
 
   // escort: the ship raising the findable ships
@@ -132,7 +161,7 @@ export function optimizeFleet(options: OptimizeOptions): OptimizeResult {
   else if (typeof options.lead === 'number') leads.push((available[options.lead] ?? 0) > 0 ? options.lead : null);
   else {
     leads.push(null);
-    for (const id of LEAD_SHIPS) if (id !== PROBE && (available[id] ?? 0) > 0 && expoPoints(id, units) >= expoPoints(205, units)) leads.push(id);
+    for (const id of ESCORT_SHIPS) if ((available[id] ?? 0) > 0) leads.push(id);
   }
 
   // probe the caps with an empty fleet's evaluation

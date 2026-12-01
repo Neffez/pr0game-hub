@@ -75,6 +75,8 @@ export interface ExpoState {
   probe: boolean;
   /** escort raising the findable ships: auto, none or a ship id */
   lead: 'auto' | 'none' | number;
+  /** ships the optimizer may use or not, by id (unset: transporters, light fighters, probe and escorts yes) */
+  use: Record<string, boolean>;
   /** expeditions sent at once (the ships at hand are split) */
   slots: number;
   /** planets of the last pasted empire page (kept locally, not in links) */
@@ -100,6 +102,7 @@ export const emptyState = (): ExpoState => ({
   cargo: 'Big',
   probe: true,
   lead: 'auto',
+  use: {},
   slots: 1,
   planets: [],
 });
@@ -151,6 +154,9 @@ export function cleanState(raw: unknown): ExpoState {
   if (r.lead === 'none' || r.lead === 'auto') s.lead = r.lead;
   else if (Number.isInteger(r.lead) && (r.lead as number) >= 200 && (r.lead as number) < 300) s.lead = r.lead as number;
   if (r.slots !== undefined) s.slots = int(r.slots, 1, 99);
+  if (r.use && typeof r.use === 'object') {
+    for (const [id, v] of Object.entries(r.use as Record<string, unknown>)) if (/^2\d\d$/.test(id) && typeof v === 'boolean') s.use[id] = v;
+  }
   if (Array.isArray(r.planets)) {
     s.planets = r.planets
       .map((p) => {
@@ -195,6 +201,8 @@ export function encodeHash(s: ExpoState, uni: Record<string, number> = {}): stri
   if (research) p.set('r', research);
   if (fleetText(s.fleet)) p.set('fl', fleetText(s.fleet));
   if (fleetText(s.available)) p.set('av', fleetText(s.available));
+  const use = Object.entries(s.use).map(([id, v]) => `${id}.${v ? 1 : 0}`).join('-');
+  if (use) p.set('u', use);
   p.set('o', [s.goal === 'cheapest' ? 'c' : 'h', s.cargo, s.probe ? 1 : 0, s.lead, s.slots].join('.'));
   for (const [k, v] of Object.entries(uni)) p.set(k, String(v));
   return p.toString();
@@ -226,6 +234,7 @@ export function applyHash(s: ExpoState, hash: string): boolean {
     research,
     fleet: parseFleetText(p.get('fl')),
     available: parseFleetText(p.get('av')),
+    use: Object.fromEntries(String(p.get('u') ?? '').split('-').map((x) => x.split('.')).filter((x) => x.length === 2).map(([id, v]) => [id, v === '1'])),
     goal: goal === 'c' ? 'cheapest' : 'perHour',
     cargo,
     probe: probe !== '0',

@@ -113,6 +113,7 @@ describe('calculator link', () => {
       cargo: 'auto',
       probe: true,
       lead: 'auto',
+      use: { 209: true },
       slots: 3,
       rate: { m: 2.5, k: 1.5 },
       units: '',
@@ -129,5 +130,6 @@ describe('calculator link', () => {
     expect(p.get('o')).toBe('h.auto.1.auto.3');
     expect(p.get('rm')).toBe('2.5');
     expect(p.get('mp')).toBe('15');
+    expect(p.get('u')).toBe('209.1');
   });
 });

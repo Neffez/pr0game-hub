@@ -38,6 +38,7 @@ scope.onmessage = async (e) => {
       cargo: job.cargo,
       probe: job.probe,
       lead: job.lead,
+      fillers: job.fillers,
       rates: job.settings.rates!,
       units,
       keep: 6,

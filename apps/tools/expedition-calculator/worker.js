@@ -33,6 +33,7 @@ self.onmessage = function (e) {
       cargo: job.cargo,
       probe: job.probe,
       lead: job.lead,
+      fillers: job.fillers,
       rates: job.settings.rates,
       units: units,
       keep: 6,

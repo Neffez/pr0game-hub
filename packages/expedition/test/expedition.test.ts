@@ -16,6 +16,7 @@ import {
   fleetValue,
   optimizeFleet,
   nextDeck,
+  applyShipChoice,
   nightTrip,
   perExpedition,
   resourceCap,
@@ -220,6 +221,18 @@ describe('optimize', () => {
     }
     const none = optimizeFleet({ available: { 207: 5 }, goal: 'perHour', cargo: 'auto', probe: true, lead: 'auto', evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
     expect(none.best!.fleet).toEqual({ 207: 1 });
+  });
+
+  it('leaves out excluded ships and fills with included ones', () => {
+    const at: Fleet = { 203: 500, 209: 1000, 207: 3, 210: 1 };
+    const choice = applyShipChoice(at, { 203: false, 209: true });
+    expect(choice.available).toEqual({ 209: 1000, 207: 3, 210: 1 });
+    expect(choice.fillers).toEqual([209]);
+    expect(applyShipChoice(at).fillers).toEqual([203]);
+    const r = optimizeFleet({ ...choice, goal: 'perHour', cargo: 'auto', probe: true, lead: 'auto', evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
+    expect(r.best!.fleet[203]).toBeUndefined();
+    expect(r.best!.fleet[209]).toBeGreaterThan(0);
+    expect(r.best!.fleet[207] ?? 0).toBeLessThanOrEqual(1);
   });
 
   it('splits the ships over the slots', () => {

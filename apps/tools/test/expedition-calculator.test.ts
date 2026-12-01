@@ -13,7 +13,7 @@ describe('expedition calculator glue', () => {
     Object.assign(s, {
       topPoints: 123_456_789, from: [1, 100, 8], target: [1, 120], hold: 2, speed: 80, traffic: 12, metalChance: 60, crystalChance: 30,
       research: { 109: 12, 110: 11, 111: 13, 115: 16, 117: 12, 118: 9, 124: 16 }, fleet: { 203: 200, 204: 635, 207: 1, 210: 1 },
-      available: { 203: 900, 204: 3000 }, goal: 'cheapest', cargo: 'Medium', probe: false, lead: 207, slots: 4, night: '06:45',
+      available: { 203: 900, 204: 3000 }, goal: 'cheapest', cargo: 'Medium', probe: false, lead: 207, slots: 4, night: '06:45', use: { 209: true, 203: false },
     });
     const back = emptyState();
     back.planets = [{ name: 'x', coords: [1, 1, 1], moon: false, ships: {} }];

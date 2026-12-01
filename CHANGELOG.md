@@ -4,6 +4,12 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-01
 
+- Expeditions: ships can be included and excluded for the fleet suggestion (expedition calculator, share link key
+  `u`, and the hub's planner): `shipAllowed` / `applyShipChoice` of `@pr0hub/expedition` drop excluded ships from the
+  ships at hand and let included non-escort ships (recyclers, colony ships, …) fill up via the optimizer's new
+  `fillers` option. Escort ships are now the findable-ship order from the heavy fighter on (`ESCORT_SHIPS`): the
+  large cargo no longer counted as an escort and is gone from the escort choices.
+
 - Expeditions: night expeditions, one escort and the copied empire page.
   - Night expedition in the expedition calculator and the hub's planner: `nightTrip` of `@pr0hub/expedition` picks
     the holding block and speed whose return is the earliest at or after a wake-up time (within 15 minutes of it the

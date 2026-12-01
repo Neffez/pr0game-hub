@@ -3,7 +3,7 @@
  * ships on them and on returning expeditions, the group's expedition traffic per system, the target system, the
  * input of the optimizer worker (`expeditionPlan.worker.ts`) and the link into the expedition calculator.
  */
-import { expoPoints, fleetPoints, LEAD_SHIPS, type CargoTarget, type ExpoSettings, type Fleet, type Goal, type NightOptions, type TripInput } from '@pr0hub/expedition';
+import { ESCORT_SHIPS, expoPoints, fleetPoints, type CargoTarget, type ExpoSettings, type Fleet, type Goal, type NightOptions, type TripInput } from '@pr0hub/expedition';
 import { drivesFromResearch } from '@pr0hub/flight';
 import { TOOL_HASH, toolsHash, UNITS_HASH, type UniverseSettings } from '@pr0hub/core/universe';
 import type { DeckCard } from '@pr0hub/core/deck';
@@ -126,6 +126,8 @@ export interface PlanSettings {
   speed: number;
   /** night expedition: back no earlier than this local time ("HH:MM"); hold and speed are chosen for it */
   night: string | null;
+  /** ships the optimizer may use or not, by id (unset: transporters, light fighters, probe and escorts yes) */
+  use: Record<string, boolean>;
   /** the cards left in the own deck, or the full deck (long-run average) */
   deck: 'remaining' | 'full';
   /** target "g:s"; null: picked by the group's traffic */
@@ -145,6 +147,7 @@ export const DEFAULT_PLAN: PlanSettings = {
   hold: 1,
   speed: 100,
   night: null,
+  use: {},
   deck: 'remaining',
   target: null,
   topPoints: null,
@@ -158,6 +161,7 @@ export interface PlanJob {
   cargo: CargoTarget;
   probe: boolean;
   lead: 'auto' | 'none' | number;
+  fillers: number[];
   settings: Omit<ExpoSettings, 'units'>;
   trip: Omit<TripInput, 'units'>;
   night: NightOptions | null;
@@ -184,9 +188,8 @@ export function planTrip(u: UniverseSettings, from: Coords3, target: [number, nu
 export const remainingCards = (cards: readonly { type: string; size: string; remaining: number }[]): DeckCard[] =>
   cards.map((c) => ({ type: c.type as DeckCard['type'], size: c.size as DeckCard['size'], count: Math.max(0, c.remaining) }));
 
-/** Combat ships at hand that can fly as the escort (from the light fighter's size on, in the game's order). */
-export const escortShips = (fleet: Fleet, units: UnitCatalog) =>
-  LEAD_SHIPS.filter((id) => (fleet[id] ?? 0) > 0 && expoPoints(id, units) >= expoPoints(205, units));
+/** Combat ships at hand that can fly as the escort (from the heavy fighter on, in the game's order). */
+export const escortShips = (fleet: Fleet) => ESCORT_SHIPS.filter((id) => (fleet[id] ?? 0) > 0);
 
 /** Expedition points of a fleet (for the start selection). */
 export const pointsOf = (fleet: Fleet, units: UnitCatalog) => Object.entries(fleet).reduce((s, [id, n]) => s + n * expoPoints(id, units), 0);
@@ -214,6 +217,7 @@ export interface CalcLinkInput {
   cargo: CargoTarget;
   probe: boolean;
   lead: 'auto' | 'none' | number;
+  use: Record<string, boolean>;
   slots: number;
   rate: { m: number; k: number } | null;
   units: string;
@@ -233,6 +237,8 @@ export function expoCalcLink(base: string, u: UniverseSettings, v: CalcLinkInput
   if (research) p.set('r', research);
   if (fleetText(v.fleet)) p.set('fl', fleetText(v.fleet));
   if (fleetText(v.available)) p.set('av', fleetText(v.available));
+  const use = Object.entries(v.use).map(([id, on]) => `${id}.${on ? 1 : 0}`).join('-');
+  if (use) p.set('u', use);
   p.set('o', [v.goal === 'cheapest' ? 'c' : 'h', v.cargo, v.probe ? 1 : 0, v.lead, v.slots].join('.'));
   for (const [key, value] of Object.entries(toolsHash(u))) p.set(key, String(value));
   if (v.rate) {

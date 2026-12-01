@@ -56,6 +56,10 @@ body .wrap { max-width: 1440px; }
 .opts .seg button { flex: 1; }
 .opt-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .opt-run { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.use-row { display: flex; flex-direction: column; gap: 6px; }
+.use-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.use-chips button { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--faint); font-size: 12.5px; cursor: pointer; text-decoration: line-through; }
+.use-chips button.on { color: var(--text); background: var(--surface-2, transparent); border-color: var(--accent); text-decoration: none; }
 .cands { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .cands:empty { display: none; }
 .cand {
@@ -239,6 +243,10 @@ body .wrap { max-width: 1440px; }
             <label class="switch"><input type="checkbox" id="probeIn"><span class="track"></span><span data-t="probe">Take one spy probe</span></label>
             <button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="probeTip"></button>
             <span class="card-meta" id="slotsHint"></span>
+          </div>
+          <div class="use-row" id="useRow" hidden>
+            <div class="label-row"><span class="field-label" data-t="useShips">Ships to use</span><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="useTip"></button></div>
+            <div class="use-chips" id="useChips"></div>
           </div>
           <div class="opt-run">
             <button type="button" class="btn primary" id="optBtn" data-t="optimize">Suggest fleet</button>

@@ -22,7 +22,7 @@ import {
   planetIndex,
   tripInput,
 } from '../src/expedition.ts';
-import { ENCOUNTERS, LEAD_SHIPS, enemyFleet, perExpedition, stayHours } from '@pr0hub/expedition';
+import { ENCOUNTERS, ESCORT_SHIPS, applyShipChoice, enemyFleet, isEscortShip, perExpedition, shipAllowed, stayHours } from '@pr0hub/expedition';
 import { activeUnits } from '@pr0hub/core/units';
 import { DEFAULT_UNI, parseAmount } from '../src/core.ts';
 import { TEXTS } from './i18n.js';
@@ -144,7 +144,7 @@ function buildGrids() {
     return '<div class="field"><label for="tech-' + id + '" title="' + esc(t(TECH_LABELS[id])) + '">' + esc(t(TECH_LABELS[id])) + '</label>'
       + '<input id="tech-' + id + '" data-tech="' + id + '" type="number" min="0" max="99" step="1" inputmode="numeric"></div>';
   }).join('');
-  var leads = LEAD_SHIPS.filter(function (id) { return id !== 210 && activeUnits().units[id]; });
+  var leads = ESCORT_SHIPS.filter(function (id) { return activeUnits().units[id]; });
   $('#leadSel').innerHTML = '<option value="auto">' + esc(t('leadAuto')) + '</option><option value="none">' + esc(t('leadNone')) + '</option>'
     + leads.map(function (id) { return '<option value="' + id + '">' + esc(elementName(id, lang())) + '</option>'; }).join('');
   $('#speedIn').innerHTML = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10].map(function (p) { return '<option value="' + p + '">' + p + ' %</option>'; }).join('');
@@ -249,7 +249,8 @@ function plainTrip() {
 }
 
 function runOptimizer() {
-  var available = perExpedition(S.available, S.slots);
+  var choice = applyShipChoice(perExpedition(S.available, S.slots), S.use);
+  var available = choice.available;
   if (!fleetKey(available)) { toast(t('noAvailable')); return; }
   if (optWorker && optRunning) { optWorker.terminate(); optWorker = null; }
   if (!optWorker) {
@@ -268,7 +269,7 @@ function runOptimizer() {
   cands = null;
   renderOptimizer();
   optWorker.postMessage({
-    id: optJob, type: 'optimize', available: available, goal: S.goal, cargo: S.cargo, probe: S.probe, lead: S.lead,
+    id: optJob, type: 'optimize', available: available, fillers: choice.fillers, goal: S.goal, cargo: S.cargo, probe: S.probe, lead: S.lead,
     research: S.research, runs: OPT_RUNS, settings: plainSettings(), trip: plainTrip(), night: nightOptions(S, U), units: activeUnitOverrides(),
     bigShields: !!Number(U.big_shields),
   });
@@ -281,7 +282,19 @@ function cancelOptimizer() {
   renderOptimizer();
 }
 
+/* Chips of the ships at hand: whether the optimizer may use them (escorts: one at most). */
+function renderUse() {
+  var ids = Object.keys(S.available).filter(function (id) { return S.available[id] > 0 && Number(id) !== 210; });
+  $('#useRow').hidden = !ids.length;
+  $('#useChips').innerHTML = ids.map(function (id) {
+    var on = shipAllowed(id, S.use);
+    var title = t(on ? (isEscortShip(id) ? 'useEscort' : 'useFiller') : 'useOff');
+    return '<button type="button" data-use="' + id + '" class="' + (on ? 'on' : '') + '" title="' + esc(title) + '" aria-pressed="' + on + '">' + esc(elementName(id, lang())) + '</button>';
+  }).join('');
+}
+
 function renderOptimizer() {
+  renderUse();
   $('#optBtn').disabled = optRunning;
   $('#optCancel').hidden = !optRunning;
   if (optRunning) $('#optStatus').textContent = t('optimizing');
@@ -502,6 +515,13 @@ function bind() {
   $('#nightChk').addEventListener('change', function () { S.night = $('#nightChk').checked ? ($('#nightIn').value || '07:00') : null; syncInputs(); update(); });
   $('#nightIn').addEventListener('change', function () { if (/^\d\d:\d\d$/.test($('#nightIn').value)) { S.night = $('#nightIn').value; update(); } });
   $('#cargoSel').addEventListener('change', function () { S.cargo = $('#cargoSel').value; update(); });
+  $('#useChips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-use]');
+    if (!b) return;
+    var id = b.dataset.use;
+    S.use[id] = !shipAllowed(id, S.use);
+    update();
+  });
   $('#leadSel').addEventListener('change', function () { var v = $('#leadSel').value; S.lead = v === 'auto' || v === 'none' ? v : Number(v); update(); });
   $('#probeIn').addEventListener('change', function () { S.probe = $('#probeIn').checked; update(); });
   $('#goalSeg').addEventListener('click', function (e) {

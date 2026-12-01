@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Expeditionen: Im Planer und im Expeditions-Rechner schaltest du per Klick einzelne Schiffe für den Flottenvorschlag ein oder aus, z. B. Große Transporter weglassen oder Recycler zum Auffüllen mitnehmen.',
+        en: 'Expeditions: in the planner and the expedition calculator a click turns single ships on or off for the fleet suggestion, e.g. leave out large cargos or take recyclers to fill up.',
+      },
+      {
+        kind: 'new',
         de: 'Expeditionen: Nacht-Expo im Planer und im Expeditions-Rechner. Gib an, wann du aufstehst, und Haltezeit und Geschwindigkeit werden so gewählt, dass die Flotte erst danach zurück ist; langsamer fliegen spart dabei Deuterium.',
         en: 'Expeditions: night expedition in the planner and the expedition calculator. Enter when you get up, and hold time and speed are chosen so that the fleet is back only after that; flying slower saves deuterium.',
       },

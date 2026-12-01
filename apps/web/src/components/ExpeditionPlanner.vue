@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { capTier, DEFAULT_RATES, fleetPoints, nextDeck, nextTime, perExpedition, waveDepletion, type Candidate, type EventOutcome, type Fleet, type NightTrip } from '@pr0hub/expedition';
+import { applyShipChoice, capTier, DEFAULT_RATES, fleetPoints, isEscortShip, nextDeck, nextTime, perExpedition, shipAllowed, waveDepletion, type Candidate, type EventOutcome, type Fleet, type NightTrip } from '@pr0hub/expedition';
 import { DEFAULT_DECK } from '@pr0hub/core/deck';
 import type { ApiResponse, Deck, Expeditions, Imperium, Stats } from '../apiTypes';
 import { uniApi } from '../api';
@@ -110,7 +110,16 @@ const fullDeck = computed(() => (ctx.value!.universe.deck?.length ? ctx.value!.u
 const deckLeft = computed(() => deck.value?.state.remainingTotal ?? 0);
 const useRemaining = computed(() => plan.value.deck === 'remaining' && !!deck.value && deckLeft.value > 0);
 const rate = computed(() => currentMarketRate());
-const escorts = computed(() => escortShips(ships.value, units.value));
+/** The ships of one expedition after the member's choice of ships, and the ships that fill up. */
+const choice = computed(() => applyShipChoice(perExpedition(ships.value, wave.value), plan.value.use, units.value));
+/** Chips of the ships at hand (without the probe, it has its own switch). */
+const useChips = computed(() =>
+  Object.keys(ships.value)
+    .filter((id) => ships.value[id] > 0 && Number(id) !== 210)
+    .map((id) => ({ id: Number(id), on: shipAllowed(id, plan.value.use, units.value), escort: isEscortShip(id) })),
+);
+const toggleUse = (id: number) => set('use', { ...plan.value.use, [id]: !shipAllowed(id, plan.value.use, units.value) });
+const escorts = computed(() => escortShips(choice.value.available));
 const holdBlocks = computed(() => Array.from({ length: Math.max(1, research.value[124] ?? 1) }, (_, i) => i + 1));
 
 // ------------------------------------------------- search in the worker
@@ -123,7 +132,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 function job(): PlanJob | null {
   if (!body.value || !target.value || !topPoints.value) return null;
-  const available = perExpedition(ships.value, wave.value);
+  const { available, fillers } = choice.value;
   if (!fleetPoints(available, units.value)) return null;
   const p = plan.value;
   const r = rate.value;
@@ -134,6 +143,7 @@ function job(): PlanJob | null {
     cargo: p.goal === 'cheapest' && p.cargo === 'auto' ? 'Big' : p.cargo,
     probe: p.probe,
     lead: p.lead,
+    fillers,
     settings: {
       topPoints: topPoints.value,
       deck: useRemaining.value ? nextDeck(remainingCards(deck.value!.state.cards), wave.value, fullDeck.value) : fullDeck.value,
@@ -251,6 +261,7 @@ const calcLink = computed(() => {
     cargo: p.cargo,
     probe: p.probe,
     lead: p.lead,
+    use: p.use,
     slots: wave.value,
     rate: rate.value,
     units: unitsLinkValue(),
@@ -343,6 +354,21 @@ const numberInput = (e: Event) => {
           <input v-if="plan.night" type="time" :value="plan.night" @change="onNightTime" />
         </label>
       </div>
+      <div class="use-row" data-tour="expo-plan-use">
+        <span class="muted small" :title="t('expoPlan.useTitle')">{{ t('expoPlan.use') }}</span>
+        <button
+          v-for="c in useChips"
+          :key="c.id"
+          type="button"
+          class="use-chip"
+          :class="{ on: c.on }"
+          :aria-pressed="c.on"
+          :title="t(c.on ? (c.escort ? 'expoPlan.useEscort' : 'expoPlan.useFiller') : 'expoPlan.useOff')"
+          @click="toggleUse(c.id)"
+        >
+          {{ name(c.id) }}
+        </button>
+      </div>
       <div class="row small target-row" data-tour="expo-plan-target">
         <span class="muted">{{ t('expoPlan.target') }}</span>
         <input
@@ -363,7 +389,7 @@ const numberInput = (e: Event) => {
     </div>
 
     <div v-if="!topPoints" class="card muted">{{ t('expoPlan.noTop') }}</div>
-    <div v-else-if="!fleetPoints(perExpedition(ships, wave), units)" class="card muted">{{ t('expoPlan.noShips') }}</div>
+    <div v-else-if="!fleetPoints(choice.available, units)" class="card muted">{{ t('expoPlan.noShips') }}</div>
     <template v-else-if="ev && best">
       <div class="card result" data-tour="expo-plan-result">
         <div class="row head">
@@ -436,6 +462,9 @@ const numberInput = (e: Event) => {
 .pts-in { width: 120px; }
 .target-in { width: 80px; }
 .target-row { gap: 6px 10px; flex-wrap: wrap; }
+.use-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.use-chip { min-height: 0; padding: 2px 10px; border-radius: 999px; font-size: 12px; color: var(--faint); text-decoration: line-through; }
+.use-chip.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
 .result { margin-bottom: 12px; }
 .result .head { gap: 10px; margin-bottom: 8px; }
 .fleet { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
