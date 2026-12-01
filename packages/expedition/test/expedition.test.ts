@@ -16,6 +16,7 @@ import {
   fleetValue,
   optimizeFleet,
   nextDeck,
+  nightTrip,
   perExpedition,
   resourceCap,
   resourceFind,
@@ -156,6 +157,24 @@ describe('trip', () => {
     expect(t.fuel).toBeGreaterThan(0);
     expect(stayHours(1, 3)).toBe(0.33);
   });
+
+  it('holds a night expedition until after waking up', () => {
+    const universe = {
+      galaxies: 1, systems: 400, circularGalaxies: true, circularSystems: false, galaxyDistanceFactor: 20000, systemDistanceFactor: 95,
+      systemDistance: 2700, planetDistanceFactor: 5, planetDistance: 1000, fleetSpeed: 2500,
+    };
+    const input = { universe, positions: 15, from: [1, 100, 8] as [number, number, number], drives: { combustion: 10, impulse: 8, hyperspace: 6 }, stayHours: 1, units: DEFAULT_UNITS };
+    const start = 1_000_000;
+    const wake = start + 8 * 3600;
+    const t = nightTrip({ 203: 10 }, input, { start, wake, maxBlock: 12 });
+    expect(t.reaches).toBe(true);
+    expect(t.back).toBeGreaterThanOrEqual(wake);
+    expect(t.back - wake).toBeLessThan(3600);
+    expect(t.back).toBe(start + 2 * Math.floor(t.oneWay) + t.stay);
+    // out of reach: the longest hold at the slowest speed
+    const short = nightTrip({ 203: 10 }, input, { start, wake: start + 100 * 3600, maxBlock: 2 });
+    expect(short).toMatchObject({ reaches: false, hold: 2, speed: 10 });
+  });
 });
 
 describe('optimize', () => {
@@ -191,6 +210,16 @@ describe('optimize', () => {
     const r = optimizeFleet({ available: { 203: 10, 210: 1 }, goal: 'cheapest', cargo: 'Big', probe: true, lead: 'auto', evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
     expect(r.best!.fleet).toEqual({ 203: 10, 210: 1 });
     expect(r.best!.meetsCap).toBe(true);
+  });
+
+  it('sends one combat ship at most, however many there are', () => {
+    for (const goal of ['perHour', 'cheapest'] as const) {
+      const r = optimizeFleet({ available: { 203: 5, 207: 5, 215: 3, 210: 2 }, goal, cargo: 'Big', probe: true, lead: 'auto', evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
+      for (const c of r.candidates) expect((c.fleet[207] ?? 0) + (c.fleet[215] ?? 0)).toBeLessThanOrEqual(1);
+      expect(r.best!.fleet[203]).toBe(5);
+    }
+    const none = optimizeFleet({ available: { 207: 5 }, goal: 'perHour', cargo: 'auto', probe: true, lead: 'auto', evaluate: evalOf, rates: DEFAULT_RATES, units: DEFAULT_UNITS });
+    expect(none.best!.fleet).toEqual({ 207: 1 });
   });
 
   it('splits the ships over the slots', () => {

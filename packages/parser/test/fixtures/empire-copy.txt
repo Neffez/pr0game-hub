@@ -1,0 +1,32 @@
+
+338.566
+4.325.000
+2.350.000
+2.350.000
+1.200
+Imperiumsübersicht
+▲ Statistik
+Planet (7 / 7)	Σ			
+Name	Total	Ares	Osirious	Hephaistos
+Koordinaten	-	[1:100:12]	[1:100:12]	[3:200:1]
+Felder	-	168 / 208	16 / 16	129 / 133
+Temperatur	-	42 °C	3 °C	-123 °C
+Punkte	479.376	93.053	11.131	84.931
+Metall	24.555.699
+242.662 /h
+✈ 2.396.674	338.566
+38.369 /h	134.160	93.633
+Energie	44	35	0	9
+Metallmine	24,6	25 ⬆ 26	0	25
+Metallspeicher	4,3	7	0	6
+Mondbasis	5,0	0	5	0
+▲ Forschungen
+Schildtechnik	13 ⬆ 14	13 ⬆ 14	-	13
+▲ Schiffe
+Großer Transporter	2.070
+✈ 214	0	538
+✈ 41	13
+Schlachtkreuzer	4.340 ⬆ 63	38 ⬆ 63	326	0
+▲ Verteidigung
+Raketenwerfer	56	0	0	36
+Abfangrakete	0	0	0	0

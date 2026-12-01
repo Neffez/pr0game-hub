@@ -1,6 +1,6 @@
 import init, { wasm_fight_battle_rounds } from '@pr0hub/battle/wasm';
 import wasmUrl from '@pr0hub/battle/wasm/battlerust_bg.wasm?url';
-import { combatOutcomes, evaluate, expeditionTrip, optimizeFleet, type Candidate, type Fleet } from '@pr0hub/expedition';
+import { combatOutcomes, evaluate, expeditionTrip, nightTrip, optimizeFleet, type Candidate, type Fleet } from '@pr0hub/expedition';
 import { unitCatalog, type UnitOverrides } from '@pr0hub/core/units';
 import type { PlanJob } from './expeditionPlan';
 
@@ -29,7 +29,7 @@ scope.onmessage = async (e) => {
     const battles = await engine;
     const units = unitCatalog(job.units as UnitOverrides);
     const settings = { ...job.settings, units };
-    const trip = (fleet: Fleet) => expeditionTrip(fleet, { ...job.trip, units });
+    const trip = (fleet: Fleet) => (job.night ? nightTrip(fleet, { ...job.trip, units }, job.night) : expeditionTrip(fleet, { ...job.trip, units }));
     const fights = (fleet: Fleet) =>
       combatOutcomes(wasm_fight_battle_rounds, fleet, job.research, { runs: job.runs, rates: job.settings.rates!, units, bigShields: job.bigShields });
     const result = optimizeFleet({

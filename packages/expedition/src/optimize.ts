@@ -1,6 +1,7 @@
 /**
  * The best expedition fleet out of the ships at hand. A fleet is one spy probe (shows the system's depletion), one
- * ship that raises the findable ships, a cargo ship and a filler ship: their counts reach a points target (the
+ * ship that raises the findable ships (never more than one combat ship), a cargo ship and a filler ship of
+ * `FILLER_SHIPS`: their counts reach a points target (the
  * resource cap or the ship cap) and a cargo target (the largest metal find of a size). Every combination is evaluated;
  * the goal ranks them: most net DSE per hour, or the cheapest fleet that reaches the resource cap and the cargo
  * target.
@@ -14,6 +15,11 @@ export type Goal = 'perHour' | 'cheapest';
 export type CargoTarget = Size | 'auto';
 
 export const PROBE = 210;
+/**
+ * Ships that fill the points and the cargo: transporters and light fighters. Combat ships fly as the one escort only
+ * (one raises the findable ships; more would only be lost and are needed for raids).
+ */
+export const FILLER_SHIPS: readonly number[] = [202, 203, 204, 225];
 
 export interface OptimizeOptions {
   /** ships at hand for this expedition */
@@ -117,7 +123,7 @@ export function optimizeFleet(options: OptimizeOptions): OptimizeResult {
   const units = options.units ?? activeUnits();
   const { available, goal, rates } = options;
   const cargoTarget: CargoTarget = goal === 'cheapest' && options.cargo === 'auto' ? 'Big' : options.cargo;
-  const ids = flying(available, units);
+  const ids = flying(available, units).filter((id) => FILLER_SHIPS.includes(id));
   const probe = options.probe && (available[PROBE] ?? 0) > 0;
 
   // escort: the ship raising the findable ships
@@ -170,6 +176,8 @@ export function optimizeFleet(options: OptimizeOptions): OptimizeResult {
       }
       if (cargoTarget === 'auto') for (const f of ids) consider(fill(base, left, f, f, points, 0, units), lead, null);
     }
+    // without transporters or light fighters: the probe and the escort alone
+    consider(base, lead, null);
   }
 
   let ranked = [...seen.values()];

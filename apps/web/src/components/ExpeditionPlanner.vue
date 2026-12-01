@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { capTier, DEFAULT_RATES, fleetPoints, nextDeck, perExpedition, waveDepletion, type Candidate, type EventOutcome, type Fleet } from '@pr0hub/expedition';
+import { capTier, DEFAULT_RATES, fleetPoints, nextDeck, nextTime, perExpedition, waveDepletion, type Candidate, type EventOutcome, type Fleet, type NightTrip } from '@pr0hub/expedition';
 import { DEFAULT_DECK } from '@pr0hub/core/deck';
 import type { ApiResponse, Deck, Expeditions, Imperium, Stats } from '../apiTypes';
 import { uniApi } from '../api';
@@ -14,6 +14,7 @@ import { coords, currentMarketRate, duration, EVENT_LABEL, expoCalcUrl, fmt, nam
 import {
   addFleet,
   DEFAULT_PLAN,
+  escortShips,
   expeditionLimit,
   expoCalcLink,
   FREE_TRAFFIC,
@@ -37,7 +38,7 @@ import Section from './Section.vue';
  * expeditions of the last 24 hours per system; the search and the battles run in a Web Worker.
  */
 const props = defineProps<{ slots: ApiResponse<'/api/{uni}/fleets/slots'>['slots'] }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { uni, ctx } = useUni();
 
 const stored = useStored<PlanSettings>('expeditions.plan', DEFAULT_PLAN);
@@ -109,6 +110,7 @@ const fullDeck = computed(() => (ctx.value!.universe.deck?.length ? ctx.value!.u
 const deckLeft = computed(() => deck.value?.state.remainingTotal ?? 0);
 const useRemaining = computed(() => plan.value.deck === 'remaining' && !!deck.value && deckLeft.value > 0);
 const rate = computed(() => currentMarketRate());
+const escorts = computed(() => escortShips(ships.value, units.value));
 const holdBlocks = computed(() => Array.from({ length: Math.max(1, research.value[124] ?? 1) }, (_, i) => i + 1));
 
 // ------------------------------------------------- search in the worker
@@ -139,6 +141,7 @@ function job(): PlanJob | null {
       rates: r ? { metal: r.m, crystal: r.k } : DEFAULT_RATES,
     },
     trip: planTrip(ctx.value!.universe.settings, body.value.coords, target.value, research.value, p.hold, p.speed),
+    night: p.night ? { start: nowSec(), wake: nextTime(p.night, nowSec()), maxBlock: holdBlocks.value.length } : null,
     research: research.value,
     bigShields: !!ctx.value!.universe.settings.bigShields,
     units: JSON.parse(units.value.key),
@@ -220,6 +223,13 @@ const eventRows = computed(() => {
   }
   return rows.filter((r) => r.chance > 0);
 });
+/** Night expedition: the hold and speed chosen for the shown fleet and when it is back. */
+const night = computed(() => {
+  const trip = ev.value?.trip as NightTrip | undefined;
+  if (!plan.value.night || trip?.back == null) return null;
+  const time = new Date(trip.back * 1000).toLocaleString(locale.value === 'de' ? 'de-DE' : 'en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  return { text: t(trip.reaches ? 'expoPlan.nightBack' : 'expoPlan.nightShort', { time, h: trip.hold, speed: trip.speed }), reaches: trip.reaches };
+});
 const combatChance = computed(() => (ev.value?.events ?? []).filter((e) => e.type === 'Pirates' || e.type === 'Aliens').reduce((s, e) => s + e.chance, 0));
 const holeChance = computed(() => (ev.value?.events ?? []).filter((e) => e.type === 'BlackHole').reduce((s, e) => s + e.chance, 0));
 
@@ -232,6 +242,7 @@ const calcLink = computed(() => {
     target: target.value,
     hold: p.hold,
     speed: p.speed,
+    night: p.night,
     traffic: known.value,
     research: research.value,
     fleet: best.value.fleet,
@@ -245,6 +256,16 @@ const calcLink = computed(() => {
     units: unitsLinkValue(),
   });
 });
+
+const leadValue = (v: string): PlanSettings['lead'] => (v === 'auto' || v === 'none' ? v : Number(v));
+const nightTime = useStored('expeditions.planNight', '07:00');
+function onNightTime(e: Event) {
+  const v = (e.target as HTMLInputElement).value;
+  if (/^\d\d:\d\d$/.test(v)) {
+    nightTime.value = v;
+    set('night', v);
+  }
+}
 
 const numberInput = (e: Event) => {
   const v = (e.target as HTMLInputElement).value.trim();
@@ -300,18 +321,26 @@ const numberInput = (e: Event) => {
           </select>
         </label>
         <label>{{ t('expoPlan.hold') }}
-          <select :value="plan.hold" @change="set('hold', Number(($event.target as HTMLSelectElement).value))">
+          <select :value="plan.hold" :disabled="!!plan.night" @change="set('hold', Number(($event.target as HTMLSelectElement).value))">
             <option v-for="h in holdBlocks" :key="h" :value="h">{{ h }} h</option>
           </select>
         </label>
         <label>{{ t('expoPlan.speed') }}
-          <select :value="plan.speed" @change="set('speed', Number(($event.target as HTMLSelectElement).value))">
+          <select :value="plan.speed" :disabled="!!plan.night" @change="set('speed', Number(($event.target as HTMLSelectElement).value))">
             <option v-for="s in [100, 90, 80, 70, 60, 50, 40, 30, 20, 10]" :key="s" :value="s">{{ s }} %</option>
           </select>
         </label>
         <label class="check"><input type="checkbox" :checked="plan.probe" @change="set('probe', ($event.target as HTMLInputElement).checked)" /> {{ t('expoPlan.probe') }}</label>
-        <label class="check" :title="t('expoPlan.leadTitle')">
-          <input type="checkbox" :checked="plan.lead === 'auto'" @change="set('lead', ($event.target as HTMLInputElement).checked ? 'auto' : 'none')" /> {{ t('expoPlan.lead') }}
+        <label :title="t('expoPlan.leadTitle')">{{ t('expoPlan.lead') }}
+          <select :value="String(plan.lead)" @change="set('lead', leadValue(($event.target as HTMLSelectElement).value))">
+            <option value="auto">{{ t('expoPlan.leadAuto') }}</option>
+            <option value="none">{{ t('expoPlan.leadNone') }}</option>
+            <option v-for="id in escorts" :key="id" :value="String(id)">{{ name(id) }}</option>
+          </select>
+        </label>
+        <label class="check" :title="t('expoPlan.nightTitle')" data-tour="expo-plan-night">
+          <input type="checkbox" :checked="!!plan.night" @change="set('night', ($event.target as HTMLInputElement).checked ? nightTime || '07:00' : null)" /> {{ t('expoPlan.night') }}
+          <input v-if="plan.night" type="time" :value="plan.night" @change="onNightTime" />
         </label>
       </div>
       <div class="row small target-row" data-tour="expo-plan-target">
@@ -356,6 +385,7 @@ const numberInput = (e: Event) => {
           <div :title="t('expoPlan.cargoKpiTitle')"><span class="lbl">{{ t('expoPlan.cargoKpi') }}</span><b>{{ short(ev.cargo) }}</b><span class="muted small">{{ t('expoPlan.bigFind', { n: short(ev.maxFind.Big) }) }}</span></div>
           <div><span class="lbl">{{ t('expoPlan.risk') }}</span><b>{{ pct(combatChance) }}</b><span class="muted small">{{ t('expoPlan.riskDetail', { hole: pct(holeChance) }) }}</span></div>
         </div>
+        <p v-if="night" class="small" :class="night.reaches ? 'ok' : 'warn'">{{ night.text }}</p>
         <p v-if="!result?.battles" class="muted small">{{ t('expoPlan.noBattles') }}</p>
         <p v-if="useRemaining" class="muted small">{{ t('expoPlan.deckNote', { n: fmt(deckLeft), wave }) }}</p>
         <p v-if="Object.keys(homeLeft).length" class="muted small">

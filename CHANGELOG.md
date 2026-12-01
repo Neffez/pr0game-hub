@@ -4,6 +4,17 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-01
 
+- Expeditions: night expeditions, one escort and the copied empire page.
+  - Night expedition in the expedition calculator and the hub's planner: `nightTrip` of `@pr0hub/expedition` picks
+    the holding block and speed whose return is the earliest at or after a wake-up time (within 15 minutes of it the
+    one using the least deuterium); the calculator's share link keeps it (`n`).
+  - The optimizer sends one combat ship at most (the escort raising the findable ships); points and cargo are filled
+    with `FILLER_SHIPS` only (small and large cargo, light fighter, storm transporter). The planner's escort is a
+    choice (automatic, none or a ship at hand).
+  - The text parser of the empire page continues a row at lines starting with "✈" or "⬆": a cell with ships in
+    flight or units in the queue holds a second line, which broke the row in a copied page, so the ships of planets
+    with fleets away were missing (e.g. pasted into the expedition calculator).
+
 - Expedition planner as a third tab of the expeditions page: the best expedition fleet out of the own ships for the
   next wave, with its yield per hour, computed in the browser (optimizer and battles of `@pr0hub/expedition` in a Web
   Worker with Battlerust).

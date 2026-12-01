@@ -20,6 +20,21 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Expeditionen: Nacht-Expo im Planer und im Expeditions-Rechner. Gib an, wann du aufstehst, und Haltezeit und Geschwindigkeit werden so gewählt, dass die Flotte erst danach zurück ist; langsamer fliegen spart dabei Deuterium.',
+        en: 'Expeditions: night expedition in the planner and the expedition calculator. Enter when you get up, and hold time and speed are chosen so that the fleet is back only after that; flying slower saves deuterium.',
+      },
+      {
+        kind: 'fix',
+        de: 'Expeditionsflotten nehmen nur noch ein Kampfschiff als Begleitschiff mit und füllen mit Transportern und Leichten Jägern auf, statt deine Schlachtschiffe mitzuschicken. Im Planer wählst du das Begleitschiff selbst oder lässt es automatisch wählen.',
+        en: 'Expedition fleets now take only one combat ship as the escort and fill up with transporters and light fighters instead of sending your battleships along. In the planner you choose the escort yourself or let it be chosen.',
+      },
+      {
+        kind: 'fix',
+        de: 'Eine kopierte Imperium-Seite wird wieder vollständig erkannt, auch wenn Flotten unterwegs sind (vorher fehlten dann z. B. die Großen Transporter, etwa im Expeditions-Rechner).',
+        en: 'A copied empire page is read completely again, also with fleets away (before, e.g. the large cargos were missing then, for instance in the expedition calculator).',
+      },
+      {
+        kind: 'new',
         de: 'Expeditionen: neuer Tab „Planer“. Er schlägt aus deinen Schiffen die Flotte für deine nächsten Expos vor und zeigt, was sie im Schnitt pro Stunde bringt, mit Kämpfen gegen Piraten und Aliens. Er startet vom Mond, zählt zurückfliegende Expos mit, nutzt dein Restdeck und weicht in ein freies System aus, wenn die Allianz im eigenen schon zu viele Expos geflogen ist. Ein Klick öffnet alles im Expeditions-Rechner.',
         en: 'Expeditions: new "Planner" tab. It suggests the fleet for your next expeditions out of your ships and shows what it brings per hour on average, with battles against pirates and aliens. It starts from the moon, counts returning expeditions, uses your remaining deck and moves to a free system when the alliance already flew too many expeditions in your own. One click opens everything in the expedition calculator.',
       },

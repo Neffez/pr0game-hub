@@ -2,7 +2,7 @@
    fleet optimizer, off the page's thread. The page terminates it to cancel. */
 import init, { wasm_fight_battle_rounds } from '@pr0hub/battle/wasm';
 import wasmUrl from '@pr0hub/battle/wasm/battlerust_bg.wasm?url';
-import { combatOutcomes, evaluate, expeditionTrip, optimizeFleet } from '@pr0hub/expedition';
+import { combatOutcomes, evaluate, expeditionTrip, nightTrip, optimizeFleet } from '@pr0hub/expedition';
 import { unitCatalog } from '@pr0hub/core/units';
 
 var ready = init({ module_or_path: wasmUrl });
@@ -19,7 +19,10 @@ self.onmessage = function (e) {
   ready.then(function () {
     var units = unitCatalog(job.units || {});
     var settings = Object.assign({}, job.settings, { units: units });
-    var trip = function (fleet) { return expeditionTrip(fleet, Object.assign({}, job.trip, { units: units })); };
+    var trip = function (fleet) {
+      var input = Object.assign({}, job.trip, { units: units });
+      return job.night ? nightTrip(fleet, input, job.night) : expeditionTrip(fleet, input);
+    };
     if (job.type === 'combat') {
       self.postMessage({ id: job.id, type: 'done', combat: battles(job, units, job.fleet) });
       return;

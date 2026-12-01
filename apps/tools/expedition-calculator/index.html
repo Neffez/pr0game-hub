@@ -20,6 +20,9 @@
 <style>
 /* Expedition calculator: layout, unit grids, events table, battles and fleet suggestions (base look in ../shared/tools.css) */
 body .wrap { max-width: 1440px; }
+.night-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.night-row input[type=time] { width: auto; }
+.night-info { color: var(--faint); font-size: 12.5px; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @media (min-width: 1050px) {
   .layout { grid-template-columns: minmax(420px, 1fr) minmax(0, 1.15fr); align-items: start; }
@@ -170,6 +173,17 @@ body .wrap { max-width: 1440px; }
             <div class="field">
               <div class="label-row"><label for="trafficIn" data-t="traffic">Other expos (24 h)</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="trafficTip"></button></div>
               <input id="trafficIn" type="number" min="0" step="1" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field night-field">
+            <div class="opt-row">
+              <label class="switch"><input type="checkbox" id="nightChk"><span class="track"></span><span data-t="night">Night expedition</span></label>
+              <button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="nightTip"></button>
+            </div>
+            <div class="night-row" id="nightRow" hidden>
+              <label for="nightIn" class="field-label" data-t="nightWake">Back after</label>
+              <input id="nightIn" type="time" value="07:00">
+              <span class="night-info" id="nightInfo"></span>
             </div>
           </div>
         </div>

@@ -7,6 +7,8 @@ import {
   evaluate,
   expeditionTrip,
   expoPoints,
+  nextTime,
+  nightTrip,
   stayHours,
   type CargoTarget,
   type CombatOutcomes,
@@ -14,6 +16,8 @@ import {
   type ExpoSettings,
   type Fleet,
   type Goal,
+  type NightOptions,
+  type TripDetails,
   type TripInput,
 } from '@pr0hub/expedition';
 import { parseEmpireText } from '@pr0hub/core/messages';
@@ -21,7 +25,7 @@ import { activeUnits, type UnitCatalog } from '@pr0hub/core/units';
 import { drivesFromResearch } from '@pr0hub/flight';
 import { universe, type UniSettings } from './core';
 
-export { capTier, expoPoints };
+export { capTier, expoPoints, nextTime };
 export { elementName } from './missile';
 
 export type Coords3 = [number, number, number];
@@ -54,6 +58,8 @@ export interface ExpoState {
   hold: number;
   /** speed step 10-100 */
   speed: number;
+  /** night expedition: back no earlier than this local time ("HH:MM"); hold and speed are chosen for it */
+  night: string | null;
   /** other expeditions to the target position within the last 24 hours */
   traffic: number;
   /** resource find chances in percent (game config), deuterium the rest */
@@ -83,6 +89,7 @@ export const emptyState = (): ExpoState => ({
   target: null,
   hold: 1,
   speed: 100,
+  night: null,
   traffic: 0,
   metalChance: 50,
   crystalChance: 33,
@@ -126,6 +133,7 @@ export function cleanState(raw: unknown): ExpoState {
   s.target = Array.isArray(r.target) && r.target.length === 2 && r.target.every((n) => Number.isInteger(n) && n > 0) ? [r.target[0], r.target[1]] : null;
   if (r.hold !== undefined) s.hold = int(r.hold, 1, 99);
   if (r.speed !== undefined) s.speed = Math.round(int(r.speed, 10, 100) / 10) * 10;
+  s.night = typeof r.night === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.night) ? r.night : null;
   s.traffic = int(r.traffic, 0, 999);
   if (r.metalChance !== undefined) s.metalChance = int(r.metalChance, 0, 100);
   if (r.crystalChance !== undefined) s.crystalChance = int(r.crystalChance, 0, 100 - s.metalChance);
@@ -180,6 +188,7 @@ export function encodeHash(s: ExpoState, uni: Record<string, number> = {}): stri
   if (s.target) p.set('ts', s.target.join(':'));
   if (s.hold !== 1) p.set('h', String(s.hold));
   if (s.speed !== 100) p.set('sp', String(s.speed));
+  if (s.night) p.set('n', s.night.replace(':', ''));
   if (s.traffic) p.set('tr', String(s.traffic));
   if (s.metalChance !== 50 || s.crystalChance !== 33) p.set('rc', `${s.metalChance}.${s.crystalChance}`);
   const research = fleetText(s.research);
@@ -210,6 +219,7 @@ export function applyHash(s: ExpoState, hash: string): boolean {
     target: coords(p.get('ts')),
     hold: p.get('h') ?? 1,
     speed: p.get('sp') ?? 100,
+    night: p.get('n') ? `${p.get('n')!.slice(0, 2)}:${p.get('n')!.slice(2, 4)}` : null,
     traffic: p.get('tr') ?? 0,
     metalChance: mc,
     crystalChance: cc,
@@ -303,10 +313,23 @@ export function tripInput(s: ExpoState, u: ToolUni, units: UnitCatalog = activeU
   };
 }
 
+/** Night expedition of the state sent now, null without one. */
+export function nightOptions(s: ExpoState, u: ToolUni, now = Math.floor(Date.now() / 1000)): NightOptions | null {
+  if (!s.night) return null;
+  return { start: now, wake: nextTime(s.night, now), maxBlock: holdBlocks(s), holdMultiplier: Number(u.expo_hold_multiplier) || 1 };
+}
+
+/** Flight of a fleet: the chosen hold and speed, or for a night expedition the ones that return after waking up. */
+export function stateTrip(fleet: Fleet, s: ExpoState, u: ToolUni, units: UnitCatalog = activeUnits()): TripDetails & Partial<{ hold: number; speed: number; back: number; reaches: boolean }> {
+  const input = tripInput(s, u, units);
+  const night = nightOptions(s, u);
+  return night ? nightTrip(fleet, input, night) : expeditionTrip(fleet, input);
+}
+
 /** Expected outcome of the state's fleet (battles from `combat` when they ran). */
 export function evaluateState(s: ExpoState, u: ToolUni, combat: CombatOutcomes = {}, fleet: Fleet = s.fleet): Evaluation {
   const units = activeUnits();
-  return evaluate(fleet, expoSettings(s, u, units), expeditionTrip(fleet, tripInput(s, u, units)), combat);
+  return evaluate(fleet, expoSettings(s, u, units), stateTrip(fleet, s, u, units), combat);
 }
 
 /** Holding blocks the game offers (1 … astrophysics level, at least 1). */

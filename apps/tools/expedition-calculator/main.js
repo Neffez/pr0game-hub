@@ -16,7 +16,9 @@ import {
   expoPoints,
   expoSettings,
   holdBlocks,
+  nightOptions,
   pickPlanet,
+  stateTrip,
   planetIndex,
   tripInput,
 } from '../src/expedition.ts';
@@ -173,6 +175,11 @@ function syncInputs() {
   set($('#targetIn'), S.target ? S.target.join(':') : '');
   set($('#trafficIn'), String(S.traffic));
   set($('#speedIn'), String(S.speed));
+  $('#nightChk').checked = !!S.night;
+  $('#nightRow').hidden = !S.night;
+  if (S.night) set($('#nightIn'), S.night);
+  $('#holdIn').disabled = !!S.night;
+  $('#speedIn').disabled = !!S.night;
   set($('#metalIn'), String(S.metalChance));
   set($('#crystalIn'), String(S.crystalChance));
   set($('#slotsIn'), String(S.slots));
@@ -262,7 +269,7 @@ function runOptimizer() {
   renderOptimizer();
   optWorker.postMessage({
     id: optJob, type: 'optimize', available: available, goal: S.goal, cargo: S.cargo, probe: S.probe, lead: S.lead,
-    research: S.research, runs: OPT_RUNS, settings: plainSettings(), trip: plainTrip(), units: activeUnitOverrides(),
+    research: S.research, runs: OPT_RUNS, settings: plainSettings(), trip: plainTrip(), night: nightOptions(S, U), units: activeUnitOverrides(),
     bigShields: !!Number(U.big_shields),
   });
 }
@@ -428,11 +435,21 @@ function render() {
     + kpi(t('fleetValue'), short(e.value), 'DSE');
   $('#bars').innerHTML = bar(t('points'), e.points, e.caps.resources, [e.caps.ships / e.caps.resources], num(e.points) + ' / ' + num(e.caps.resources))
     + bar(t('cargo'), e.cargo, e.maxFind.Big, [e.maxFind.Small / e.maxFind.Big, e.maxFind.Medium / e.maxFind.Big], short(e.cargo) + ' / ' + short(e.maxFind.Big));
+  renderNight();
   renderEvents(e);
   renderFights(e);
   renderSummary(e);
   $('#deutChance').textContent = t('deutChance', {n: Math.max(0, 100 - S.metalChance - S.crystalChance)});
   renderOptimizer();
+}
+
+/* Night expedition: the hold and speed chosen for the shown fleet and when it is back. */
+function renderNight() {
+  if (!S.night) { $('#nightInfo').textContent = ''; return; }
+  var tr = stateTrip(S.fleet, S, U);
+  var back = new Date(tr.back * 1000);
+  var time = back.toLocaleString(lang() === 'de' ? 'de-DE' : 'en-GB', {weekday: 'short', hour: '2-digit', minute: '2-digit'});
+  $('#nightInfo').textContent = t(tr.reaches ? 'nightBack' : 'nightShort', {time: time, h: dec(stayHours(tr.hold, Number(U.expo_hold_multiplier) || 1)), speed: tr.speed});
 }
 
 function update() {
@@ -482,6 +499,8 @@ function bind() {
   });
   $('#holdIn').addEventListener('change', function () { S.hold = Number($('#holdIn').value) || 1; update(); });
   $('#speedIn').addEventListener('change', function () { S.speed = Number($('#speedIn').value) || 100; update(); });
+  $('#nightChk').addEventListener('change', function () { S.night = $('#nightChk').checked ? ($('#nightIn').value || '07:00') : null; syncInputs(); update(); });
+  $('#nightIn').addEventListener('change', function () { if (/^\d\d:\d\d$/.test($('#nightIn').value)) { S.night = $('#nightIn').value; update(); } });
   $('#cargoSel').addEventListener('change', function () { S.cargo = $('#cargoSel').value; update(); });
   $('#leadSel').addEventListener('change', function () { var v = $('#leadSel').value; S.lead = v === 'auto' || v === 'none' ? v : Number(v); update(); });
   $('#probeIn').addEventListener('change', function () { S.probe = $('#probeIn').checked; update(); });

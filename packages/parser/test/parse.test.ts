@@ -1265,6 +1265,18 @@ describe('pirate language (SetSail theme)', () => {
     expect(total(503)).toBe(40); // Brandbombe = interplanetary missile
   });
 
+  it('keeps empire rows whose cells show ships in flight on a second line (copied text)', () => {
+    // the browser's text copy of empire-real-source.html: "2.070\n✈ 214" breaks the large cargo row
+    const rec = parsePage({ text: fixture('empire-copy.txt') }).records[0];
+    if (rec.kind !== 'empire') throw new Error('expected empire');
+    expect(rec.planets.map((p) => [p.type, p.values[203], p.values[215]])).toEqual([
+      ['planet', 0, 38],
+      ['moon', 538, 326],
+      ['planet', 13, 0],
+    ]);
+    expect(rec.research[110]).toBe(13);
+  });
+
   it('parses battle summaries, hostile parrots and wreck divers in messages', () => {
     const german = fixture('messages.txt');
     const battle = german

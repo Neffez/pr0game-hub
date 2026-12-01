@@ -145,9 +145,17 @@ function firstSpanOrText($: CheerioAPI, td: unknown): string {
   return own || span.text();
 }
 
-/** Plain-text copy: tab separated rows, cells with line breaks are skipped. */
+/**
+ * Plain-text copy: tab separated rows. A cell with ships in flight or units in the queue holds a second line ("✈ 214",
+ * "⬆ 63"), which the copy breaks the row at: such lines continue the previous one.
+ */
 export function parseEmpireText(text: string): EmpireRecord | null {
-  const lines = text.split('\n').map((l) => l.split('\t'));
+  const rows: string[] = [];
+  for (const line of text.replace(/\r/g, '').split('\n')) {
+    if (rows.length && /^\s*[✈⬆]/.test(line)) rows[rows.length - 1] += ` ${line}`;
+    else rows.push(line);
+  }
+  const lines = rows.map((l) => l.split('\t').map((c) => c.trim()));
   const coordLine = lines.find((c) => /^(Koordinaten|Coordinates)$/.test(c[0]) && c.slice(2).some((x) => COORDS_RE.test(x)));
   if (!coordLine) return null;
   const planets: EmpirePlanet[] = coordLine

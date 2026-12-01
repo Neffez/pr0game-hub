@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_UNI } from '../src/core';
-import { applyEmpire, applyHash, cleanState, emptyState, encodeHash, evaluateState, expeditionSlots, holdBlocks, pickPlanet, planetIndex, tripInput, type ToolUni } from '../src/expedition';
+import { applyEmpire, applyHash, cleanState, emptyState, encodeHash, evaluateState, expeditionSlots, holdBlocks, nextTime, nightOptions, pickPlanet, planetIndex, stateTrip, tripInput, type ToolUni } from '../src/expedition';
 
 const U: ToolUni = { ...DEFAULT_UNI, max_galaxy: 1, uni_type: 1, rate_metal: 2.8, rate_crystal: 0.8, big_shields: 0 };
 const empire = () => readFileSync(resolve(import.meta.dirname, '../../../packages/parser/test/fixtures/pirate-empire.txt'), 'utf8');
@@ -13,7 +13,7 @@ describe('expedition calculator glue', () => {
     Object.assign(s, {
       topPoints: 123_456_789, from: [1, 100, 8], target: [1, 120], hold: 2, speed: 80, traffic: 12, metalChance: 60, crystalChance: 30,
       research: { 109: 12, 110: 11, 111: 13, 115: 16, 117: 12, 118: 9, 124: 16 }, fleet: { 203: 200, 204: 635, 207: 1, 210: 1 },
-      available: { 203: 900, 204: 3000 }, goal: 'cheapest', cargo: 'Medium', probe: false, lead: 207, slots: 4,
+      available: { 203: 900, 204: 3000 }, goal: 'cheapest', cargo: 'Medium', probe: false, lead: 207, slots: 4, night: '06:45',
     });
     const back = emptyState();
     back.planets = [{ name: 'x', coords: [1, 1, 1], moon: false, ships: {} }];
@@ -51,5 +51,25 @@ describe('expedition calculator glue', () => {
     expect(tripInput(s, { ...U, expo_hold_multiplier: 2 }).stayHours).toBe(0.5);
     expect(expeditionSlots(s)).toBe(3);
     expect(holdBlocks(s)).toBe(9);
+  });
+
+  it('reads the browser copy of the empire page with ships in flight', () => {
+    const text = readFileSync(resolve(import.meta.dirname, '../../../packages/parser/test/fixtures/empire-copy.txt'), 'utf8');
+    const s = emptyState();
+    expect(applyEmpire(s, text)).toMatchObject({ ok: true, planets: 3 });
+    expect(s.planets[1]).toMatchObject({ moon: true, ships: { 203: 538 } });
+  });
+
+  it('holds a night expedition until the wake-up time', () => {
+    const now = Math.floor(new Date(2026, 11, 1, 23, 10).getTime() / 1000);
+    expect(new Date(nextTime('07:00', now) * 1000).getDate()).toBe(2);
+    expect(nextTime('23:30', now) - now).toBe(20 * 60);
+    const s = emptyState();
+    Object.assign(s, { from: [1, 100, 8], research: { 115: 10, 117: 8, 118: 6, 124: 16 }, fleet: { 203: 100 }, night: '07:00' });
+    const night = nightOptions(s, U, now)!;
+    expect(night.maxBlock).toBe(16);
+    const tr = stateTrip(s.fleet, s, U);
+    expect(tr.back! >= nextTime('07:00', Math.floor(Date.now() / 1000))).toBe(tr.reaches);
+    expect(tr.hold).toBeGreaterThanOrEqual(1);
   });
 });

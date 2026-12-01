@@ -40,3 +40,55 @@ export function expeditionTrip(fleet: Fleet, input: TripInput): TripDetails {
   const fuel = slowest ? fleetConsumption(input.universe, fleet, oneWay, dist, input.drives, input.honorBoost ?? 1, units.drives) : 0;
   return { oneWay, stay: Math.round(input.stayHours * 3600), fuel, distance: dist, slowest };
 }
+
+/** Next time of day "HH:MM" (local time of the runtime) after `now` (epoch seconds). */
+export function nextTime(hhmm: string, now: number): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date(now * 1000);
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() / 1000 <= now) d.setDate(d.getDate() + 1);
+  return Math.floor(d.getTime() / 1000);
+}
+
+/** Night expedition: back no earlier than `wake` (epoch seconds) when sent at `start`. */
+export interface NightOptions {
+  start: number;
+  wake: number;
+  /** holding blocks the game offers (1 … astrophysics level) */
+  maxBlock: number;
+  /** game config expo_hold_multiplier */
+  holdMultiplier?: number;
+}
+
+export interface NightTrip extends TripDetails {
+  /** chosen holding block and speed step */
+  hold: number;
+  speed: number;
+  /** epoch seconds the fleet is back without a faster or slower return */
+  back: number;
+  /** false: even the longest hold at the slowest speed is back before `wake` */
+  reaches: boolean;
+}
+
+/** Fuel saved by a slower flight counts within this much of the earliest return after waking up. */
+const NIGHT_SLACK = 15 * 60;
+
+/**
+ * Holding block and speed of a night expedition: of all combinations, the earliest return at or after `wake` (the
+ * holding time does not change the outcome, the slot is taken through the night anyway); within 15 minutes of it the
+ * one using the least deuterium. When none gets back that late, the latest return.
+ */
+export function nightTrip(fleet: Fleet, input: TripInput, night: NightOptions): NightTrip {
+  const options: NightTrip[] = [];
+  for (let speed = 100; speed >= 10; speed -= 10) {
+    for (let block = 1; block <= Math.max(1, night.maxBlock); block++) {
+      const t = expeditionTrip(fleet, { ...input, speed, stayHours: stayHours(block, night.holdMultiplier ?? 1) });
+      const back = night.start + 2 * Math.floor(t.oneWay) + t.stay;
+      options.push({ ...t, hold: block, speed, back, reaches: back >= night.wake });
+    }
+  }
+  const late = options.filter((o) => o.reaches);
+  if (!late.length) return options.reduce((a, b) => (b.back > a.back || (b.back === a.back && b.fuel < a.fuel) ? b : a));
+  const first = Math.min(...late.map((o) => o.back));
+  return late.filter((o) => o.back <= first + NIGHT_SLACK).reduce((a, b) => (b.fuel < a.fuel || (b.fuel === a.fuel && b.back < a.back) ? b : a));
+}

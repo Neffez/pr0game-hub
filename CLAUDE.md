@@ -75,7 +75,7 @@ pnpm build
 - `packages/expedition` (`@pr0hub/expedition`): expeditions ported from the game's `MissionCaseExpedition`: caps by
   the top player's points (`caps.ts`), expected outcome of every deck card with depletion and fast/slow returns
   (`evaluate.ts`, deck from `@pr0hub/core/deck`), pirates and aliens on `@pr0hub/battle` (`combat.ts`), the flight
-  (`trip.ts`), the fleet optimizer (`optimize.ts`: yield per hour or cheapest cap) and the next wave (`plan.ts`:
+  (`trip.ts`, night expeditions in `nightTrip`), the fleet optimizer (`optimize.ts`: yield per hour or cheapest cap) and the next wave (`plan.ts`:
   remaining deck, depletion of a wave); used by the expedition calculator in `apps/tools` and the hub's expedition
   planner (`apps/web/src/expeditionPlan.ts`, search in `expeditionPlan.worker.ts`).
 - `packages/planner` (`@pr0hub/planner`): build orders: import of pr0plan exports (`pr0plan.ts`), target levels, done
