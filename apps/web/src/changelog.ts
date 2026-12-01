@@ -20,8 +20,8 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
-        de: 'Abzeichen-Serie: Ein verpasster Tag beendet die Serie jetzt zuverlässig. Bisher konnte eine am nächsten Tag hochgeladene fremde Spionage den verpassten Tag nachträglich füllen.',
-        en: 'Badge streak: a missed day now reliably ends the streak. Before, foreign espionage synced the next day could fill the missed day afterwards.',
+        de: 'Abzeichen-Serie: Ein verpasster Tag beendet die Serie jetzt zuverlässig. Bisher konnte eine am nächsten Tag hochgeladene fremde Spionage den verpassten Tag nachträglich füllen. Bestehende Serien wurden soweit möglich nachträglich korrigiert.',
+        en: 'Badge streak: a missed day now reliably ends the streak. Before, foreign espionage synced the next day could fill the missed day afterwards. Existing streaks were corrected as far as possible.',
       },
       {
         kind: 'fix',

@@ -4,6 +4,10 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-01
 
+- Sync streak repaired for foreign espionage stored before the fix: a data migration sets their sync time from the
+  raw syncs still kept (exact), else from the member's first counted messages sync at or after the espionage
+  (`sync_credits` kind `sync`, key `messages`); rows from before the group's first counted messages sync stay. Past
+  streaks that a later synced message had carried over a missed day break there now.
 - Fix the sync streak continuing over a missed day: foreign espionage messages counted on the day of the espionage
   instead of the day they were synced, so syncing the messages the next day filled the gap. `hostile_spying` gets
   `created_at` (migration; older rows keep the espionage time), the streak reads it like the other messages.

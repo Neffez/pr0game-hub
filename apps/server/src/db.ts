@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { parsePage, type HubRecord } from '@pr0hub/core';
 import { SETTING_KEYS } from '@pr0hub/core/universe';
 import { backfillDisplayNamesFromIngame } from './displayName.js';
+import { repairHostileSyncTimes } from './repo/hostileSyncTime.js';
 import { countSync, galaxyFingerprint } from './repo/syncCount.js';
 
 export { backfillDisplayNamesFromIngame } from './displayName.js';
@@ -218,6 +219,11 @@ const DATA_MIGRATIONS: Record<string, (db: DB) => void> = {
       const [group, g, s] = key.split(':').map(Number);
       setFingerprint.run(fp, group, g, s);
     }
+  },
+  // foreign espionage stored before migration 107 carries the espionage time as its sync time: the real one from the
+  // raw syncs or the member's counted messages syncs, so a message synced after a missed day no longer fills it
+  'js:hostile_spying_sync_time': (db) => {
+    repairHostileSyncTimes(db);
   },
 };
 
