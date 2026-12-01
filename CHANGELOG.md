@@ -4,6 +4,15 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-11-30
 
+- Build order ship steps follow the own fleets:
+  - Own ships that were in flight when a planet's ship counts were synced and come back count as on the planet
+    (`BuildPlanet.away` in `GET /buildings`, from the fleet list synced last before the counts; fleets recalled later
+    are left out). A fleet save no longer keeps a "+1 battleship" step open or lets the returning fleet check off one.
+  - A deployment between two own planets that has landed (fleet history, counts of both planets synced after the
+    arrival) moves the base of the ship steps from the start to the target, once (`BuildOrder.moved`, kept by the
+    server and dropped with the fleet history; it raises the revision). Open steps stay "this many more than there
+    are": 1 more battleship after stationing 7 elsewhere is 1, not 8, also when it was built before the next sync. The
+    base of ships and defense may go below 0 now.
 - Dependencies: minor and patch updates (Vite 8.4, Vitest 5.1.2, Vue 3.5.46, vue-router 5.5, vue-i18n 11.4.24,
   driver.js 1.14, vue-datepicker 14.1, Chart.js 4.6.2, @vitejs/plugin-vue 6.0.11, @types/node 24.19.4) with the
   matching lockfile.

@@ -3609,7 +3609,7 @@ export type components = {
             added?: number;
         };
         BuildOrder: {
-            /** @description Start levels: `planets` (hub planet key `g:s:p:type` -> element id -> level or count) and `research` (id -> level) */
+            /** @description Start levels: `planets` (hub planet key `g:s:p:type` -> element id -> level or count; the count of ships and defense can be below 0 when units of steps already checked off left the planet) and `research` (id -> level) */
             base: {
                 planets?: Record<string, never>;
                 research?: Record<string, never>;
@@ -3631,6 +3631,13 @@ export type components = {
                     temp?: number;
                 };
             };
+            /** @description Read only, set by the server: deployments of own ships between two planets already applied to the base (the units leave the start's count and join the target's, so open ship steps stay "this many more than there are"), while the fleet history has them. Ignored when sent */
+            moved?: {
+                from: string;
+                to: string;
+                /** @description Arrival (Unix seconds) */
+                at: number;
+            }[];
         };
         BuildOrderOptimizeRequest: {
             /**
@@ -5201,6 +5208,10 @@ export type components = {
                 [key: string]: number;
             };
             shipyard?: {
+                [key: string]: number;
+            };
+            /** @description Own ships of the planet that were in flight when its ship counts were synced and come back (a deployment until it lands), element id -> count: not in `values`; build orders count them as on the planet */
+            away?: {
                 [key: string]: number;
             };
             /** @description 901-903 at `time` */

@@ -153,3 +153,58 @@ export function fleetHistory(db: DB, groupId: number, ownerId: number, viewerId:
   }
   return withOrigins(db, groupId, forViewer(db, groupId, ownerId, viewerId, past.sort((a, b) => a.arrival - b.arrival), true).data);
 }
+
+/** game mission id of a colonization */
+const COLONIZE = 7;
+
+const bodyKey = (b: FleetBody | null) => (b && (b.type === 'planet' || b.type === 'moon') ? `${b.coords.g}:${b.coords.s}:${b.coords.p}:${b.type}` : null);
+
+/**
+ * Own ships in flight at `t` by the planet they will be on (hub key -> element id -> count), from the fleet list
+ * `list`: a returning fleet counts at its home, a fleet still flying out or holding at its home unless the list has its
+ * return too (one flight shows as several lines). A deployment counts at its start until it lands (then the build
+ * order moves the units, `moveUnits`); colony ships do not come back. With
+ * `next` (the fleet list synced after `list`), fleets missing from it although due later were recalled (when, is not
+ * known) and are left out.
+ */
+export function shipsAway(list: StoredFleet[], t: number, next?: { time: number; data: StoredFleet[] }): Map<string, Record<string, number>> {
+  const out = new Map<string, Record<string, number>>();
+  const add = (b: FleetBody | null, ships: Record<number, number>) => {
+    const key = bodyKey(b);
+    if (!key) return;
+    const at = out.get(key) ?? {};
+    for (const [id, n] of Object.entries(ships)) at[id] = (at[id] ?? 0) + n;
+    out.set(key, at);
+  };
+  for (const f of list) {
+    if (f.owner !== 'own' || f.arrival <= t || !Object.keys(f.ships ?? {}).length) continue;
+    if (next && f.arrival > next.time && !next.data.some((x) => sameFleet(f, x))) continue;
+    if (f.phase === 'return') add(f.to, f.ships);
+    else if (f.mission !== COLONIZE && !flightLines(list, f).some((x) => x.phase === 'return')) add(f.from, f.ships);
+  }
+  return out;
+}
+
+/** A member's synced fleet lists (`fleet_snapshots`, kept `FLEET_HISTORY`), oldest first, all their fleets. */
+export function fleetLists(db: DB, groupId: number, userId: number): { time: number; data: StoredFleet[] }[] {
+  const rows = db
+    .prepare('SELECT page_time AS time, data FROM fleet_snapshots WHERE group_id = ? AND user_id = ? ORDER BY page_time, id')
+    .all(groupId, userId) as { time: number; data: string }[];
+  return rows.map((r) => ({ time: r.time, data: JSON.parse(r.data) as StoredFleet[] }));
+}
+
+/** The fleet lists synced last at or before `t` and first after it (either undefined when there is none). */
+export function listsAround<T extends { time: number }>(lists: T[], t: number): { before?: T; after?: T } {
+  let i = -1;
+  while (i + 1 < lists.length && lists[i + 1].time <= t) i++;
+  return { before: i >= 0 ? lists[i] : undefined, after: lists[i + 1] };
+}
+
+/**
+ * Own ships surely in flight at `t` (see `shipsAway`): from the list synced last before, so every fleet in it had left
+ * by then; fleets that left after that list are missed, never counted twice with the planet's counts of `t`.
+ */
+export function shipsAwayAt(lists: { time: number; data: StoredFleet[] }[], t: number): Map<string, Record<string, number>> {
+  const { before, after } = listsAround(lists, t);
+  return before ? shipsAway(before.data, t, after) : new Map();
+}

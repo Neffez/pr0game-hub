@@ -346,6 +346,11 @@ export interface BuildPlanet {
   values: Record<string, number>;
   /** units in the shipyard queue (element id -> count), when known */
   shipyard?: Record<string, number>;
+  /**
+   * own ships of the planet that were in flight when its ship counts were synced and come back (or land here), element
+   * id -> count: not in `values`, but counted by build orders, so a fleet save neither reopens nor checks off their steps
+   */
+  away?: Record<string, number>;
   /** 901-903 at `time` */
   resources: Record<string, number>;
   perHour: Record<string, number>;

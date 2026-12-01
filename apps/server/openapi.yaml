@@ -773,7 +773,7 @@ components:
       properties:
         base:
           type: object
-          description: 'Start levels: `planets` (hub planet key `g:s:p:type` -> element id -> level or count) and `research` (id -> level)'
+          description: 'Start levels: `planets` (hub planet key `g:s:p:type` -> element id -> level or count; the count of ships and defense can be below 0 when units of steps already checked off left the planet) and `research` (id -> level)'
           properties:
             planets: { type: object }
             research: { type: object }
@@ -800,6 +800,19 @@ components:
                   s: { type: integer }
                   p: { type: integer }
               temp: { type: integer, description: Max temperature (deuterium and satellite production) }
+        moved:
+          type: array
+          description: >-
+            Read only, set by the server: deployments of own ships between two planets already applied to the base
+            (the units leave the start's count and join the target's, so open ship steps stay "this many more than
+            there are"), while the fleet history has them. Ignored when sent
+          items:
+            type: object
+            required: [from, to, at]
+            properties:
+              from: { type: string }
+              to: { type: string }
+              at: { type: integer, description: Arrival (Unix seconds) }
     BuildOrderOptimizeRequest:
       type: object
       required: [planet, targets]
@@ -2286,6 +2299,12 @@ components:
         type: { type: string, enum: [planet, moon] }
         values: { type: object, additionalProperties: { type: number } }
         shipyard: { type: object, additionalProperties: { type: number } }
+        away:
+          type: object
+          additionalProperties: { type: number }
+          description: >-
+            Own ships of the planet that were in flight when its ship counts were synced and come back (a deployment
+            until it lands), element id -> count: not in `values`; build orders count them as on the planet
         resources: { type: object, additionalProperties: { type: number }, description: '901-903 at `time`' }
         perHour: { type: object, additionalProperties: { type: number } }
         storage: { type: object, additionalProperties: { type: number } }

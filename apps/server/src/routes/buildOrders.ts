@@ -5,7 +5,7 @@ import { withUnits } from '@pr0hub/core/units';
 import { catalogOf, type GroupContext } from '../context.js';
 import { now, type DB } from '../db.js';
 import { events } from '../events.js';
-import { buildOrderOf, buildOrderTimeline, stampAdded, syncBuildOrder, type StoredBuildOrder } from '../repo/buildOrders.js';
+import { buildOrderOf, buildOrderTimeline, stampAdded, syncBuildOrder, withMoved, type StoredBuildOrder } from '../repo/buildOrders.js';
 import { buildingsState } from '../repo/buildings.js';
 import { addCredits, dayOf, MINER_AHEAD } from '../repo/achievements.js';
 import { contextOf } from './util.js';
@@ -212,7 +212,7 @@ export function buildOrderRoutes(app: FastifyInstance, db: DB) {
     if (meta.mapping) meta.mapping = Object.fromEntries(Object.entries(meta.mapping).map(([id, k]) => [id, k === from ? to : k]));
     guarded(req, ctx, () =>
       db.prepare('UPDATE build_orders SET data = ?, meta = ?, updated_at = ?, revision = revision + 1 WHERE group_id = ? AND user_id = ? AND revision = ?')
-        .run(JSON.stringify(res.order), JSON.stringify(meta), now(), ctx.groupId, ctx.user.id, stored.revision).changes,
+        .run(JSON.stringify(withMoved(res.order, stored.order)), JSON.stringify(meta), now(), ctx.groupId, ctx.user.id, stored.revision).changes,
     );
     changed(ctx);
     return result(ctx, reply);
