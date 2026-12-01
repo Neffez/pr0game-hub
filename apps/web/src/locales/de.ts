@@ -1725,7 +1725,7 @@ const de = {
     speed: 'Geschwindigkeit',
     probe: 'Spionagesonde',
     lead: 'Begleitschiff',
-    leadTitle: 'Ein einzelnes Kampfschiff, das die findbaren Schiffe erweitert (das größte Schiff der Flotte entscheidet, es bringt bis eine Stufe höher). Weitere Kampfschiffe fliegen nie mit, aufgefüllt wird mit Transportern und Leichten Jägern.',
+    leadTitle: 'Ein einzelnes Kampfschiff, das die findbaren Schiffe erweitert (in der Regel bis eine Stufe über dem größten Schiff; Sturmtransporter finden auch Schwere Jäger und Sturmtransporter). Weitere Kampfschiffe fliegen nie mit, aufgefüllt wird mit Transportern und Leichten Jägern.',
     use: 'Schiffe:',
     useTitle: 'Klick schaltet ein Schiff ein oder aus. Standard: Transporter, Leichte Jäger und Sturmtransporter füllen auf, von den Kampfschiffen fliegt höchstens eins als Begleitschiff mit; Recycler, Kolonieschiffe usw. sind aus und füllen eingeschaltet mit auf.',
     useFiller: 'wird zum Auffüllen verwendet (klicken: aus)',

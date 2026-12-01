@@ -4,6 +4,12 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-01
 
+- Expeditions: findable ships follow the game's expedition settings of finder ships (`DEFAULT_FINDERS` of
+  `@pr0hub/expedition`, optional `finders` setting of `evaluate`): a ship can be found when the fleet holds one of its
+  finders. The classic ladder stays the same; storm transporters now find small and large cargos, light and heavy
+  fighters, probes and storm transporters and can be found from heavy fighters on, the heavy cruiser finds up to
+  bombers and destroyers and is an escort ship. `leadShip` is the ship that alone finds the most kinds.
+
 - Expedition plan API and the planner's live expeditions:
   - `POST /api/{uni}/expeditions/plan` (`planExpeditions`, read-only tokens allowed, the battle simulator's limits):
     the planner's suggestion for the caller from their newest empire page, fleet list, deck, the statistics and the

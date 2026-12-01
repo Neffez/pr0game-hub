@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-01',
     items: [
       {
+        kind: 'fix',
+        de: 'Expeditionen: Sturmtransporter zählen jetzt bei Schiffsfunden. Mit ihnen findet man auch Leichte und Schwere Jäger und Sturmtransporter, und Sturmtransporter können gefunden werden. Das ändert die Werte und Flottenvorschläge im Planer und im Expeditions-Rechner.',
+        en: 'Expeditions: storm transporters now count for ship finds. With them you also find light and heavy fighters and storm transporters, and storm transporters can be found. This changes the values and fleet suggestions in the planner and the expedition calculator.',
+      },
+      {
         kind: 'new',
         de: 'Expeditionen: Der Planer zeigt deine Expos der gewählten Position live mit Restzeit, wie im Imperium. Neu ist auch eine API für den Flottenvorschlag, z. B. für eigene Skripte und Bots.',
         en: 'Expeditions: the planner shows your expeditions of the chosen position live with the time left, like the empire page. New too: an API for the fleet suggestion, e.g. for your own scripts and bots.',

@@ -13,6 +13,7 @@ import {
   expeditionTrip,
   expoPoints,
   findableShips,
+  leadShip,
   fleetValue,
   optimizeFleet,
   nextDeck,
@@ -59,11 +60,20 @@ describe('caps', () => {
     expect([203, 204, 225, 207, 210].map((id) => expoPoints(id, DEFAULT_UNITS))).toEqual([60, 20, 50, 300, 5]);
   });
 
-  it('lets the largest ship of the order decide the findable ships', () => {
-    expect(findableShips({ 207: 1, 203: 10 })).toContain(215);
-    // the storm transporter is outside the order: only probes and small cargos
-    expect(findableShips({ 225: 10, 210: 1 })).toEqual([210, 202]);
-    expect(findableShips({ 213: 1 })).toContain(213);
+  it('finds a ship when the fleet holds one of its finders', () => {
+    // the classic ladder: the largest ship finds up to one step higher
+    expect(findableShips({ 210: 1 })).toEqual([202, 210]);
+    expect(findableShips({ 202: 1 })).toEqual([202, 204, 210]);
+    expect(findableShips({ 204: 1 })).toEqual([202, 203, 204, 210]);
+    expect(findableShips({ 203: 1 })).toEqual([202, 203, 204, 205, 210]);
+    expect(findableShips({ 207: 1, 203: 10 })).toEqual([202, 203, 204, 205, 206, 207, 210, 215, 225]);
+    expect(findableShips({ 213: 1 })).toEqual([202, 203, 204, 205, 206, 207, 210, 211, 213, 215, 222, 225]);
+    // the storm transporter finds light and heavy fighters and storm transporters too
+    expect(findableShips({ 225: 10, 210: 1 })).toEqual([202, 203, 204, 205, 210, 225]);
+    // recyclers and colony ships find nothing
+    expect(findableShips({ 209: 5, 208: 1 })).toEqual([]);
+    expect(leadShip({ 203: 10, 225: 5, 210: 1 })).toBe(225);
+    expect(leadShip({ 207: 1, 225: 5 })).toBe(207);
   });
 });
 

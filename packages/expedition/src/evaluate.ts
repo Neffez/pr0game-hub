@@ -20,6 +20,7 @@ import {
   SHIP_FACTORS,
   SIZES,
   type Fleet,
+  type Finders,
   type Rates,
   type Size,
 } from './caps.js';
@@ -36,6 +37,8 @@ export interface ExpoSettings {
   /** chances of a resource find in percent (game config expo_ress_met_chance, …_crys_chance); deuterium the rest */
   metalChance?: number;
   crystalChance?: number;
+  /** finder ships per findable ship (the game's expedition settings), default `DEFAULT_FINDERS` */
+  finders?: Finders;
   /** expeditions to the target position within 24 hours, this one included (depletion) */
   traffic?: number;
   /** chance (0-1) that the system is depleted, instead of the one of `traffic` (e.g. averaged over a wave, see `waveDepletion`) */
@@ -216,7 +219,7 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
   const points = fleetPoints(clean, units);
   const cargo = fleetCargo(clean, units);
   const caps = capTier(settings.topPoints);
-  const findable = findableShips(clean);
+  const findable = findableShips(clean, settings.finders);
   const value = dse(fleetCost(clean, units), rates);
   const deck = (settings.deck ?? DEFAULT_DECK).filter((c) => c.count > 0);
   const total = deck.reduce((s, c) => s + c.count, 0);
@@ -287,7 +290,7 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
     points,
     cargo,
     caps,
-    lead: leadShip(clean),
+    lead: leadShip(clean, settings.finders),
     findable,
     maxFind: {
       Small: RESOURCE_FACTORS.Small[1] * resourcePoints(points, caps.resources),

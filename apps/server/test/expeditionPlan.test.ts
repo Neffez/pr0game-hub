@@ -86,5 +86,6 @@ describe('expedition plan API', () => {
 
     const without = (await post({ use: { 203: false, 204: false, 207: false } })).json();
     expect(without).toMatchObject({ reason: 'no_ships', suggestions: [] });
-  });
+    // battles in a worker thread: slower while the other suites run
+  }, 60_000);
 });

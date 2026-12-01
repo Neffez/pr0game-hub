@@ -105,33 +105,59 @@ export const resourcePoints = (points: number, resCap: number) => Math.max(Math.
 /** The largest metal find of a size (no cargo limit); crystal is half of it, deuterium a third. */
 export const maxMetalFind = (size: Size, points: number, resCap: number) => RESOURCE_FACTORS[size][1] * resourcePoints(points, resCap);
 
+/** Finder ships per findable ship: by findable ship id, the ships of the fleet that let it be found. */
+export type Finders = Readonly<Record<number, readonly number[]>>;
+
 /**
- * Ships a ship find can bring, by the largest ship of the fleet (`determineFindableShips`): the order below decides
- * which ship is the largest; ships outside it (storm transporter, recyclers, …) do not count.
+ * The game's expedition settings of the findable ships: a ship can come with a ship find when the fleet holds at least
+ * one of its finder ships. For the classic ships this is the old ladder of `determineFindableShips` (the largest ship
+ * finds up to one step higher); the storm transporter (225) finds light and heavy cargo, light and heavy fighters,
+ * probes and storm transporters, the heavy cruiser (222) everything up to bombers and destroyers. Colony ships,
+ * recyclers, solar satellites, death stars, behemoths and void titans are never found and find nothing.
  */
-const FINDABLE_ORDER = [210, 202, 204, 203, 205, 206, 207, 215, 211, 213] as const;
-const FINDABLE: Record<number, readonly number[]> = {
-  210: [210, 202],
-  202: [210, 202, 204],
-  204: [210, 202, 204, 203],
-  203: [210, 202, 204, 203, 205],
-  205: [210, 202, 204, 203, 205, 206],
-  206: [210, 202, 204, 203, 205, 206, 207],
-  207: [210, 202, 204, 203, 205, 206, 207, 215],
-  215: [210, 202, 204, 203, 205, 206, 207, 215, 211],
-  211: [210, 202, 204, 203, 205, 206, 207, 215, 211, 213],
-  213: [210, 202, 204, 203, 205, 206, 207, 215, 211, 213],
+export const DEFAULT_FINDERS: Finders = {
+  202: [202, 203, 204, 205, 206, 207, 210, 211, 213, 215, 222, 225],
+  203: [203, 204, 205, 206, 207, 211, 213, 215, 222, 225],
+  204: [202, 203, 204, 205, 206, 207, 211, 213, 215, 222, 225],
+  205: [203, 205, 206, 207, 211, 213, 215, 222, 225],
+  206: [205, 206, 207, 211, 213, 215, 222],
+  207: [206, 207, 211, 213, 215, 222],
+  210: [202, 203, 204, 205, 206, 207, 210, 211, 213, 215, 222, 225],
+  211: [211, 213, 215, 222],
+  213: [211, 213, 222],
+  215: [207, 211, 213, 215, 222],
+  222: [211, 213, 215, 222],
+  225: [205, 206, 207, 211, 213, 215, 222, 225],
 };
 
-/** The ship that decides the findable ships (the largest of `FINDABLE_ORDER` in the fleet; probe without any). */
-export function leadShip(fleet: Fleet): number {
+/** Ships a ship find can bring with this fleet (a finder of each in the fleet), by id. */
+export function findableShips(fleet: Fleet, finders: Finders = DEFAULT_FINDERS): readonly number[] {
+  return Object.entries(finders)
+    .filter(([, list]) => list.some((id) => (fleet[id] ?? 0) > 0))
+    .map(([id]) => Number(id))
+    .sort((a, b) => a - b);
+}
+
+/** Ships that find others: every finder of the settings, by id. */
+export const finderShips = (finders: Finders = DEFAULT_FINDERS): number[] => [...new Set(Object.values(finders).flat())].sort((a, b) => a - b);
+
+/**
+ * The ship of the fleet that widens the findable ships most (alone it finds the most kinds); the probe without any
+ * finder.
+ */
+export function leadShip(fleet: Fleet, finders: Finders = DEFAULT_FINDERS): number {
   let lead = 210;
-  for (const id of FINDABLE_ORDER) if ((fleet[id] ?? 0) > 0) lead = id;
+  let most = -1;
+  for (const id of finderShips(finders)) {
+    if (!((fleet[id] ?? 0) > 0)) continue;
+    const n = findableShips({ [id]: 1 }, finders).length;
+    if (n > most || (n === most && id > lead)) {
+      lead = id;
+      most = n;
+    }
+  }
   return lead;
 }
 
-/** Ships a ship find can bring with this fleet. */
-export const findableShips = (fleet: Fleet): readonly number[] => FINDABLE[leadShip(fleet)];
-
-/** Ships that raise the findable ships, smallest first. */
-export const LEAD_SHIPS: readonly number[] = FINDABLE_ORDER;
+/** Ships that raise the findable ships, in the classic order (smallest first), with the heavy cruiser. */
+export const LEAD_SHIPS: readonly number[] = [210, 202, 204, 203, 205, 206, 207, 215, 222, 211, 213];

@@ -1724,7 +1724,7 @@ const en: typeof de = {
     speed: 'Speed',
     probe: 'Espionage probe',
     lead: 'Escort ship',
-    leadTitle: 'A single combat ship widening the findable ships (the largest ship of the fleet decides, it brings up to one step higher). More combat ships never fly along; transporters and light fighters fill up.',
+    leadTitle: 'A single combat ship widening the findable ships (as a rule up to one step above the largest ship; storm transporters find heavy fighters and storm transporters too). More combat ships never fly along; transporters and light fighters fill up.',
     use: 'Ships:',
     useTitle: 'A click turns a ship on or off. By default transporters, light fighters and storm transporters fill up, and of the combat ships one at most flies along as the escort; recyclers, colony ships and the like are off and fill up when turned on.',
     useFiller: 'used to fill up (click: off)',
