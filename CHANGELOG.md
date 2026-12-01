@@ -13,6 +13,9 @@ Every commit adds its changes here, newest first, grouped by date.
     server and dropped with the fleet history; it raises the revision). Open steps stay "this many more than there
     are": 1 more battleship after stationing 7 elsewhere is 1, not 8, also when it was built before the next sync. The
     base of ships and defense may go below 0 now.
+- Dependencies: minor and patch updates (Vite 8.4, Vitest 5.1.2, Vue 3.5.46, vue-router 5.5, vue-i18n 11.4.24,
+  driver.js 1.14, vue-datepicker 14.1, Chart.js 4.6.2, @vitejs/plugin-vue 6.0.11, @types/node 24.19.4) with the
+  matching lockfile.
 - Build order: ships and defense added by hand or from the upgrade and defense advisors count from the units the
   planet has now (shipyard queue included). Before, with earlier steps of the same unit on the planet, the base was
   not raised, so with 7 battleships on the planet a step "+1 battleship" counted as the 1st and was checked off at
