@@ -13,7 +13,7 @@ import type { BuildOrderAnswer, StoredBuildOrder } from '../apiTypes';
 import { BuildOrderChanged, changeBuildOrder, stepsWrite, type BuildOrderWrite } from '../buildOrderApi';
 import { toast } from '../toast';
 import { useClock } from '../clock';
-import { useLoader, useStored, useUni } from '../composables';
+import { useLoader, useSelectFocused, useStored, useUni } from '../composables';
 import { dateTime, fmt, name, short } from '../format';
 import { tables, useLiveReload } from '../live';
 import { draftOf, draftValid, transportOf, type TransportDraft } from '../buildOrderTransport';
@@ -80,8 +80,16 @@ function autoApplied(answer: BuildOrderAnswer, key: string) {
 const showDone = useStored('buildOrder.showDone', false);
 
 const now = useClock();
-/** the timeline is planned anew every minute (and on every change); before the start it begins at the start */
-const minute = computed(() => Math.max(Math.floor(now.value / 60) * 60, ctx.value?.universe.startsAt ?? 0));
+const minuteNow = () => Math.max(Math.floor(now.value / 60) * 60, ctx.value?.universe.startsAt ?? 0);
+/**
+ * the timeline is planned anew every minute (and on every change); before the start it begins at the start. While a
+ * select has the focus the minute waits: planning and rendering anew under a phone's open picker stalls it.
+ */
+const minute = ref(minuteNow());
+const selectFocused = useSelectFocused();
+watch([minuteNow, selectFocused], ([m, held]) => {
+  if (!held) minute.value = m;
+});
 
 /** planets of the build order without coordinates yet, by their pr0plan number */
 const plannedKeys = computed(() =>

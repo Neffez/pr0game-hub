@@ -247,6 +247,23 @@ export function useMediaQuery(query: string): Ref<boolean> {
 export const useMobile = () => useMediaQuery('(max-width: 800px)');
 
 /**
+ * Whether a `<select>` has the focus. A phone's native picker stalls or opens twice when the page does heavy work
+ * or renders anew right then: periodic recalculations wait while this is true.
+ */
+export function useSelectFocused(): Ref<boolean> {
+  const focused = ref(document.activeElement instanceof HTMLSelectElement);
+  const onFocusIn = (e: FocusEvent) => (focused.value = e.target instanceof HTMLSelectElement);
+  const onFocusOut = (e: FocusEvent) => (focused.value = e.relatedTarget instanceof HTMLSelectElement);
+  document.addEventListener('focusin', onFocusIn);
+  document.addEventListener('focusout', onFocusOut);
+  onBeforeUnmount(() => {
+    document.removeEventListener('focusin', onFocusIn);
+    document.removeEventListener('focusout', onFocusOut);
+  });
+  return focused;
+}
+
+/**
  * `v-stack` / `v-stack="n"` on a `table.data`: on mobile (style.css) every row becomes a card. The column
  * headers are copied into the cells as labels; the first n cells of a row (default 1) form its title line.
  * Cells with the class `m-hide` are left out on mobile, `m-wide` cells take a whole line (long values).

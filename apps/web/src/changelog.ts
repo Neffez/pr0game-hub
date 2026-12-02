@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Bauliste auf dem Handy: Auswahlfelder flackern beim Öffnen nicht mehr und reagieren sofort.',
+        en: 'Build order on phones: selects no longer flicker when opened and respond right away.',
+      },
+      {
+        kind: 'fix',
         de: 'Bauliste auf dem Handy: Die Auswahl einer Forschung ragt nicht mehr über den rechten Rand hinaus.',
         en: 'Build order on phones: choosing a research no longer reaches past the right edge of the screen.',
       },
