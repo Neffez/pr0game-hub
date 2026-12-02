@@ -181,6 +181,12 @@ export function playersRoutes(app: FastifyInstance, db: DB) {
   /** Alliance health for every member of the group (see repo/health.ts). */
   app.get<{ Params: { uni: string } }>('/api/:uni/alliance-health', async (req) => allianceHealth(db, ctxOf(req)));
 
+  /** The caller's whole bash limit at once: every counted attack on every planet, moon and player (scripts, farm planning). */
+  app.get<{ Params: { uni: string } }>('/api/:uni/bash', async (req) => {
+    const ctx = ctxOf(req);
+    return { bash: bashLimits(db, ctx), now: ctx.now };
+  });
+
   app.get<{ Params: { uni: string }; Querystring: Q }>('/api/:uni/inactivity-check', async (req) => {
     const ctx = ctxOf(req);
     requireGroupAdminOf(db, req, ctx.groupId);

@@ -937,6 +937,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/{uni}/bash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The caller's whole bash limit at once (see `BashLimits`): every own attack that still counts, on every planet, moon and player, for scripts that plan several attacks. `now`: the server time the resets compare with. */
+        get: operations["getBashLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/{uni}/players/{id}": {
         parameters: {
             query?: never;
@@ -9890,6 +9907,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getBashLimits: {
+        parameters: {
+            query?: {
+                /** @description Alliance group id (alternative to `X-Hub-Group`, required for SSE) */
+                group?: components["parameters"]["HubGroupQuery"];
+            };
+            header?: {
+                /** @description Alliance group id (see `GET /api/auth/me`) */
+                "X-Hub-Group"?: components["parameters"]["HubGroupHeader"];
+            };
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        bash: components["schemas"]["BashLimits"];
+                        /** @description Server time (Unix seconds) */
+                        now: number;
+                    };
+                };
             };
         };
     };

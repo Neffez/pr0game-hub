@@ -113,6 +113,15 @@ describe('bash limit', () => {
     expect(bash.players[0].resets).toHaveLength(5);
   });
 
+  it('lists every counted attack of the caller at once', async () => {
+    const res = await get('/bash');
+    expect(res.now).toBeGreaterThanOrEqual(t);
+    expect(res.bash).toMatchObject({ hours: 24, planetLimit: 3, playerLimit: 10 });
+    expect(res.bash.targets.map((x: any) => `${x.g}:${x.s}:${x.p}:${x.planet_type}`).sort()).toEqual(['1:200:1:moon', '1:200:1:planet', '2:50:5:planet']);
+    expect(res.bash.players).toEqual([{ playerId: ids.Target, resets: [t + H, t + 19 * H, t + 21 * H, t + 22 * H, t + 23 * H] }]);
+    expect((await get('/bash', dave)).bash.targets).toHaveLength(1);
+  });
+
   it('follows the universe settings', async () => {
     const put = (settings: object) => app.inject({ method: 'PUT', url: '/hub/api/admin/universes/u8', payload: { settings }, headers: admin });
     expect((await put({ bashPlanetLimit: 4, bashPlayerLimit: 0, bashHours: 2.5 })).statusCode).toBe(200);

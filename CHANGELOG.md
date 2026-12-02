@@ -2,6 +2,11 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-03
+
+- API: `GET /api/:uni/bash` returns the caller's whole bash limit at once (every counted own attack per planet, moon
+  and player, plus the server time), so scripts that plan several attacks need not ask per player or system.
+
 ## 2026-12-02
 
 - Build order: the timeline is no longer planned anew each minute while a select has the focus (`useSelectFocused`),

@@ -6218,6 +6218,27 @@ paths:
                               ended: { type: integer }
                       - { type: 'null' }
         '403': { description: Not an alliance admin }
+  /api/{uni}/bash:
+    get:
+      tags: [Universe]
+      operationId: getBashLimits
+      description: >-
+        The caller's whole bash limit at once (see `BashLimits`): every own attack that still counts, on every planet,
+        moon and player, for scripts that plan several attacks. `now`: the server time the resets compare with.
+      parameters:
+        - { $ref: '#/components/parameters/Uni' }
+        - { $ref: '#/components/parameters/HubGroupHeader' }
+        - { $ref: '#/components/parameters/HubGroupQuery' }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bash, now]
+                properties:
+                  bash: { $ref: '#/components/schemas/BashLimits' }
+                  now: { type: integer, description: Server time (Unix seconds) }
   /api/{uni}/players/{id}:
     get:
       tags: [Universe]
