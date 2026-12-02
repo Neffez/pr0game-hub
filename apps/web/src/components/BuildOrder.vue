@@ -738,6 +738,8 @@ function onDrop(i: number) {
 .bo-filters { margin: 0 0 8px; }
 .bo-add { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--border, #444); border-radius: 8px; }
 .bo-add-row { gap: 6px 10px; flex-wrap: wrap; }
+/* a select is as wide as its longest option (long research names): on narrow screens it shrinks to the row */
+.bo-add-row select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .bo-num-input { width: 6em; margin-left: 4px; }
 .bo-res-input { width: 8em; margin-left: 4px; }
 .bo-name-input { width: 12em; margin-left: 4px; }

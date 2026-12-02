@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-02',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Bauliste auf dem Handy: Die Auswahl einer Forschung ragt nicht mehr über den rechten Rand hinaus.',
+        en: 'Build order on phones: choosing a research no longer reaches past the right edge of the screen.',
+      },
+    ],
+  },
+  {
     date: '2026-12-01',
     items: [
       {

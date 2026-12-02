@@ -500,6 +500,7 @@ async function apply() {
 <style scoped>
 .ap-section { display: flex; flex-direction: column; gap: 6px; }
 .ap-row { gap: 6px 10px; flex-wrap: wrap; }
+.ap-row select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .ap-target.invalid select, .ap-target.invalid input { border-color: var(--neg, #c33); }
 .ap-num { width: 5.5em; margin-left: 4px; }
 .ap-name { width: 11em; margin-left: 4px; }

@@ -2,6 +2,11 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-02
+
+- Build order on mobile: the element selects of the add and edit forms and of the auto plan shrink to the width of
+  the screen instead of reaching past its right edge with long research names.
+
 ## 2026-12-01
 
 - Sync streak repaired for foreign espionage stored before the fix: a data migration sets their sync time from the
