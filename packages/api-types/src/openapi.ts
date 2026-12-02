@@ -944,7 +944,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description The caller's whole bash limit at once (see `BashLimits`): every own attack that still counts, on every planet, moon and player, for scripts that plan several attacks. `now`: the server time the resets compare with. */
+        /** @description The caller's whole bash limit at once (see `BashLimits`): every own attack that still counts, on every planet, moon and player. `now`: the server time the resets compare with. */
         get: operations["getBashLimits"];
         put?: never;
         post?: never;
