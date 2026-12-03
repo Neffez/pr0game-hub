@@ -3865,6 +3865,20 @@ components:
         player_id: { type: [integer, 'null'], description: "Target's owner by the galaxy data" }
         player_name: { type: [string, 'null'] }
         planet_name: { type: [string, 'null'] }
+    FarmMark:
+      type: object
+      required: [id, g, s, p, planet_type, note, created_at, player_id, player_name, planet_name]
+      properties:
+        id: { type: integer }
+        g: { type: integer }
+        s: { type: integer }
+        p: { type: integer }
+        planet_type: { type: string, enum: [planet, moon] }
+        note: { type: [string, 'null'] }
+        created_at: { type: integer, description: Epoch seconds }
+        player_id: { type: [integer, 'null'], description: "Owner by the galaxy data" }
+        player_name: { type: [string, 'null'] }
+        planet_name: { type: [string, 'null'] }
     MessageParty:
       type: object
       required: [name, coords, ally, player]
@@ -8720,6 +8734,58 @@ paths:
                 properties:
                   id: { type: integer }
                   expires_at: { type: integer, description: Epoch seconds }
+  /api/{uni}/farm-marks:
+    get:
+      tags: [Social]
+      operationId: getFarmMarks
+      description: >-
+        The caller's own farm list: planets and moons they keep farming, newest first. Unlike a claim a mark does not
+        run out and does not keep the other members away; every member has their own list.
+      parameters:
+        - { $ref: '#/components/parameters/Uni' }
+        - { $ref: '#/components/parameters/HubGroupHeader' }
+        - { $ref: '#/components/parameters/HubGroupQuery' }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/FarmMark' } }
+    post:
+      tags: [Social]
+      operationId: createFarmMark
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Puts a planet or moon on the caller's farm list. Body: `g`, `s`, `p`, `type` (`planet` or `moon`, default
+        planet), `note` (up to 200 characters). Marking it again changes the note.
+      parameters:
+        - { $ref: '#/components/parameters/Uni' }
+        - { $ref: '#/components/parameters/HubGroupHeader' }
+        - { $ref: '#/components/parameters/HubGroupQuery' }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: integer }
+  /api/{uni}/farm-marks/{id}:
+    delete:
+      tags: [Social]
+      operationId: deleteFarmMark
+      security: [{ sessionCookie: [] }]
+      description: Takes a planet or moon off the caller's farm list (404 when it is not on it).
+      parameters:
+        - { $ref: '#/components/parameters/Uni' }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/HubGroupHeader' }
+        - { $ref: '#/components/parameters/HubGroupQuery' }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
   /api/{uni}/comments:
     get:
       tags: [Social]

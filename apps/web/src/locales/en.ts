@@ -324,6 +324,7 @@ const en: typeof de = {
     nearest: 'nearest planet',
     targets: 'Targets',
     inactiveOnly: 'Only probably inactive',
+    markedOnly: 'Only my farm list',
     hideDefense: 'Without defense',
     hideFleet: 'Without fleet',
     hideVacation: 'Hide vacation mode',
@@ -3699,6 +3700,12 @@ const en: typeof de = {
     doneHint: 'Sender and receiver tick off their delivery (once finalized).',
     copy: 'Copy text',
     copied: 'Copied',
+  },
+  farmMarks: {
+    add: 'Add to my farm list',
+    remove: 'Remove from my farm list',
+    on: 'On your farm list',
+    hint: 'permanent, only for you',
   },
   claims: {
     you: 'you',

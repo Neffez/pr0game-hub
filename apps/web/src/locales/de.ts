@@ -325,6 +325,7 @@ const de = {
     nearest: 'nächster Planet',
     targets: 'Ziele',
     inactiveOnly: 'Nur wahrscheinlich inaktive',
+    markedOnly: 'Nur meine Farmliste',
     hideDefense: 'Ohne Verteidigung',
     hideFleet: 'Ohne Flotte',
     hideVacation: 'Urlaubsmodus ausblenden',
@@ -3701,6 +3702,12 @@ const de = {
     doneHint: 'Absender und Empfänger haken ihre Lieferung ab (erst nach dem Festschreiben).',
     copy: 'Text kopieren',
     copied: 'Kopiert',
+  },
+  farmMarks: {
+    add: 'Auf meine Farmliste',
+    remove: 'Von meiner Farmliste nehmen',
+    on: 'Auf deiner Farmliste',
+    hint: 'dauerhaft, nur für dich',
   },
   claims: {
     you: 'du',

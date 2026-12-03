@@ -20,6 +20,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { readError, uniApi } from '../api';
 import type { FarmSimulation, FarmTarget, FarmTargets } from '../apiTypes';
 import { claimOf, remaining } from '../claims';
+import { farmMarkOf } from '../farmMarks';
 import { useLoader, useMobile, useProgressive, useSort, useStored, useUni } from '../composables';
 import { tables, useLiveReload } from '../live';
 import { abbr, ago, coords, dateTime, duration, fmt, name, short } from '../format';
@@ -68,6 +69,8 @@ const FILTER_DEFAULTS = {
   /** "" = nearest own planet, else "g:s:p" of an own planet */
   from: '',
   inactiveOnly: false,
+  /** only targets on the own farm list */
+  markedOnly: false,
   hideDefense: false,
   hideFleet: false,
   hideVacation: true,
@@ -267,6 +270,7 @@ const filtered = computed(() => {
   return rows.value.filter((r) => {
     if (fleets && !r.hunt) return false;
     if (f.galaxy && r.g !== f.galaxy) return false;
+    if (f.markedOnly && !farmMarkOf(r.g, r.s, r.p, r.type)) return false;
     if (f.inactiveOnly && !(r.inactivity && (r.inactivity.level === 'inactive' || r.inactivity.level === 'likely'))) return false;
     if (f.hideDefense && (r.risk === 'defense' || r.risk === 'both')) return false;
     if (!fleets && f.hideFleet && (r.risk === 'fleet' || r.risk === 'both')) return false;
@@ -339,6 +343,7 @@ const chips = computed<FilterChip[]>(() => {
   const f = filter.value;
   const out: FilterChip[] = [];
   const add = (key: keyof typeof FILTER_DEFAULTS, label: string) => out.push({ key, label, clear: () => ((filter.value as Record<string, unknown>)[key] = FILTER_DEFAULTS[key]) });
+  if (f.markedOnly) add('markedOnly', t('farm.markedOnly'));
   if (f.inactiveOnly) add('inactiveOnly', t('farm.inactiveOnly'));
   if (f.hideDefense) add('hideDefense', t('farm.hideDefense'));
   if (f.hideFleet) add('hideFleet', t('farm.hideFleet'));
@@ -511,6 +516,7 @@ const claimText = (r: Row) => {
     </template>
     <div class="filter-group">
       <span class="filter-title">{{ t('farm.targets') }}</span>
+      <label class="check"><input v-model="filter.markedOnly" type="checkbox" /> {{ t('farm.markedOnly') }}</label>
       <label class="check"><input v-model="filter.inactiveOnly" type="checkbox" /> {{ t('farm.inactiveOnly') }}</label>
       <label class="check"><input v-model="filter.hideDefense" type="checkbox" /> {{ t('farm.hideDefense') }}</label>
       <label v-if="tab !== 'fleets'" class="check"><input v-model="filter.hideFleet" type="checkbox" /> {{ t('farm.hideFleet') }}</label>

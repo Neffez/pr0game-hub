@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-03
 
+- Own farm list: every member can mark planets and moons as farm targets for good (`farm_marks`, migration 108;
+  `GET/POST /api/:uni/farm-marks`, `DELETE /api/:uni/farm-marks/:id`). Unlike a claim a mark does not run out and
+  does not block the target for the others. Set and removed in the planet actions menu (a flag next to the button);
+  the farm finder gets the filter "Only my farm list".
+
 - API: `GET /api/:uni/bash` returns the caller's whole bash limit at once (every counted own attack per planet, moon
   and player, plus the server time) instead of per player or solar system.
 

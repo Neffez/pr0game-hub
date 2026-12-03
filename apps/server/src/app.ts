@@ -13,6 +13,7 @@ import type { DB } from './db.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { claimsRoutes } from './routes/claims.js';
+import { farmMarksRoutes } from './routes/farmMarks.js';
 import { plansRoutes } from './routes/plans.js';
 import { attackAssistRoutes } from './routes/attackAssist.js';
 import { defenseRoutes } from './routes/defense.js';
@@ -178,6 +179,7 @@ export function buildApp(db: DB, opts: { logger?: boolean; push?: PushOptions; d
       ingestRoutes(scope, db);
       eventRoutes(scope, db);
       claimsRoutes(scope, db);
+      farmMarksRoutes(scope, db);
       plansRoutes(scope, db);
       battleRoutes(scope, db);
       expeditionPlanRoutes(scope, db);

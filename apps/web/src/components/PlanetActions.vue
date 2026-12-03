@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { readError, uniApi } from '../api';
 import { CLAIM_KINDS, CLAIM_MINUTES, claimOf, loadClaims, remaining } from '../claims';
 import { planetComments } from '../comments';
+import { farmMarkOf, toggleFarmMark } from '../farmMarks';
 import { useUni } from '../composables';
 import { coords, distance, flightCalcLink, fmt, ipmCalcLink, ipmStart, moonCalcLink, type Coords3 } from '../format';
 import ActionMenu, { type MenuItem } from './ActionMenu.vue';
@@ -11,7 +12,7 @@ import Icon from './Icon.vue';
 
 /**
  * Action menu for a planet/moon: links into the game, the flight, IPM and (moons) moon destruction calculators and the
- * spy history; claiming the target. `diameter` is the moon's diameter from the galaxy view. For a debris field
+ * spy history; claiming the target; the own farm list. `diameter` is the moon's diameter from the galaxy view. For a debris field
  * (`type` debris): recycling in the game, the flight time, the galaxy and a claim for recycling.
  */
 const props = defineProps<{ g: number; s: number; p: number; type: 'planet' | 'moon' | 'debris'; from?: Coords3 | null; label?: string; diameter?: number | null }>();
@@ -76,6 +77,12 @@ const items = computed(() => {
       hint: props.diameter ? t('actions.moonDiameter', { n: fmt(props.diameter) }) : t('actions.moonNoDiameter'),
     });
   }
+  const marked = farmMarkOf(props.g, props.s, props.p, props.type);
+  list.push({
+    label: marked ? t('farmMarks.remove') : t('farmMarks.add'),
+    hint: t('farmMarks.hint'),
+    onClick: () => claimRequest(() => toggleFarmMark(uni.value, props.g, props.s, props.p, props.type as 'planet' | 'moon')),
+  });
   list.push({ label: t('actions.planAttack'), to: { path: `/${uni.value}/raid-planner`, query: { new: `${props.g}:${props.s}:${props.p}`, type: props.type } } });
   if (gameUrl.value) list.push({ label: t('actions.galaxy'), href: `${gameUrl.value}game.php?page=galaxy&galaxy=${props.g}&system=${props.s}`, hint: t('actions.inGame') });
   const comments = planetComments(props.g, props.s, props.p, props.type as 'planet' | 'moon');
@@ -89,6 +96,7 @@ const items = computed(() => {
 /** Claim of this target (by anyone in the alliance); shown on the button and managed in the menu. */
 const claim = computed(() => claimOf(props.g, props.s, props.p, props.type));
 const mine = computed(() => claim.value?.user_id === ctx.value?.me.id);
+const farmMark = computed(() => (debris.value ? null : farmMarkOf(props.g, props.s, props.p, props.type)));
 const commentCount = computed(() => (debris.value ? 0 : planetComments(props.g, props.s, props.p, props.type as 'planet' | 'moon')));
 const isAdmin = computed(() => ctx.value?.group.role === 'admin' || ctx.value?.me.isAdmin);
 const kinds = computed(() => (debris.value ? (['recycle'] as const) : CLAIM_KINDS));
@@ -125,6 +133,7 @@ const durationLabel = (m: number) => (m < 60 ? `${m} min` : `${m / 60} h`);
     :title="t('claims.by', { name: claim.member, kind: t(`claims.kinds.${claim.kind}`), left: remaining(claim) }) + (claim.note ? ` – ${claim.note}` : '')"
     ><Icon name="target" :size="12" /> {{ mine ? t('claims.you') : claim.member }}</span
   >
+  <span v-if="farmMark" class="mark-flag" :title="t('farmMarks.on')"><Icon name="flag" :size="12" /></span>
   <RouterLink
     v-if="commentCount"
     class="comment-flag"
@@ -183,6 +192,7 @@ const durationLabel = (m: number) => (m < 60 ? `${m} min` : `${m / 60} h`);
 .hint-text { display: block; font-size: 11px; color: var(--muted); }
 .claim-flag { margin-right: 4px; font-size: 11px; color: var(--warn); white-space: nowrap; }
 .claim-flag.mine { color: var(--pos); }
+.mark-flag { margin-right: 4px; font-size: 11px; color: var(--accent); }
 .comment-flag { margin-right: 4px; font-size: 11px; color: var(--info); white-space: nowrap; }
 .claim-box { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding: 8px 10px 6px; border-top: 1px solid var(--border); }
 .claim-row { display: flex; gap: 6px; }

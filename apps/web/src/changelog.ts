@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-03',
+    items: [
+      {
+        kind: 'new',
+        de: 'Eigene Farmliste: Im Aktionen-Menü eines Planeten oder Mondes setzt du ihn dauerhaft auf deine Farmliste, etwa für Inaktive, die das Spiel noch nicht markiert. Anders als eine Reservierung läuft sie nicht ab und hält die anderen nicht fern. Im Farm-Finder zeigt „Nur meine Farmliste“ nur diese Ziele.',
+        en: 'Your own farm list: the actions menu of a planet or moon puts it on your farm list for good, say for inactive players the game does not flag yet. Unlike a claim it does not run out and does not keep the others away. In the farm finder, "Only my farm list" shows just these targets.',
+      },
+    ],
+  },
+  {
     date: '2026-12-02',
     items: [
       {

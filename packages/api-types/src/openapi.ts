@@ -2074,6 +2074,41 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/{uni}/farm-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The caller's own farm list: planets and moons they keep farming, newest first. Unlike a claim a mark does not run out and does not keep the other members away; every member has their own list. */
+        get: operations["getFarmMarks"];
+        put?: never;
+        /** @description Puts a planet or moon on the caller's farm list. Body: `g`, `s`, `p`, `type` (`planet` or `moon`, default planet), `note` (up to 200 characters). Marking it again changes the note. */
+        post: operations["createFarmMark"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/{uni}/farm-marks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Takes a planet or moon off the caller's farm list (404 when it is not on it). */
+        delete: operations["deleteFarmMark"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/{uni}/comments": {
         parameters: {
             query?: never;
@@ -6812,6 +6847,21 @@ export type components = {
             created_at: number;
             expires_at: number;
             /** @description Target's owner by the galaxy data */
+            player_id: number | null;
+            player_name: string | null;
+            planet_name: string | null;
+        };
+        FarmMark: {
+            id: number;
+            g: number;
+            s: number;
+            p: number;
+            /** @enum {string} */
+            planet_type: "planet" | "moon";
+            note: string | null;
+            /** @description Epoch seconds */
+            created_at: number;
+            /** @description Owner by the galaxy data */
             player_id: number | null;
             player_name: string | null;
             planet_name: string | null;
@@ -13352,6 +13402,93 @@ export interface operations {
                         /** @description Epoch seconds */
                         expires_at: number;
                     };
+                };
+            };
+        };
+    };
+    getFarmMarks: {
+        parameters: {
+            query?: {
+                /** @description Alliance group id (alternative to `X-Hub-Group`, required for SSE) */
+                group?: components["parameters"]["HubGroupQuery"];
+            };
+            header?: {
+                /** @description Alliance group id (see `GET /api/auth/me`) */
+                "X-Hub-Group"?: components["parameters"]["HubGroupHeader"];
+            };
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FarmMark"][];
+                };
+            };
+        };
+    };
+    createFarmMark: {
+        parameters: {
+            query?: {
+                /** @description Alliance group id (alternative to `X-Hub-Group`, required for SSE) */
+                group?: components["parameters"]["HubGroupQuery"];
+            };
+            header?: {
+                /** @description Alliance group id (see `GET /api/auth/me`) */
+                "X-Hub-Group"?: components["parameters"]["HubGroupHeader"];
+            };
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+        };
+    };
+    deleteFarmMark: {
+        parameters: {
+            query?: {
+                /** @description Alliance group id (alternative to `X-Hub-Group`, required for SSE) */
+                group?: components["parameters"]["HubGroupQuery"];
+            };
+            header?: {
+                /** @description Alliance group id (see `GET /api/auth/me`) */
+                "X-Hub-Group"?: components["parameters"]["HubGroupHeader"];
+            };
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
         };

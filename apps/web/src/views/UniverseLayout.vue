@@ -16,6 +16,7 @@ import type { ApiResponse } from '../apiTypes';
 import { provideUni, useLoader, useScrollLock, type UniContext } from '../composables';
 import { applyUnits } from '../units';
 import { clearClaims, loadClaims } from '../claims';
+import { clearFarmMarks, loadFarmMarks } from '../farmMarks';
 import { clearSyncHints } from '../syncHints';
 import { quickSyncAvailable, quickSyncOpen } from '../quickSync';
 import { dateTime, setMarketRate, setToolsUrl, toolsIndexUrl } from '../format';
@@ -96,6 +97,8 @@ function load() {
   clearClaims();
   clearSyncHints();
   loadClaims(uni.value);
+  clearFarmMarks();
+  loadFarmMarks(uni.value);
   clearCommentCounts();
   loadCommentCounts(uni.value);
   clearNotifications();
@@ -105,6 +108,7 @@ function load() {
   return fetchContext();
 }
 useLiveReload(() => loadClaims(uni.value), tables('target_claims'));
+useLiveReload(() => loadFarmMarks(uni.value), tables('farm_marks'));
 useLiveReload(() => loadCommentCounts(uni.value), tables('comments'), 300);
 useLiveReload(() => loadNotifications(uni.value), tables('fleets', 'attack_plans', 'comments', 'empire', 'overview', 'buildings', 'research', 'shipyard', 'building_alerts', 'fleet_alerts'), 300);
 // launches come up by the clock (an hour ahead), without any data event
