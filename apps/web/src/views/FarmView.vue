@@ -20,7 +20,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { readError, uniApi } from '../api';
 import type { FarmSimulation, FarmTarget, FarmTargets } from '../apiTypes';
 import { claimOf, remaining } from '../claims';
-import { farmMarkOf } from '../farmMarks';
+import { farmMarkOf, farmMarks } from '../farmMarks';
 import { useLoader, useMobile, useProgressive, useSort, useStored, useUni } from '../composables';
 import { tables, useLiveReload } from '../live';
 import { abbr, ago, coords, dateTime, duration, fmt, name, short } from '../format';
@@ -69,8 +69,6 @@ const FILTER_DEFAULTS = {
   /** "" = nearest own planet, else "g:s:p" of an own planet */
   from: '',
   inactiveOnly: false,
-  /** only targets on the own farm list */
-  markedOnly: false,
   hideDefense: false,
   hideFleet: false,
   hideVacation: true,
@@ -88,10 +86,11 @@ filter.value = { ...FILTER_DEFAULTS, ...filter.value };
 /**
  * Targets to raid, fleets to destroy for their debris (same data, only targets with a fleet in a report), the spy
  * priority list (B-2) on the same data with every report of the last 30 days, or the debris finder (B-4, its own
- * data). The tab from the link (`?tab=debris`), else the last one.
+ * data). The own farm list shows every marked target on the 30 days of the spy priority, whatever the filters, and
+ * lists the marked targets without a report there. The tab from the link (`?tab=debris`), else the last one.
  */
-type Tab = 'targets' | 'fleets' | 'spy' | 'debris';
-const TABS: Tab[] = ['targets', 'fleets', 'spy', 'debris'];
+type Tab = 'targets' | 'marks' | 'fleets' | 'spy' | 'debris';
+const TABS: Tab[] = ['targets', 'marks', 'fleets', 'spy', 'debris'];
 const route = useRoute();
 const router = useRouter();
 const storedTab = useStored<Tab>('farm.tab', 'targets');
@@ -103,7 +102,7 @@ const tab = computed<Tab>({
   },
 });
 const SPY_DAYS = 30;
-const days = computed(() => (tab.value === 'spy' ? SPY_DAYS : filter.value.days));
+const days = computed(() => (tab.value === 'spy' || tab.value === 'marks' ? SPY_DAYS : filter.value.days));
 
 // the debris tab has its own data: the targets load when one of their tabs is shown
 const { data, error, load } = useLoader<FarmTargets | null>((): Promise<FarmTargets | null> =>
@@ -267,10 +266,11 @@ watch(galaxies, (n) => filter.value.galaxy != null && filter.value.galaxy > n &&
 const filtered = computed(() => {
   const f = filter.value;
   const fleets = tab.value === 'fleets';
+  // the farm list ignores the filters: a marked target must not vanish behind one
+  if (tab.value === 'marks') return rows.value.filter((r) => farmMarkOf(r.g, r.s, r.p, r.type));
   return rows.value.filter((r) => {
     if (fleets && !r.hunt) return false;
     if (f.galaxy && r.g !== f.galaxy) return false;
-    if (f.markedOnly && !farmMarkOf(r.g, r.s, r.p, r.type)) return false;
     if (f.inactiveOnly && !(r.inactivity && (r.inactivity.level === 'inactive' || r.inactivity.level === 'likely'))) return false;
     if (f.hideDefense && (r.risk === 'defense' || r.risk === 'both')) return false;
     if (!fleets && f.hideFleet && (r.risk === 'fleet' || r.risk === 'both')) return false;
@@ -285,6 +285,11 @@ const filtered = computed(() => {
     if (f.maxShare != null && r.strength.share != null && r.strength.share > f.maxShare && !beatable(r.tier)) return false;
     return true;
   });
+});
+/** Marked targets without a spy report with resources in the period (or no longer owned like then). */
+const marksMissing = computed(() => {
+  const have = new Set(rows.value.map((r) => r.key));
+  return farmMarks.value.filter((m) => !have.has(`${m.g}:${m.s}:${m.p}:${m.planet_type}`));
 });
 
 const sortValue = (r: Row, key: string): unknown => {
@@ -342,8 +347,8 @@ const { shown, more, sentinel } = useProgressive(sort.sorted, 60);
 const chips = computed<FilterChip[]>(() => {
   const f = filter.value;
   const out: FilterChip[] = [];
+  if (tab.value === 'marks') return out;
   const add = (key: keyof typeof FILTER_DEFAULTS, label: string) => out.push({ key, label, clear: () => ((filter.value as Record<string, unknown>)[key] = FILTER_DEFAULTS[key]) });
-  if (f.markedOnly) add('markedOnly', t('farm.markedOnly'));
   if (f.inactiveOnly) add('inactiveOnly', t('farm.inactiveOnly'));
   if (f.hideDefense) add('hideDefense', t('farm.hideDefense'));
   if (f.hideFleet) add('hideFleet', t('farm.hideFleet'));
@@ -461,6 +466,7 @@ const claimText = (r: Row) => {
         <p>{{ t('debris.hint2') }}</p>
       </Hint>
       <Hint v-else-if="tab === 'spy'">{{ t('farm.spy.hint', { days: SPY_DAYS }) }}</Hint>
+      <Hint v-else-if="tab === 'marks'">{{ t('farmMarks.tabHint', { days: SPY_DAYS }) }}</Hint>
       <Hint v-else-if="tab === 'fleets'">
         <p>{{ t('farm.fleets.hint1', { weak: Math.round(WEAK_SHARE * 100) }) }}</p>
         <p>{{ t('farm.fleets.hint2', { half: FLEET_HALF_LIFE_HOURS }) }}</p>
@@ -474,6 +480,7 @@ const claimText = (r: Row) => {
     </template>
     <div class="seg">
       <button data-tour="farm-tab-targets" :class="{ active: tab === 'targets' }" @click="tab = 'targets'">{{ t('farm.tabTargets') }}</button>
+      <button data-tour="farm-tab-marks" :class="{ active: tab === 'marks' }" @click="tab = 'marks'">{{ t('farm.tabMarks') }}</button>
       <button data-tour="farm-tab-fleets" :class="{ active: tab === 'fleets' }" @click="tab = 'fleets'">{{ t('farm.tabFleets') }}</button>
       <button data-tour="farm-tab-spy" :class="{ active: tab === 'spy' }" @click="tab = 'spy'">{{ t('farm.tabSpy') }}</button>
       <button data-tour="farm-tab-debris" :class="{ active: tab === 'debris' }" @click="tab = 'debris'">{{ t('farm.tabDebris') }}</button>
@@ -486,7 +493,7 @@ const claimText = (r: Row) => {
 
   <FilterBar data-tour="farm-filter" store-key="farm" :chips="chips" @reset="resetFilters">
     <template #toolbar>
-      <label v-if="tab !== 'spy'" class="field-inline" data-tour="farm-days">
+      <label v-if="tab !== 'spy' && tab !== 'marks'" class="field-inline" data-tour="farm-days">
         {{ t('farm.days') }}
         <select v-model.number="filter.days">
           <option v-for="d in DAYS" :key="d" :value="d">{{ t('farm.daysOption', { n: d }, d) }}</option>
@@ -514,9 +521,9 @@ const claimText = (r: Row) => {
         </select>
       </label>
     </template>
+    <template v-if="tab !== 'marks'">
     <div class="filter-group">
       <span class="filter-title">{{ t('farm.targets') }}</span>
-      <label class="check"><input v-model="filter.markedOnly" type="checkbox" /> {{ t('farm.markedOnly') }}</label>
       <label class="check"><input v-model="filter.inactiveOnly" type="checkbox" /> {{ t('farm.inactiveOnly') }}</label>
       <label class="check"><input v-model="filter.hideDefense" type="checkbox" /> {{ t('farm.hideDefense') }}</label>
       <label v-if="tab !== 'fleets'" class="check"><input v-model="filter.hideFleet" type="checkbox" /> {{ t('farm.hideFleet') }}</label>
@@ -545,20 +552,23 @@ const claimText = (r: Row) => {
         </select>
       </div>
     </div>
+    </template>
     <template #status>
-      <span class="small muted">{{ t('farm.count', { n: filtered.length, total: rows.length }) }}</span>
+      <span v-if="tab === 'marks'" class="small muted">{{ t('farmMarks.summary', { n: farmMarks.length }, farmMarks.length) }}</span>
+      <span v-else class="small muted">{{ t('farm.count', { n: filtered.length, total: rows.length }) }}</span>
     </template>
   </FilterBar>
 
   <div v-if="error" class="error">{{ error }}</div>
   <Loading v-else-if="!data" :lines="6" />
-  <div v-else-if="!rows.length || (tab === 'fleets' && !rows.some((r) => r.hunt))" class="card muted">
+  <div v-else-if="tab === 'marks' && !farmMarks.length" class="card muted" data-tour="farm-marks">{{ t('farmMarks.empty') }}</div>
+  <div v-else-if="tab !== 'marks' && (!rows.length || (tab === 'fleets' && !rows.some((r) => r.hunt)))" class="card muted">
     {{ t(tab === 'fleets' ? 'farm.fleets.empty' : 'farm.empty', { days: data.days }) }}
     <RouterLink :to="`/${uni}/paste`">{{ t('nav.sync') }}</RouterLink>
   </div>
   <template v-else>
     <p v-if="!ownPlanets.length" class="warn small">{{ t('farm.noEmpire') }}</p>
-    <div v-if="tab === 'targets' || tab === 'fleets'" class="farm-sim small" data-tour="farm-sim">
+    <div v-if="tab === 'targets' || tab === 'fleets' || (tab === 'marks' && filtered.length)" class="farm-sim small" data-tour="farm-sim">
       <button class="secondary" :disabled="simBusy || !ctx?.own || !filtered.length" :title="ctx?.own ? t(tab === 'fleets' ? 'farm.fleets.simHint' : 'farm.sim.hint', { n: SIM_COUNT }) : t('farm.sim.noEmpire')" @click="simulateTop">
         <Icon name="attack" :size="14" /> {{ simBusy ? t('farm.sim.running') : t('farm.sim.run', { n: Math.min(SIM_COUNT, filtered.length) }) }}
       </button>
@@ -719,9 +729,9 @@ const claimText = (r: Row) => {
       <div v-if="more" ref="sentinel" />
     </div>
 
-    <template v-else-if="mobile">
+    <template v-else-if="mobile && (tab !== 'marks' || filtered.length)">
       <SortBar :sort-key="sort.key.value" :options="sortOptions" v-model:desc="sort.descending.value" @sort="sort.sortBy" />
-      <div data-tour="farm-list" class="farm-cards">
+      <div :data-tour="tab === 'marks' ? 'farm-marks' : 'farm-list'" class="farm-cards">
         <div v-for="r in shown" :key="r.key" class="card farm-card">
           <div class="farm-card-head">
             <span class="mono">{{ coords(r.g, r.s, r.p) }}<span v-if="r.type === 'moon'"> ({{ t('common.moon') }})</span></span>
@@ -751,7 +761,7 @@ const claimText = (r: Row) => {
       </div>
     </template>
 
-    <div v-else class="table-wrap" data-tour="farm-list">
+    <div v-else-if="tab !== 'marks' || filtered.length" class="table-wrap" :data-tour="tab === 'marks' ? 'farm-marks' : 'farm-list'">
       <table class="data farm-table">
         <thead>
           <tr>
@@ -800,6 +810,24 @@ const claimText = (r: Row) => {
       </table>
       <div v-if="more" ref="sentinel" />
     </div>
+
+    <section v-if="tab === 'marks' && marksMissing.length" class="card marks-missing" :data-tour="filtered.length ? undefined : 'farm-marks'">
+      <h3>{{ t('farmMarks.missing', { days: data.days, n: marksMissing.length }) }}</h3>
+      <p class="small muted">{{ t('farmMarks.missingHint') }}</p>
+      <ul class="marks-list">
+        <li v-for="m in marksMissing" :key="m.id">
+          <span class="mono">{{ coords(m.g, m.s, m.p) }}</span>
+          <span v-if="m.planet_type === 'moon'" class="badge">{{ t('common.moon') }}</span>
+          <span v-if="m.planet_name" class="muted">{{ m.planet_name }}</span>
+          <PlayerLink v-if="m.player_id != null && m.player_name" :id="m.player_id" :name="m.player_name" />
+          <span v-else class="faint">{{ t('farmMarks.unknownPlayer') }}</span>
+          <span v-if="m.note" class="small">{{ m.note }}</span>
+          <span class="small faint">{{ t('farmMarks.added', { ago: ago(m.created_at) }) }}</span>
+          <span class="grow" />
+          <PlanetActions :g="m.g" :s="m.s" :p="m.p" :type="m.planet_type === 'moon' ? 'moon' : 'planet'" :from="startFor([m.g, m.s, m.p])?.c ?? null" />
+        </li>
+      </ul>
+    </section>
   </template>
   </template>
   <Contributors v-if="tab === 'debris'" scope="galaxy" />
@@ -822,6 +850,11 @@ const claimText = (r: Row) => {
 .farm-card { padding: 10px 12px; }
 .farm-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
 .farm-card-grid { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 3px 10px; }
+.marks-missing { margin-top: 12px; }
+.marks-missing h3 { margin: 0 0 4px; font-size: 1em; }
+.marks-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.marks-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.marks-list .grow { flex: 1; }
 .spy-reasons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .badge + .badge { margin-left: 3px; }
 .spy-reasons .badge + .badge { margin-left: 0; }

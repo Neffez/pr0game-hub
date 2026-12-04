@@ -325,7 +325,6 @@ const de = {
     nearest: 'nächster Planet',
     targets: 'Ziele',
     inactiveOnly: 'Nur wahrscheinlich inaktive',
-    markedOnly: 'Nur meine Farmliste',
     hideDefense: 'Ohne Verteidigung',
     hideFleet: 'Ohne Flotte',
     hideVacation: 'Urlaubsmodus ausblenden',
@@ -392,6 +391,7 @@ const de = {
     claimed: 'Reserviert von {member} ({left})',
     tabTargets: 'Ziele',
     tabSpy: 'Spionage-Priorität',
+    tabMarks: 'Meine Farmliste',
     tabDebris: 'TF-Finder',
     tabFleets: 'Flotten',
     fleets: {
@@ -929,6 +929,8 @@ const de = {
     farm: {
       intro: { title: 'Farm-Finder', text: 'Welche Ziele lohnen sich jetzt? Der Hub rechnet die Rohstoffe jedes Spionageberichts bis heute hoch und stellt inaktive, schwache Ziele mit viel Beute pro Flugstunde nach oben. Angreifen tust du wie immer selbst im Spiel.' },
       targets: { title: 'Ziele', text: 'Was sich jetzt zu farmen lohnt: alle ausspionierten Ziele mit der erwarteten Beute. „Empfohlen“ sortiert nach Inaktivität, dann Risiko, dann Beute pro Flugstunde; weitere Sortierungen: schaffbar mit deiner Flotte, schwächste zuerst, Trümmerfeld stehender Flotten.' },
+      marks: { title: 'Meine Farmliste', text: 'Deine dauerhaft markierten Ziele auf einen Blick, auch ohne aktuellen Spionagebericht und unabhängig von den Filtern.' },
+      marksList: { title: 'Farmliste', text: 'Oben die Ziele mit Bericht wie in der Zielliste, darunter die ohne aktuellen Bericht: die solltest du neu ausspionieren. Über das Aktionen-Menü nimmst du ein Ziel wieder von der Liste.' },
       spy: { title: 'Spionage-Priorität', text: 'Welche Ziele eine neue Sonde wert sind: Bericht alt, seitdem Flotte oder Verteidigung gebaut oder ein Kampf am Planeten.' },
       debris: { title: 'TF-Finder', text: 'Offene Trümmerfelder zum Abbauen, mit nötigen Recyclern und dem nächsten Mitglied, das genug Recycler hat.' },
       fleets: { title: 'Flotten', text: 'Lohnende Flotten zum Zerstören: Ziele mit Schiffen im Spionagebericht, nach Trümmerfeld und Beute, gewichtet nach ihrer Stärke gegen deine Flotte.' },
@@ -3708,6 +3710,13 @@ const de = {
     remove: 'Von meiner Farmliste nehmen',
     on: 'Auf deiner Farmliste',
     hint: 'dauerhaft, nur für dich',
+    tabHint: 'Alle Ziele deiner Farmliste, unabhängig von den Filtern der anderen Tabs. Ziele mit einem Spionagebericht der letzten {days} Tage stehen mit Beute und Risiko oben, die übrigen darunter. Ziele setzt du über das Aktionen-Menü eines Planeten (Galaxie, Spieler, Farm-Finder).',
+    summary: 'Keine Ziele auf deiner Farmliste | Ein Ziel auf deiner Farmliste | {n} Ziele auf deiner Farmliste',
+    empty: 'Deine Farmliste ist leer. Setze Ziele über das Aktionen-Menü eines Planeten: „Auf meine Farmliste“.',
+    missing: 'Ohne Spionagebericht der letzten {days} Tage ({n})',
+    missingHint: 'Für Beute und Risiko braucht der Hub einen Spionagebericht mit Rohstoffen. Spioniere das Ziel und synchronisiere die Nachrichten.',
+    unknownPlayer: 'Besitzer unbekannt',
+    added: 'seit {ago}',
   },
   claims: {
     you: 'du',

@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-04
 
+- Farm finder: new tab "My farm list" with every marked target, whatever the filters of the other tabs (period of
+  the spy priority, 30 days). Targets with a spy report show loot, flight and risk like the target list; marked
+  targets without a report in the period are listed below with owner, note and the actions menu. It replaces the
+  filter "Only my farm list", which hid marked targets without a recent report or behind another filter.
+
 - Bash limit: a solo attack with nothing but espionage probes no longer counts, like in the game (e.g. one probe sent
   to leave a debris field for recyclers during the real attack). Known from the archived combat report (the member's
   fleet is the only attacker and holds only probes; probes in an ACS still count), else from the battle message (the

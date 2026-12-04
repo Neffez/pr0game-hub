@@ -324,7 +324,6 @@ const en: typeof de = {
     nearest: 'nearest planet',
     targets: 'Targets',
     inactiveOnly: 'Only probably inactive',
-    markedOnly: 'Only my farm list',
     hideDefense: 'Without defense',
     hideFleet: 'Without fleet',
     hideVacation: 'Hide vacation mode',
@@ -392,6 +391,7 @@ const en: typeof de = {
     tabTargets: 'Targets',
     tabSpy: 'Spy priority',
     tabDebris: 'Debris finder',
+    tabMarks: 'My farm list',
     tabFleets: 'Fleets',
     fleets: {
       hint1: 'Fleets worth destroying: every spied target with ships in its newest report with a fleet from the chosen period. The priority is the value of debris field and loot in deuterium (market rate), weighted by the strength against your fleet: full up to {weak} % (rule of thumb: the biggest fleets that still fall with hardly any losses), falling up to 50 %, hardly anything above.',
@@ -928,6 +928,8 @@ const en: typeof de = {
     farm: {
       intro: { title: 'Farm finder', text: 'Which targets pay off now? The hub projects the resources of every spy report to today and puts inactive, weak targets with much loot per flight hour on top. You attack in the game yourself, as always.' },
       targets: { title: 'Targets', text: 'What pays off to farm now: every spied target with the loot expected. "Recommended" sorts by inactivity, then risk, then loot per flight hour; more orders: beatable with your fleet, weakest first, debris of standing fleets.' },
+      marks: { title: 'My farm list', text: 'Your permanently marked targets at a glance, also without a recent spy report and whatever the filters.' },
+      marksList: { title: 'Farm list', text: 'On top the targets with a report like in the target list, below those without a recent report: spy them again. You take a target off the list via its actions menu.' },
       spy: { title: 'Spy priority', text: 'Which targets are worth a new probe: an old report, fleet or defense built since, or a battle at the planet.' },
       debris: { title: 'Debris finder', text: 'Open debris fields to recycle, with the recyclers needed and the nearest member who has enough of them.' },
       fleets: { title: 'Fleets', text: 'Fleets worth destroying: targets with ships in the spy report, by debris field and loot, weighted by their strength against your fleet.' },
@@ -3706,6 +3708,13 @@ const en: typeof de = {
     remove: 'Remove from my farm list',
     on: 'On your farm list',
     hint: 'permanent, only for you',
+    tabHint: 'Every target on your farm list, whatever the filters of the other tabs. Targets with a spy report of the last {days} days come first with loot and risk, the others below. You add targets via the actions menu of a planet (galaxy, player, farm finder).',
+    summary: 'No targets on your farm list | One target on your farm list | {n} targets on your farm list',
+    empty: 'Your farm list is empty. Add targets via the actions menu of a planet: "Add to my farm list".',
+    missing: 'Without a spy report of the last {days} days ({n})',
+    missingHint: 'For loot and risk the hub needs a spy report with resources. Spy the target and sync the messages.',
+    unknownPlayer: 'Owner unknown',
+    added: 'since {ago}',
   },
   claims: {
     you: 'you',

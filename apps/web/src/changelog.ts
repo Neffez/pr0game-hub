@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-04',
     items: [
       {
+        kind: 'new',
+        de: 'Farm-Finder: Neuer Tab „Meine Farmliste“ mit allen markierten Zielen, unabhängig von den Filtern. Ziele ohne aktuellen Spionagebericht fehlen nicht mehr, sondern stehen darunter, damit du sie neu ausspionieren kannst.',
+        en: 'Farm finder: new tab "My farm list" with every marked target, whatever the filters. Targets without a recent spy report no longer go missing; they are listed below so you can spy them again.',
+      },
+      {
         kind: 'fix',
         de: 'Bash-Limit: Ein Angriff nur mit Spionagesonden (etwa eine Sonde, die ein Trümmerfeld für die Recycler legt) zählt wie im Spiel nicht mehr mit.',
         en: 'Bash limit: an attack with nothing but espionage probes (say one probe that leaves a debris field for the recyclers) no longer counts, like in the game.',

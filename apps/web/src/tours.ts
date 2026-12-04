@@ -295,10 +295,12 @@ export const TOURS = {
     steps: [
       { key: 'intro' },
       { key: 'targets', el: 'farm-tab-targets', side: 'bottom', head: 'targets' },
+      { key: 'marks', el: 'farm-tab-marks', side: 'bottom', head: 'marks' },
       { key: 'fleets', el: 'farm-tab-fleets', side: 'bottom', head: 'fleets' },
       { key: 'spy', el: 'farm-tab-spy', side: 'bottom', head: 'spy' },
       { key: 'debris', el: 'farm-tab-debris', side: 'bottom', head: 'debris' },
-      { key: 'flight', el: 'farm-flight', side: 'bottom', tabs: ['targets', 'fleets', 'spy'] },
+      { key: 'flight', el: 'farm-flight', side: 'bottom', tabs: ['targets', 'marks', 'fleets', 'spy'] },
+      { key: 'marksList', el: 'farm-marks', side: 'top', tabs: ['marks'] },
       { key: 'days', el: 'farm-days', side: 'bottom', tabs: ['targets', 'fleets'] },
       { key: 'filter', el: 'farm-filter', side: 'bottom', tabs: ['targets', 'fleets', 'spy'] },
       { key: 'loot', el: 'farm-loot', side: 'bottom', tabs: ['targets'] },
