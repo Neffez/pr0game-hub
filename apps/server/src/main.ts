@@ -4,7 +4,10 @@ import { config } from './config.js';
 import { startCrawler } from './crawler.js';
 import { openDb } from './db.js';
 import { startHallPoller } from './hallPoller.js';
+import { events } from './events.js';
 import { startMonitor } from './monitor.js';
+import { groupSignals } from './repo/inactivity.js';
+import { startSignalRefresh } from './repo/inactivityCache.js';
 
 const db = openDb(join(config.dataDir, 'hub.db'));
 const app = buildApp(db);
@@ -14,6 +17,8 @@ const stopHallPoller = startHallPoller(db, app.log);
 const stopReminders = app.push.start();
 const stopDiscordReminders = app.discord.start();
 const stopMonitor = startMonitor(db, app.log);
+// inactivity signals collected again after pastes, so the overview finds them ready
+const stopSignalRefresh = startSignalRefresh(db, events, (ctx) => groupSignals(db, ctx, ctx.now), app.log);
 
 const shutdown = async () => {
   stopCrawler();
@@ -21,6 +26,7 @@ const shutdown = async () => {
   stopReminders();
   stopDiscordReminders();
   stopMonitor();
+  stopSignalRefresh();
   await app.close();
   db.close();
   process.exit(0);

@@ -20,8 +20,8 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
-        de: 'Übersicht, Farm-Finder und Spielerseite laden wieder schneller, vor allem bei oft ausspionierten Zielen.',
-        en: 'Overview, farm finder and player page load faster again, above all with often spied targets.',
+        de: 'Übersicht, Farm-Finder und Spielerseite laden deutlich schneller: Die Inaktivität aller Spieler wird nach neuen Daten im Voraus berechnet, statt bei jedem Aufruf.',
+        en: 'Overview, farm finder and player page load much faster: the inactivity of all players is worked out ahead after new data instead of on every load.',
       },
       {
         kind: 'new',

@@ -35,3 +35,8 @@ export function economyOf(db: DB, ctx: GroupContext): Economy {
   cache.set(ctx, out);
   return out;
 }
+
+/** Sets the production settings of a context made outside a request (the background refresh of `inactivityCache`). */
+export function primeEconomy(ctx: GroupContext, economy: Economy) {
+  cache.set(ctx, economy);
+}
