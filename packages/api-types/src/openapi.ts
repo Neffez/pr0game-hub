@@ -7058,7 +7058,7 @@ export type components = {
                 tag?: string | null;
             }[];
         };
-        /** @description The caller's bash limit (null when the universe has none), in a player's details for that player and their planets, in a solar system for its planets and their owners: their attacks whose impact lies less than `hours` back, from the battle messages they synced themselves (other members have their own limits), not counting battles at their own planets or where they defended. An attack stops counting at its entry in `resets` (impact + `hours`); a limit is reached when as many entries as the limit are still in the future. */
+        /** @description The caller's bash limit (null when the universe has none), in a player's details for that player and their planets, in a solar system for its planets and their owners: their attacks whose impact lies less than `hours` back, from the battle messages they synced themselves (other members have their own limits), not counting battles at their own planets or where they defended, and, like the game, not counting a solo attack with nothing but espionage probes (from the archived report, else from the battle message). An attack stops counting at its entry in `resets` (impact + `hours`); a limit is reached when as many entries as the limit are still in the future. */
         BashLimits: {
             /** @description Hours an attack counts from its impact */
             hours: number;

@@ -3000,7 +3000,7 @@ const en: typeof de = {
     bigShields: 'Shield domes first',
     bigShieldsHint: 'When active in the universe: in battle the shield domes must fall before other units can be hit. Passed on to the battle simulator.',
     bashPlanetLimit: 'Bash limit per planet',
-    bashPlanetLimitHint: 'How many attacks on the same planet or moon are allowed within the bash period, default 3. 0 = no limit. The hub counts each member\'s own synced battle reports.',
+    bashPlanetLimitHint: 'How many attacks on the same planet or moon are allowed within the bash period, default 3. 0 = no limit. The hub counts each member\'s own synced battle reports; like in the game, an attack with nothing but espionage probes does not count.',
     bashPlayerLimit: 'Bash limit per player',
     bashPlayerLimitHint: 'How many attacks on planets and moons of the same player are allowed within the bash period, default 10. 0 = no limit.',
     bashHours: 'Bash period (hours)',

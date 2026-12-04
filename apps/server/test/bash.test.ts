@@ -122,6 +122,41 @@ describe('bash limit', () => {
     expect((await get('/bash', dave)).bash.targets).toHaveLength(1);
   });
 
+  it('leaves out solo attacks with nothing but espionage probes', async () => {
+    player('Probed');
+    planet(1, 400, 4, ids.Probed);
+    const msg = (time: number, lost: number, debris: [number, number], outcome = 'lose', lostDefender = 0, reportId: string | null = null) =>
+      db
+        .prepare(
+          `INSERT INTO battle_reports (group_id, user_id, dedupe_key, report_id, time, g, s, p, planet_type, outcome, lost_attacker, lost_defender,
+             loot_metal, loot_crystal, loot_deuterium, debris_metal, debris_crystal) VALUES (?, ?, ?, ?, ?, 1, 400, 4, 'planet', ?, ?, ?, 0, 0, 0, ?, ?)`,
+        )
+        .run(group, carolId, `k${++n}`, reportId, time, outcome, lost, lostDefender, ...debris);
+    const report = (id: string, time: number, fleets: unknown[]) =>
+      db
+        .prepare(
+          `INSERT INTO combat_reports (group_id, report_id, time, winner, rounds, lost_attacker, lost_defender, debris_metal, debris_crystal, fleets, g, s, p, planet_type)
+           VALUES (?, ?, ?, 'defender', 1, 0, 0, 0, 0, ?, 1, 400, 4, 'planet')`,
+        )
+        .run(group, id, time, JSON.stringify(fleets));
+    // battle messages only: two probes shot down (2000 crystal lost, 30 % debris) do not count
+    msg(t - 10 * H, 2000, [0, 600]);
+    // a real fleet shot down (light fighters: metal in the debris) and a won attack count
+    msg(t - 9 * H, 4000, [900, 300]);
+    msg(t - 8 * H, 0, [0, 0], 'win', 5000);
+    // archived reports: the member's only fleet of probes does not count, probes in an ACS and a mixed fleet do
+    msg(t - 7 * H, 0, [0, 0], 'win', 0, 'p1');
+    report('p1', t - 7 * H, [[0, 'Carol', [[210, 1, 1]]], [1, 'Probed', []]]);
+    msg(t - 6 * H, 0, [0, 0], 'win', 0, 'p2');
+    report('p2', t - 6 * H, [[0, 'Carol', [[210, 1, 1]]], [0, 'Dave', [[202, 5, 5]]], [1, 'Probed', []]]);
+    msg(t - 5 * H, 0, [0, 0], 'win', 0, 'p3');
+    report('p3', t - 5 * H, [[0, 'Carol', [[210, 3, 0], [202, 1, 1]]], [1, 'Probed', []]]);
+    const { bash } = await get(`/players/${ids.Probed}`);
+    expect(bash.targets).toEqual([
+      { g: 1, s: 400, p: 4, planet_type: 'planet', playerId: ids.Probed, resets: [t + 15 * H, t + 16 * H, t + 18 * H, t + 19 * H] },
+    ]);
+  });
+
   it('follows the universe settings', async () => {
     const put = (settings: object) => app.inject({ method: 'PUT', url: '/hub/api/admin/universes/u8', payload: { settings }, headers: admin });
     expect((await put({ bashPlanetLimit: 4, bashPlayerLimit: 0, bashHours: 2.5 })).statusCode).toBe(200);

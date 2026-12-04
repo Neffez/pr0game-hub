@@ -3002,7 +3002,7 @@ const de = {
     bigShields: 'Schildkuppeln zuerst',
     bigShieldsHint: 'Wenn im Universum aktiv: Die Schildkuppeln müssen im Kampf fallen, bevor andere Einheiten getroffen werden können. Wird an den Kampfsimulator übergeben.',
     bashPlanetLimit: 'Bash-Limit je Planet',
-    bashPlanetLimitHint: 'Wie viele Angriffe auf denselben Planeten oder Mond innerhalb des Bash-Zeitraums erlaubt sind, Standard 3. 0 = kein Limit. Der Hub zählt für jedes Mitglied die eigenen synchronisierten Kampfberichte.',
+    bashPlanetLimitHint: 'Wie viele Angriffe auf denselben Planeten oder Mond innerhalb des Bash-Zeitraums erlaubt sind, Standard 3. 0 = kein Limit. Der Hub zählt für jedes Mitglied die eigenen synchronisierten Kampfberichte; ein Angriff nur mit Spionagesonden zählt wie im Spiel nicht.',
     bashPlayerLimit: 'Bash-Limit je Spieler',
     bashPlayerLimitHint: 'Wie viele Angriffe auf Planeten und Monde desselben Spielers innerhalb des Bash-Zeitraums erlaubt sind, Standard 10. 0 = kein Limit.',
     bashHours: 'Bash-Zeitraum (Stunden)',

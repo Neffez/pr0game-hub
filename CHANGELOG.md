@@ -2,6 +2,13 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-04
+
+- Bash limit: a solo attack with nothing but espionage probes no longer counts, like in the game (e.g. one probe sent
+  to leave a debris field for recyclers during the real attack). Known from the archived combat report (the member's
+  fleet is the only attacker and holds only probes; probes in an ACS still count), else from the battle message (the
+  attacker lost a whole fleet worth a multiple of the probe's crystal, the defender nothing, no metal in the debris).
+
 ## 2026-12-03
 
 - Own farm list: every member can mark planets and moons as farm targets for good (`farm_marks`, migration 108;

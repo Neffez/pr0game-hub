@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-04',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Bash-Limit: Ein Angriff nur mit Spionagesonden (etwa eine Sonde, die ein Trümmerfeld für die Recycler legt) zählt wie im Spiel nicht mehr mit.',
+        en: 'Bash limit: an attack with nothing but espionage probes (say one probe that leaves a debris field for the recyclers) no longer counts, like in the game.',
+      },
+    ],
+  },
+  {
     date: '2026-12-03',
     items: [
       {
