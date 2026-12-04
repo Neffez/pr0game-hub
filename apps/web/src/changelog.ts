@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-04',
     items: [
       {
+        kind: 'fix',
+        de: 'Übersicht, Farm-Finder und Spielerseite laden wieder schneller, vor allem bei oft ausspionierten Zielen.',
+        en: 'Overview, farm finder and player page load faster again, above all with often spied targets.',
+      },
+      {
         kind: 'new',
         de: 'Farm-Finder: Neuer Tab „Meine Farmliste“ mit allen markierten Zielen, unabhängig von den Filtern. Ziele ohne aktuellen Spionagebericht fehlen nicht mehr, sondern stehen darunter, damit du sie neu ausspionieren kannst.',
         en: 'Farm finder: new tab "My farm list" with every marked target, whatever the filters. Targets without a recent spy report no longer go missing; they are listed below so you can spy them again.',

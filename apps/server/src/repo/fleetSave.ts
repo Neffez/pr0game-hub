@@ -33,6 +33,23 @@ export interface FleetSaveGuess {
   researchTime: number | null;
 }
 
+type Found = { report_time: number; sections: string };
+
+/** In reports sorted by time: the newest at or before `t`, else the oldest (after it). */
+function nearestReport(list: Found[], t: number): Found | undefined {
+  let lo = 0;
+  let hi = list.length - 1;
+  let at = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid].report_time <= t) {
+      at = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return at >= 0 ? list[at] : list[0];
+}
+
 /**
  * Fleet save guesses for spy reports of planets: the mine, power plant and storage levels of the report or of the
  * position's report with buildings nearest before it (else after), satellites of that report, the player's research
@@ -43,24 +60,34 @@ export function fleetSaveGuesses<T extends SpyRow>(db: DB, ctx: GroupContext, ro
   const g = ctx.groupId;
   const settings = ctx.universe.settings;
   let economy: ReturnType<typeof economyOf> | null = null;
-  // nearest report with the section: the newest at or before the time, else the oldest after it
-  const nearestAt = db.prepare(
+  // nearest report with the section: the newest at or before the time, else the oldest after it. The reports with
+  // the section are loaded once per position (buildings) or player (research) and searched in memory: one query per
+  // report read and sorted all reports of the position or player each time (slow for often spied targets).
+  const byPosition = db.prepare(
     `SELECT report_time, sections FROM spy_reports
      WHERE group_id = ? AND g = ? AND s = ? AND p = ? AND planet_type = 'planet' AND json_extract(sections, '$."${CLASS_BUILDINGS}"') IS NOT NULL
-     ORDER BY report_time > ?, ABS(report_time - ?) LIMIT 1`,
+     ORDER BY report_time`,
   );
-  const nearestResearch = db.prepare(
+  const byPlayer = db.prepare(
     `SELECT report_time, sections FROM spy_reports
-     WHERE group_id = ? AND player_id = ? AND json_extract(sections, '$."${CLASS_RESEARCH}"') IS NOT NULL
-     ORDER BY report_time > ?, ABS(report_time - ?) LIMIT 1`,
+     WHERE group_id = ? AND player_id = ? AND json_extract(sections, '$."${CLASS_RESEARCH}"') IS NOT NULL ORDER BY report_time`,
   );
+  const lists = new Map<string, Found[]>();
+  const listOf = (key: string, load: () => Found[]) => {
+    let list = lists.get(key);
+    if (!list) lists.set(key, (list = load()));
+    return list;
+  };
+  const nearestAt = (gal: number, sys: number, pos: number, t: number) =>
+    nearestReport(listOf(`${gal}:${sys}:${pos}`, () => byPosition.all(g, gal, sys, pos) as Found[]), t);
+  const nearestResearch = (playerId: number, t: number) => nearestReport(listOf(`p${playerId}`, () => byPlayer.all(g, playerId) as Found[]), t);
   const research = new Map<string, { time: number; values: Record<string, number> } | null>();
   return rows.map((r) => {
     const resources = r.sections[CLASS_RESOURCES];
     if (r.planet_type !== 'planet' || !resources) return { ...r, fleetSave: null };
     let built: { time: number; sections: Sections } | null = r.sections[CLASS_BUILDINGS] ? { time: r.report_time, sections: r.sections } : null;
     if (!built) {
-      const row = nearestAt.get(g, r.g, r.s, r.p, r.report_time, r.report_time) as { report_time: number; sections: string } | undefined;
+      const row = nearestAt(r.g, r.s, r.p, r.report_time);
       if (row) built = { time: row.report_time, sections: JSON.parse(row.sections) as Sections };
     }
     if (!built) return { ...r, fleetSave: null };
@@ -68,7 +95,7 @@ export function fleetSaveGuesses<T extends SpyRow>(db: DB, ctx: GroupContext, ro
     if (!tech && r.player_id != null) {
       const key = `${r.player_id}:${r.report_time}`;
       if (!research.has(key)) {
-        const row = nearestResearch.get(g, r.player_id, r.report_time, r.report_time) as { report_time: number; sections: string } | undefined;
+        const row = nearestResearch(r.player_id, r.report_time);
         research.set(key, row ? { time: row.report_time, values: (JSON.parse(row.sections) as Sections)[CLASS_RESEARCH] } : null);
       }
       tech = research.get(key)!;

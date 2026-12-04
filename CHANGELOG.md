@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-04
 
+- Overview, farm finder and player page load faster: the fleet save work-back behind the inactivity (since
+  2026-11-25) looked up the nearest spy report with buildings and with research once per report, each time reading and
+  sorting every report of the position or player. It now loads them once per position and player and picks the
+  nearest in memory; for often spied targets this cut those lookups from about 600 ms to under 40 ms per request.
+
 - Farm finder: new tab "My farm list" with every marked target, whatever the filters of the other tabs (period of
   the spy priority, 30 days). Targets with a spy report show loot, flight and risk like the target list; marked
   targets without a report in the period are listed below with owner, note and the actions menu. It replaces the
