@@ -4,6 +4,20 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-04
 
+- Inactivity precomputed per group: the signals of every player (statistics, spy history, battles, proofs of
+  activity) are stored in `inactivity_signals` (migration 109) and collected again shortly after pastes (at most once
+  a minute per group, `startSignalRefresh`), so the overview, farm finder and player page no longer collect them on
+  every load (synthetic universe of 1500 players: overview 1.3 s → 0.45 s, farm finder 1 s → 0.1 s, player page
+  0.9 s → 25 ms). Stored signals count only while no table they are read from changed (SQLite triggers mark them
+  dirty on every write, whatever code path writes) and for at most 10 minutes; otherwise the request collects them as
+  before. The viewer's own messages and production settings are added per request, so every member sees exactly what
+  collecting at the time of the request gives.
+
+- Overview, farm finder and player page load faster: the fleet save work-back behind the inactivity (since
+  2026-11-25) looked up the nearest spy report with buildings and with research once per report, each time reading and
+  sorting every report of the position or player. It now loads them once per position and player and picks the
+  nearest in memory; for often spied targets this cut those lookups from about 600 ms to under 40 ms per request.
+
 - Farm finder: new tab "My farm list" with every marked target, whatever the filters of the other tabs (period of
   the spy priority, 30 days). Targets with a spy report show loot, flight and risk like the target list; marked
   targets without a report in the period are listed below with owner, note and the actions menu. It replaces the

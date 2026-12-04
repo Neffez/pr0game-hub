@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-04',
     items: [
       {
+        kind: 'fix',
+        de: 'Übersicht, Farm-Finder und Spielerseite laden deutlich schneller: Die Inaktivität aller Spieler wird nach neuen Daten im Voraus berechnet, statt bei jedem Aufruf.',
+        en: 'Overview, farm finder and player page load much faster: the inactivity of all players is worked out ahead after new data instead of on every load.',
+      },
+      {
         kind: 'new',
         de: 'Farm-Finder: Neuer Tab „Meine Farmliste“ mit allen markierten Zielen, unabhängig von den Filtern. Ziele ohne aktuellen Spionagebericht fehlen nicht mehr, sondern stehen darunter, damit du sie neu ausspionieren kannst.',
         en: 'Farm finder: new tab "My farm list" with every marked target, whatever the filters. Targets without a recent spy report no longer go missing; they are listed below so you can spy them again.',

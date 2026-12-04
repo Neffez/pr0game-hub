@@ -5,6 +5,7 @@ import type { GroupContext } from '../context.js';
 import type { DB } from '../db.js';
 import { economyOf, type Economy } from './economy.js';
 import { fleetSavesBetween } from './fleetSave.js';
+import { currentSignals } from './inactivityCache.js';
 import { SHARED } from './messages.js';
 
 /**
@@ -192,17 +193,48 @@ export function namesOf(db: DB, groupId: number): Names {
   return out;
 }
 
-/** Newest proven activity per player up to `asOf`. */
-export function provenActivity(db: DB, ctx: GroupContext, names: Names, from: number, asOf: number): Map<number, { time: number; source: ProofSource }> {
+/** A proof of activity: when and where from. */
+export type Proof = { time: number; source: ProofSource };
+
+/**
+ * Proven activity per player in the order the sources are looked at, the viewer's messages left out: `pre` (spied on
+ * a member, attacked), `shared` (newest shared message), `post` (fleets, recalls, reports by hand, fleet saves). Each
+ * stage keeps the first source with its newest time, so `proofOf` picks what one pass over all sources would.
+ */
+export interface ProofStages {
+  pre: Map<number, Proof>;
+  shared: Map<number, number>;
+  post: Map<number, Proof>;
+}
+
+const addProof = (out: Map<number, Proof>, id: number | undefined, time: number | null, source: ProofSource) => {
+  if (id == null || time == null) return;
+  const cur = out.get(id);
+  if (!cur || time > cur.time) out.set(id, { time, source });
+};
+
+/** Newest message per player from rows by sender name (current and former names). */
+function messagesByName(names: Names, rows: { name: string; time: number }[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const r of rows) {
+    const id = names.get(String(r.name).toLowerCase());
+    const cur = id == null ? undefined : out.get(id);
+    if (id != null && r.time != null && (cur == null || r.time > cur)) out.set(id, r.time);
+  }
+  return out;
+}
+
+const MESSAGES_SQL = (visible: string) =>
+  `SELECT pm.from_name AS name, MAX(pm.time) AS time FROM player_messages pm JOIN users u ON u.id = pm.user_id
+   JOIN group_members gm ON gm.group_id = pm.group_id AND gm.user_id = pm.user_id
+   WHERE pm.group_id = ? AND pm.time BETWEEN ? AND ? AND ${visible} GROUP BY lower(pm.from_name)`;
+
+/** The viewer-independent stages of proven activity (see `ProofStages`). */
+export function proofStages(db: DB, ctx: GroupContext, names: Names, from: number, asOf: number): ProofStages {
   const g = ctx.groupId;
-  const out = new Map<number, { time: number; source: ProofSource }>();
-  const add = (id: number | undefined, time: number | null, source: ProofSource) => {
-    if (id == null || time == null) return;
-    const cur = out.get(id);
-    if (!cur || time > cur.time) out.set(id, { time, source });
-  };
+  const pre = new Map<number, Proof>();
   const byName = (rows: { name: string; time: number }[], source: ProofSource) => {
-    for (const r of rows) add(names.get(String(r.name).toLowerCase()), r.time, source);
+    for (const r of rows) addProof(pre, names.get(String(r.name).toLowerCase()), r.time, source);
   };
   byName(
     db
@@ -228,17 +260,9 @@ export function provenActivity(db: DB, ctx: GroupContext, names: Names, from: nu
       .all(g, from, asOf) as { name: string; time: number }[],
     'attack',
   );
-  // messages the player sent, as far as the viewer may see them
-  byName(
-    db
-      .prepare(
-        `SELECT pm.from_name AS name, MAX(pm.time) AS time FROM player_messages pm JOIN users u ON u.id = pm.user_id
-         JOIN group_members gm ON gm.group_id = pm.group_id AND gm.user_id = pm.user_id
-         WHERE pm.group_id = ? AND pm.time BETWEEN ? AND ? AND (pm.user_id = ? OR ${SHARED}) GROUP BY lower(pm.from_name)`,
-      )
-      .all(g, from, asOf, ctx.user.id) as { name: string; time: number }[],
-    'message',
-  );
+  // messages the player sent that every member sees (the viewer's own ones: `ownMessages`)
+  const shared = messagesByName(names, db.prepare(MESSAGES_SQL(SHARED)).all(g, from, asOf) as { name: string; time: number }[]);
+  const post = new Map<number, Proof>();
   // fleet launches and recalls seen in members' overviews or by phalanx, reports by hand
   for (const r of db
     .prepare(
@@ -246,10 +270,38 @@ export function provenActivity(db: DB, ctx: GroupContext, names: Names, from: nu
        WHERE group_id = ? AND source IN ('fleet', 'recall', 'manual') AND time BETWEEN ? AND ? GROUP BY player_id, source`,
     )
     .all(g, from, asOf) as { player_id: number; source: 'fleet' | 'recall' | 'manual'; time: number }[]) {
-    add(r.player_id, r.time, r.source);
+    addProof(post, r.player_id, r.time, r.source);
   }
   // fleet saves worked back from spy reports: the player was online at the departure (its earliest possible second)
-  for (const f of fleetSavesBetween(db, ctx, from, asOf)) add(f.playerId ?? undefined, f.from, 'fleetSave');
+  for (const f of fleetSavesBetween(db, ctx, from, asOf)) addProof(post, f.playerId ?? undefined, f.from, 'fleetSave');
+  return { pre, shared, post };
+}
+
+/** Newest message per player that the viewer synced themselves (shared or not). */
+export function ownMessages(db: DB, ctx: GroupContext, names: () => Names, from: number, asOf: number): Map<number, number> {
+  const rows = db.prepare(MESSAGES_SQL('pm.user_id = ?')).all(ctx.groupId, from, asOf, ctx.user.id) as { name: string; time: number }[];
+  return rows.length ? messagesByName(names(), rows) : new Map();
+}
+
+/** The newest proof of a player over all stages, the first source with that time winning (as in one pass). */
+export function proofOf(stages: Pick<ProofStages, 'pre' | 'post'> & { shared: Map<number, number> }, own: Map<number, number>, id: number): Proof | null {
+  return proofFrom(stages.pre.get(id) ?? null, stages.shared.get(id) ?? null, own.get(id) ?? null, stages.post.get(id) ?? null);
+}
+
+function proofFrom(pre: Proof | null, shared: number | null, own: number | null, post: Proof | null): Proof | null {
+  let best = pre;
+  const message = shared == null ? own : own == null ? shared : Math.max(shared, own);
+  if (message != null && (!best || message > best.time)) best = { time: message, source: 'message' };
+  if (post && (!best || post.time > best.time)) best = post;
+  return best;
+}
+
+/** Newest proven activity per player up to `asOf`, as the viewer of `ctx` sees it. */
+export function provenActivity(db: DB, ctx: GroupContext, names: Names, from: number, asOf: number): Map<number, Proof> {
+  const stages = proofStages(db, ctx, names, from, asOf);
+  const own = ownMessages(db, ctx, () => names, from, asOf);
+  const out = new Map<number, Proof>();
+  for (const id of new Set([...stages.pre.keys(), ...stages.shared.keys(), ...own.keys(), ...stages.post.keys()])) out.set(id, proofOf(stages, own, id)!);
   return out;
 }
 
@@ -455,30 +507,34 @@ function spyHistory(db: DB, ctx: GroupContext, eco: Economy, from: number, asOf:
   return { fleetGone, idle };
 }
 
-const cache = new WeakMap<GroupContext, Map<number, Map<number, Inactivity>>>();
-
 /**
- * Inactivity of the group's players (all, or `playerIds`) as the hub saw it at `asOf` (default: the universe's now;
- * an earlier time only uses data up to then, for the admin check): player id → score and signals.
+ * Signals of a player without the viewer's messages: `inactivityOf` gets them with the proof `proofOf` makes of the
+ * stages and the viewer's own messages (see `fromSignals`).
  */
-export function inactivities(db: DB, ctx: GroupContext, playerIds?: number[], asOf = ctx.now): Map<number, Inactivity> {
-  let byTime = cache.get(ctx);
-  if (!byTime) cache.set(ctx, (byTime = new Map()));
-  let all = byTime.get(asOf);
-  if (!all) {
-    all = compute(db, ctx, asOf);
-    byTime.set(asOf, all);
-  }
-  if (!playerIds) return all;
-  return new Map(playerIds.filter((id) => all!.has(id)).map((id) => [id, all!.get(id)!]));
+export interface PlayerSignals extends Omit<InactivitySignals, 'proven'> {
+  pre: Proof | null;
+  shared: number | null;
+  post: Proof | null;
+  /** newest fleet seen sent away in the spy history */
+  gone: number | null;
 }
 
-function compute(db: DB, ctx: GroupContext, asOf: number): Map<number, Inactivity> {
+/** The viewer-independent signals of every player of the group at `asOf` (JSON-safe, stored by `inactivityCache`). */
+export interface GroupSignals {
+  asOf: number;
+  players: [number, PlayerSignals][];
+}
+
+/** Days looked back from `asOf`: twice the days until the game flags a player inactive. */
+const windowOf = (ctx: GroupContext) => 2 * inactiveDaysOf(ctx.universe.settings) * DAY;
+
+/** Collects the signals of every player of the group at `asOf` (the expensive part, see `inactivities`). */
+export function groupSignals(db: DB, ctx: GroupContext, asOf: number): GroupSignals {
   const g = ctx.groupId;
-  const from = asOf - 2 * inactiveDaysOf(ctx.universe.settings) * DAY;
+  const from = asOf - windowOf(ctx);
   const names = namesOf(db, g);
   const stats = statSeries(db, g, from, asOf);
-  const proven = provenActivity(db, ctx, names, from, asOf);
+  const proofs = proofStages(db, ctx, names, from, asOf);
   const galaxy = galaxyMarks(db, g, from, asOf);
   const raids = memberRaids(db, g, from, asOf);
   const losses = lossesSince(db, g, from, asOf);
@@ -493,15 +549,12 @@ function compute(db: DB, ctx: GroupContext, asOf: number): Map<number, Inactivit
        FROM players p WHERE p.group_id = ?`,
     )
     .all(...(live ? [] : [asOf]), asOf, asOf, g) as { id: number; status: string; inactive_since: number | null }[];
-  const out = new Map<number, Inactivity>();
-  for (const p of players) {
-    const st = stats.players.get(p.id);
-    const gone = spy.fleetGone.get(p.id);
-    const fromHub = proven.get(p.id) ?? null;
-    const best = gone != null && (!fromHub || gone > fromHub.time) ? { time: gone, source: 'fleetGone' as const } : fromHub;
-    out.set(
-      p.id,
-      inactivityOf(
+  return {
+    asOf,
+    players: players.map((p) => {
+      const st = stats.players.get(p.id);
+      return [
+        p.id,
         {
           status: JSON.parse(p.status || '[]'),
           inactiveSince: p.inactive_since,
@@ -512,15 +565,54 @@ function compute(db: DB, ctx: GroupContext, asOf: number): Map<number, Inactivit
           lastGainSize: st?.lastGainSize,
           lastGainRatio: st?.lastGainRatio,
           weakGains: st?.weakGains ?? 0,
-          proven: best,
           galaxy: galaxy.get(p.id) ?? [],
           raids: raids.get(p.id) ?? [],
           idleSpy: spy.idle.get(p.id) ?? [],
           lossesSince: losses.get(p.id) ?? null,
+          pre: proofs.pre.get(p.id) ?? null,
+          shared: proofs.shared.get(p.id) ?? null,
+          post: proofs.post.get(p.id) ?? null,
+          gone: spy.fleetGone.get(p.id) ?? null,
         },
-        asOf,
-      ),
-    );
+      ];
+    }),
+  };
+}
+
+/** Scores at `asOf` from the group's signals and the viewer's own messages. */
+export function fromSignals(signals: GroupSignals, own: Map<number, number>, asOf: number): Map<number, Inactivity> {
+  const out = new Map<number, Inactivity>();
+  for (const [id, p] of signals.players) {
+    const { pre, shared, post, gone, ...rest } = p;
+    const fromHub = proofFrom(pre, shared, own.get(id) ?? null, post);
+    const best = gone != null && (!fromHub || gone > fromHub.time) ? { time: gone, source: 'fleetGone' as const } : fromHub;
+    out.set(id, inactivityOf({ ...rest, proven: best }, asOf));
   }
   return out;
+}
+
+const cache = new WeakMap<GroupContext, Map<number, Map<number, Inactivity>>>();
+
+/**
+ * Inactivity of the group's players (all, or `playerIds`) as the hub saw it at `asOf` (default: the universe's now;
+ * an earlier time only uses data up to then, for the admin check): player id → score and signals. At now the group's
+ * signals come precomputed (`currentSignals`); only the viewer's own messages and the score are worked out here.
+ */
+export function inactivities(db: DB, ctx: GroupContext, playerIds?: number[], asOf = ctx.now): Map<number, Inactivity> {
+  let byTime = cache.get(ctx);
+  if (!byTime) cache.set(ctx, (byTime = new Map()));
+  let all = byTime.get(asOf);
+  if (!all) {
+    all = compute(db, ctx, asOf);
+    byTime.set(asOf, all);
+  }
+  if (!playerIds) return all;
+  return new Map(playerIds.filter((id) => all!.has(id)).map((id) => [id, all!.get(id)!]));
+}
+
+function compute(db: DB, ctx: GroupContext, asOf: number): Map<number, Inactivity> {
+  const signals = asOf === ctx.now ? currentSignals(db, ctx, () => groupSignals(db, ctx, asOf)) : groupSignals(db, ctx, asOf);
+  let names: Names | undefined;
+  const own = ownMessages(db, ctx, () => (names ??= namesOf(db, ctx.groupId)), asOf - windowOf(ctx), asOf);
+  return fromSignals(signals, own, asOf);
 }
