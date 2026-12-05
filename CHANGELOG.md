@@ -2,6 +2,11 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-05
+
+- Build order: a deployment step can be saved without cargo (0 resources), to station just the ships on another
+  planet; only a plain transport still needs something to carry.
+
 ## 2026-12-04
 
 - Inactivity precomputed per group: the signals of every player (statistics, spy history, battles, proofs of

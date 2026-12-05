@@ -50,7 +50,8 @@ export const epochOf = (d: TransportDraft) => (d.timeMode === 'none' || !d.time 
 /** `allowNoTarget`: an edited transport that had no target may keep none (its resources just leave) */
 export function draftValid(d: TransportDraft, allowNoTarget = false): boolean {
   const ships = d.ships.every((s) => Number.isInteger(s.count) && s.count >= 1) && (d.ships.length > 0 || amount(d.flight) > 0);
-  const load = d.all.length > 0 || d.mission === 'colonize' || [901, 902, 903].some((r) => amount(d.res[r]) > 0);
+  // a colonization or deployment may fly without cargo (just the ships)
+  const load = d.all.length > 0 || d.mission !== 'transport' || [901, 902, 903].some((r) => amount(d.res[r]) > 0);
   return (!!d.target || allowNoTarget) && ships && load && (d.timeMode === 'none' || epochOf(d) != null);
 }
 

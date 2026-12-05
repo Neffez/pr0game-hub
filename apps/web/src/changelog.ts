@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-05',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Bauliste: Stationieren geht jetzt auch ohne Rohstoffe, um nur die Schiffe auf einen anderen Planeten zu verlegen.',
+        en: 'Build order: a deployment now works without resources too, to move just the ships to another planet.',
+      },
+    ],
+  },
+  {
     date: '2026-12-04',
     items: [
       {

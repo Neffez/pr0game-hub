@@ -22,11 +22,14 @@ describe('build order transport draft', () => {
     expect(transportOf(d)).toEqual({ target: null, resources: { 902: 800 }, flight: 5400 });
   });
 
-  it('needs cargo unless it takes everything or colonizes', () => {
+  it('needs cargo unless it takes everything, colonizes or deploys', () => {
     const d = { ...draftOf(), target: '1:2:3:planet' };
     expect(draftValid(d)).toBe(false);
     expect(draftValid({ ...d, all: [903] })).toBe(true);
     expect(draftValid({ ...d, mission: 'colonize' })).toBe(true);
+    const deploy = { ...d, mission: 'deploy' as const };
+    expect(draftValid(deploy)).toBe(true);
+    expect(transportOf(deploy)).toEqual({ target: '1:2:3:planet', resources: {}, flight: 0, ships: { 202: 1 }, mission: 'deploy' });
   });
 
   it('loads some resources completely and keeps the amounts of the others', () => {
