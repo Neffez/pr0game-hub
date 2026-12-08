@@ -193,8 +193,11 @@ const DEPLETION: Array<[RegExp, ExpoDepletion]> = [
   [/Mehr als 10 Expeditionen|More than 10 expeditions/, 'few'],
 ];
 
-/** Logbook lines only appear when a probe flew with the fleet (sys_expe_depleted_*). */
-const PROBE_LOGBOOK_RE = /(Logbuch|Logbook|log book)/i;
+/**
+ * Logbook lines of an officer only appear when a probe flew with the fleet (sys_expe_depleted_*, *_logbook_*; pirate
+ * language: the first mate). Story texts mention other logbooks ("Logbucheintrag Captain Janeway").
+ */
+const PROBE_LOGBOOK_RE = /Logbuch\S*(?: Nach\S+)? des (?:ersten )?\S*(?:offizier|Maat)|officer's logbook|Logbook entry of the \S+ officer/i;
 
 const FOUND_GOODS_RE = /(?:Es wurden\s+([\d.,]+)\s+(\S+)\s+abgebaut|([\d.,]+)\s+(\S+)\s+were mined)/;
 const FOUND_SHIPS_HEAD_RE = /(Es wurden folgende Schiffe gefunden:|The following ships were found:)/;

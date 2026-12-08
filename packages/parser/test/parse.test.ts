@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { computeDeck, DEFAULT_DECK, estimateMarketRate, isPhalanxText, localToEpoch, nearestClock, parseFleetsText, parsePage, phalanxPosition, type DeckEvent } from '../src/index.js';
 import { isCombatSimulation, parseCombatReportText, parseRecycleReportsText } from '../src/combat.js';
 import { elementPoints, idByName, idByShortName, sectionPoints } from '../src/tech.js';
+import { _internal } from '../src/parsers/messages.js';
 import { unitCatalog } from '../src/units.js';
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
@@ -320,6 +321,36 @@ describe('battle hall', () => {
       { reportId: '778f7e93ac40c40bc90bcbe615be7420', rank: 3, attackers: ['Magglish'], defenders: ['Anda'], winner: 'defender', time: '2026-10-13 13:00:47', units: 260583000 },
       { reportId: '4a2cdacac6d527ed06443e57a93d45c7', rank: 4, attackers: ['Steveboo', 'Anda'], defenders: [], winner: 'attacker', time: '2026-10-04 03:19:12', units: 276316000 },
     ]);
+  });
+});
+
+describe('battle hall with living legends', () => {
+  it('tells the winner despite the golden names', () => {
+    const gold = (html: string, ...players: string[]) => players.reduce((h, n) => h.replace(n, `<span class=legend-name>${n}</span>`), html);
+    const plain = parsePage({ text: fixture('battlehall.html') }).records[0];
+    expect(parsePage({ text: gold(fixture('battlehall.html'), 'Urinaal', 'pUsteblUme', 'Anda', 'Magglish') }).records[0]).toEqual(plain);
+  });
+});
+
+describe('expedition logbook', () => {
+  it('takes only the logbook of an officer for a probe, not the logbook of a story', () => {
+    const depletion = (line: string) =>
+      _internal.parseExpeditionText(`Expeditionsbericht der Flotte von Heim [1:2:3] bei [1:2:16]:
+
+${line}
+
+Langsame Expeditionen - Faktor 5`, null, null)!.depletion;
+    for (const line of [
+      'Logbucheintrag Captain Janeway: Eine hochentwickelte Lebensform hat uns teleportiert.',
+      'Logbuch des Captains: Ein Händler hat uns ein Geschenk gemacht.',
+      'Deine Expedition hat ein Schiff gefunden, dessen Logbuch mit dem Eintrag "Nur kurz Zigaretten holen" endet.',
+      'Your expedition found a ship whose logbook ends with the entry "Just popping out for cigarettes".',
+    ]) expect(depletion(line), line).toBeNull();
+    for (const line of [
+      'Logbuch Nachtrag des Kommunikationsoffiziers: x', 'Eintrag aus dem Logbuch des Kommunikationsoffiziers: x', 'Logbucheintrag des Kommunikationsoffiziers: x',
+      'Logbuch Nachtrag des ersten Offiziers: x', 'Logbuch Nachtrag des Maschinenoffiziers: x', 'Logbuch Nachtrag des ersten Maats: x',
+      "Entry from the communications officer's logbook: x", 'Logbook entry of the communication officer: x',
+    ]) expect(depletion(line), line).toBe('none');
   });
 });
 

@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-08',
     items: [
       {
+        kind: 'fix',
+        de: 'Nach dem Spiel-Update: Battle Hall erkennt den Sieger auch bei Spielern mit goldenem Namen, und Expeditionen mit neuen Texten werden richtig eingelesen.',
+        en: 'After the game update: the Battle Hall recognizes the winner with golden player names, too, and expeditions with new texts are read correctly.',
+      },
+      {
         kind: 'new',
         de: 'Imperium: Bei Energiemangel siehst du jetzt pro Planet, wie viel Produktion verloren geht und wie viele Solarsatelliten fehlen (nach dem nächsten Sync der Imperiumsseite).',
         en: 'Empire: when energy is short, you now see per planet how much production is lost and how many solar satellites are missing (after the next sync of the empire page).',

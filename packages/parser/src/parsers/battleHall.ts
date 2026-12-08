@@ -22,7 +22,8 @@ export function parseBattleHallHtml($: CheerioAPI): BattleHallRecord {
     if (cells.length !== 4 || !reportId) return;
     // "<span class=colorPositive>A & B</span> VS <span class=colorNegative>C</span>"; no spans = draw
     const [left, right = ''] = link.text().split(/\s+VS\s*/);
-    const spans = link.find('span');
+    // golden names of "living legends" are further spans, inside these or on their own
+    const spans = link.find('span.colorPositive, span.colorNegative');
     const leftWon = spans.first().hasClass('colorPositive');
     const rightWon = spans.last().hasClass('colorPositive') && spans.length > 1;
     entries.push({

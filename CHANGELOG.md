@@ -4,6 +4,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-08
 
+- Parsers adapted to the game update of 2026-12-08: the Battle Hall tells the winner of battles with golden "living
+  legend" names, and expedition stories that mention a logbook no longer count as the logbook of a probe.
+- Element names of the game's bunker, titan laser and decoy, and pirate names of new ships.
 - Empire page: support for the game's new energy rows.
   - The parser reads the production lost to missing energy, the energy efficiency and the solar satellites needed per
     planet (`energyLoss`, `energyEfficiency`, `satellitesNeeded` of the `EmpirePage` schema). The loss is no longer
