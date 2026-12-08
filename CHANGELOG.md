@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-08
 
+- Raid planner: holds can be planned ahead, without a hostile attack: "New plan" offers attack or hold
+  (`mission: hold` of `POST /api/{uni}/plans`).
+  - The defended member is the owner of the target, for the simulators (the attackers are left to the user) and the loot
+    settlement.
+  - Holds never claim their target; editing a hold plan claimed the member's planet as "attack" before.
 - Galaxy browser and colonization planner: economy and fleet points instead of total points, which research, defense
   and players with planets in many systems distorted. Economy: building points spread evenly over the known planets of
   a player; fleet: fleet points, each player once.

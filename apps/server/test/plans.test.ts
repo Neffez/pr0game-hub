@@ -460,6 +460,26 @@ describe('attack plans', () => {
     await call('DELETE', `/plans/${id}`, dave);
   });
 
+  it('plans a hold ahead, without a hostile attack and without claim', async () => {
+    expect((await call('POST', '/plans', dave, { g: 1, s: 100, p: 12, target_time: soon(), mission: 'spy' })).json().code).toBe('plan_mission_invalid');
+    const planet = { name: 'Ares', coords: { g: 1, s: 100, p: 12 }, type: 'planet', values: { 204: 40 }, resources: {} };
+    const empire = db.prepare('INSERT INTO empire_snapshots (group_id, user_id, created_at, data) VALUES (?, ?, ?, ?)').run(
+      groupA, carolId, 1893456000 + 60, JSON.stringify({ kind: 'empire', research: { 109: 11 }, planets: [planet] }),
+    ).lastInsertRowid;
+    const { id, claimedBy } = (await call('POST', '/plans', dave, { g: 1, s: 100, p: 12, target_time: soon(), mission: 'hold' })).json();
+    expect(claimedBy).toBeNull();
+    const get = async () => (await call('GET', '/plans', carol)).json().find((p: any) => p.id === id);
+    expect(await get()).toMatchObject({ mission: 'hold', enemy: null, claim_user_id: null, spy: { values: { 204: 40, 109: 11 } } });
+    // editing does not claim the planet either
+    expect((await call('PUT', `/plans/${id}`, dave, { type: 'moon', status: 'launched' })).statusCode).toBe(200);
+    expect((await get()).claim_user_id).toBeNull();
+    // the owner of the planet takes part in the settlement
+    const entry = (await call('GET', '/settlements', dave)).json().find((x: any) => x.id === id);
+    expect(entry).toMatchObject({ mission: 'hold', members: ['carol'] });
+    await call('DELETE', `/plans/${id}`, dave);
+    db.prepare('DELETE FROM empire_snapshots WHERE id = ?').run(empire);
+  });
+
   it('keeps an attack plannable for a retime after its impact, but not for a hold', async () => {
     const text = '0h 1m 0s Eine Flotten(7 Schlachtschiff) vom Planet Feind [2:3:3] erreicht den Planet Ares [1:100:12]. Mission: Angreifen';
     await call('POST', '/ingest', carol, { text });

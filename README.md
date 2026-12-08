@@ -84,7 +84,8 @@ External analysis tool for [pr0game](https://codeberg.org/pr0game/pr0game) based
 - **Raids**: one page with the tabs planning, settlements and statistics
 - **Raid planner**: own attacks, solo or ACS, landing at the second, also as retime on hostile attacks (return
   candidates per speed with departure and recall windows): launch times, lead, delays and ACS limits per
-  member fleet, live for the whole alliance; the target is claimed as "attack"
+  member fleet, live for the whole alliance; the target is claimed as "attack". Holds on friendly planets too, against a
+  hostile attack or planned ahead
 - **Loot settlement** of attacks and holds: filled from the synced reports alone (battle reports, fleet returns,
   recycling, missile impacts, flight and recycler deuterium) and following later syncs, with corrections by hand kept
   on top; a data status shows who still has to sync what; "Finalize" freezes it for the deliveries, which transport

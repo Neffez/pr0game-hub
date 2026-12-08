@@ -10,7 +10,7 @@ import { latestMarketRate } from './market.js';
 import { latestEmpires } from './empire.js';
 import { memberPlayers } from './members.js';
 import { DISPLAY, displayOf } from './sql.js';
-import { launchedOf, planDrives, type LaunchFleet, type PlanRow } from './plans.js';
+import { defendedMember, launchedOf, planDrives, type LaunchFleet, type PlanRow } from './plans.js';
 import { memberOfFleet } from './reportPlan.js';
 
 /** Battles count for a plan from an hour before its time until an hour after its (day/hour) window. */
@@ -103,13 +103,14 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     state.participants.push({ id, name: f.member, flightDeut: 0, recDeut: 0, missiles: 0 });
   }
   // a hold: the attacked member defends with the ships on the planet
-  const attacked = hold
+  const defended = defendedMember(db, ctx, plan);
+  const attacked = defended != null
     ? (db
         .prepare(
-          `SELECT e.member_id AS id, ${DISPLAY} AS name, gm.ingame_name FROM attack_plan_enemy e JOIN users u ON u.id = e.member_id
-           LEFT JOIN group_members gm ON gm.group_id = ? AND gm.user_id = e.member_id WHERE e.plan_id = ?`,
+          `SELECT u.id, ${DISPLAY} AS name, gm.ingame_name FROM users u
+           LEFT JOIN group_members gm ON gm.group_id = ? AND gm.user_id = u.id WHERE u.id = ?`,
         )
-        .get(ctx.groupId, plan.id) as { id: number; name: string; ingame_name: string | null } | undefined)
+        .get(ctx.groupId, defended) as { id: number; name: string; ingame_name: string | null } | undefined)
     : undefined;
   if (attacked && !state.participants.some((p) => p.id === memberKey(attacked.id)) && state.participants.length < MAX_PARTICIPANTS) {
     state.participants.push({ id: memberKey(attacked.id), name: attacked.name, flightDeut: 0, recDeut: 0, missiles: 0 });

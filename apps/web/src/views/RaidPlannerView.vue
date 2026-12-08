@@ -90,7 +90,7 @@ async function create() {
   if (!body) return void (error.value = t('plans.formInvalid'));
   let id = 0;
   const ok = await run(async () => {
-    const res = await uniApi<Schema<'ClaimedPlan'>>(uni.value, '/plans', { body });
+    const res = await uniApi<Schema<'ClaimedPlan'>>(uni.value, '/plans', { body: { ...body, mission: form.draft.mission } });
     claimedInfo(res);
     id = res.id;
   }, t('plans.toast.created'));
@@ -304,8 +304,12 @@ const delay = (p: AttackPlan) => (rp.exact(p) ? (rp.views.value.get(p.id)?.acs?.
 
   <Sheet v-model="form.open" :title="t('plans.new')">
     <div class="plan-form">
+      <div class="seg mission-seg" role="group" :aria-label="t('plans.mission')">
+        <button type="button" :class="{ active: form.draft.mission === 'attack' }" :aria-pressed="form.draft.mission === 'attack'" @click="form.draft.mission = 'attack'">{{ t('loot.attack') }}</button>
+        <button type="button" :class="{ active: form.draft.mission === 'hold' }" :aria-pressed="form.draft.mission === 'hold'" @click="form.draft.mission = 'hold'">{{ t('hold.badge') }}</button>
+      </div>
       <PlanTargetForm v-model="form.draft" />
-      <p class="muted small">{{ t('plans.createHint') }}</p>
+      <p class="muted small">{{ t(form.draft.mission === 'hold' ? 'hold.createHint' : 'plans.createHint') }}</p>
     </div>
     <template #footer>
       <button @click="form.open = false">{{ t('plans.cancelForm') }}</button>
@@ -356,6 +360,7 @@ const delay = (p: AttackPlan) => (rp.exact(p) ? (rp.views.value.get(p.id)?.acs?.
 .badge.st-launched { color: var(--pos); }
 .badge.st-cancelled { color: var(--faint); }
 .plan-form { display: flex; flex-direction: column; gap: 10px; }
+.mission-seg { align-self: flex-start; }
 .plan-form p, .phalanx-form p { margin: 0; }
 .phalanx-form { display: flex; flex-direction: column; gap: 8px; }
 .phalanx-form textarea { width: 100%; font-size: 12px; }

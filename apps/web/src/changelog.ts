@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Raid-Planer: Halten lässt sich jetzt auch planen, ohne dass schon ein Angriff kommt. Unter „Neuer Plan“ einfach „Halten“ wählen.',
+        en: 'Raid planner: you can now plan a hold even without an attack coming in. Just choose "Hold" under "New plan".',
+      },
+      {
+        kind: 'new',
         de: 'Galaxie-Browser und Kolonisieren: Statt Gesamtpunkten siehst du jetzt Wirtschaft und Flotte getrennt. Forschung und Verteidigung verzerren die Bewertung nicht mehr.',
         en: 'Galaxy browser and colonizing: instead of total points you now see economy and fleet separately. Research and defense no longer distort the rating.',
       },

@@ -10,7 +10,7 @@ import { attackKey, hostileAttacks, PHALANX_KEEP, type Body, type EnemyFleet, ty
 import { phalanxActivity } from '../repo/activity.js';
 import { latestEmpire, spyEmpire } from '../repo/empire.js';
 import {
-  CLAIM_AFTER, catchUpPlans, enemiesOf, followEnemies, fromOf, launchedOf, guestsOfAttack, ownAttacks, planDrives, toOf, type EnemyRow, type LaunchFleet, type LaunchPlan, type OwnAttackFleet, type PlanRow,
+  CLAIM_AFTER, catchUpPlans, defendedMember, enemiesOf, followEnemies, fromOf, launchedOf, guestsOfAttack, ownAttacks, planDrives, toOf, type EnemyRow, type LaunchFleet, type LaunchPlan, type OwnAttackFleet, type PlanRow,
 } from '../repo/plans.js';
 import { applySimulation, bodyKey, simResearch, withSim, type PlanSim } from '../repo/simPlan.js';
 import { contextOf, DISPLAY, displayNameOf, releaseTargetClaims } from './util.js';
@@ -39,6 +39,8 @@ interface PlanBody {
   time_precision?: string;
   note?: string | null;
   status?: string;
+  /** new plans only: an attack (default), or a hold on a member's or ally's planet */
+  mission?: string;
 }
 
 interface FleetBody {
@@ -227,7 +229,7 @@ export function plansRoutes(app: FastifyInstance, db: DB) {
     const spies = new Map(
       plans.map((p) => [
         p.id,
-        p.mission === 'hold' ? holdSpy(ctx, p as unknown as SpyPlan, enemies.get(p.id)) : withSim(targetSpy(ctx, p as unknown as SpyPlan), sims.get(p.id)!),
+        p.mission === 'hold' ? holdSpy(ctx, p as unknown as PlanRow) : withSim(targetSpy(ctx, p as unknown as SpyPlan), sims.get(p.id)!),
       ]),
     );
     return plans.map(({ sim: _, ...p }) => ({
@@ -283,10 +285,11 @@ export function plansRoutes(app: FastifyInstance, db: DB) {
 
   /**
    * Defended planet of a hold plan for the combat simulators: the planet (fleet, defense, buildings, resources) and the
-   * research from the attacked member's newest empire page, else the newest spy report of the planet.
+   * research from the defended member's newest empire page, else the newest spy report of the planet.
    */
-  function holdSpy(ctx: GroupContext, p: SpyPlan, e: EnemyRow | undefined): { time: number; values: Record<string, number> } | null {
-    const empire = e?.member_id != null ? latestEmpire(db, ctx, e.member_id) : null;
+  function holdSpy(ctx: GroupContext, p: PlanRow): { time: number; values: Record<string, number> } | null {
+    const member = defendedMember(db, ctx, p);
+    const empire = member != null ? latestEmpire(db, ctx, member) : null;
     const planet = empire?.rec.planets.find((pl) => pl.coords.g === p.g && pl.coords.s === p.s && pl.coords.p === p.p && pl.type === p.planet_type);
     if (!empire || !planet) return targetSpy(ctx, p);
     const resources = Object.fromEntries([901, 902, 903].map((id) => [id, planet.resources?.[id] ?? 0]));
@@ -680,17 +683,19 @@ export function plansRoutes(app: FastifyInstance, db: DB) {
     const targetTime = timeOf(b.target_time);
     const precision = precisionOf(b.time_precision);
     const note = noteOf(b.note);
+    const mission = b.mission ?? 'attack';
+    if (mission !== 'attack' && mission !== 'hold') throw new HttpError(400, 'plan_mission_invalid', 'Mission: attack or hold');
     return db.transaction(() => {
       const id = Number(
         db
           .prepare(
-            `INSERT INTO attack_plans (group_id, user_id, player_id, g, s, p, planet_type, target_time, time_precision, note)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO attack_plans (group_id, user_id, player_id, g, s, p, planet_type, target_time, time_precision, note, mission)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
-          .run(ctx.groupId, ctx.user.id, playerId, c?.g ?? null, c?.s ?? null, c?.p ?? null, type, targetTime, precision, note).lastInsertRowid,
+          .run(ctx.groupId, ctx.user.id, playerId, c?.g ?? null, c?.s ?? null, c?.p ?? null, type, targetTime, precision, note, mission).lastInsertRowid,
       );
-      // claimed once the coordinates are known
-      const claimedBy = c ? claim(ctx, id, { ...c, type }, targetTime) : null;
+      // claimed once the coordinates are known; a hold's target is a friendly planet: no claim
+      const claimedBy = c && mission === 'attack' ? claim(ctx, id, { ...c, type }, targetTime) : null;
       events.publish(ctx.groupId, { type: 'data', tables: ['attack_plans', 'target_claims'], userId: ctx.user.id });
       return { id, claimedBy };
     })();
@@ -699,7 +704,7 @@ export function plansRoutes(app: FastifyInstance, db: DB) {
   /**
    * Target (player, coordinates added or changed later), time, note and status; creator or admin. Participants (also
    * only invited) may set the coordinates alone. New coordinates move the claim to them, held by the creator;
-   * cancelling or finishing releases it.
+   * cancelling or finishing releases it. Holds have no claim.
    */
   app.put<{ Params: { uni: string; id: string }; Body: PlanBody }>('/api/:uni/plans/:id', async (req) => {
     const ctx = ctxOf(req);
@@ -735,7 +740,7 @@ export function plansRoutes(app: FastifyInstance, db: DB) {
       const moved = next.g !== plan.g || next.s !== plan.s || next.p !== plan.p || next.planet_type !== plan.planet_type;
       if (next.status === 'cancelled' || next.status === 'done' || (moved && plan.claim_id)) releaseClaim(plan);
       const open = next.status === 'planning' || next.status === 'launched';
-      if (open && next.g != null && (moved || !plan.claim_id)) {
+      if (open && plan.mission !== 'hold' && next.g != null && (moved || !plan.claim_id)) {
         claimedBy = claim(ctx, plan.id, { g: next.g, s: next.s!, p: next.p!, type: next.planet_type }, next.target_time, plan.user_id);
       } else if (open && set.target_time && plan.claim_id) {
         db.prepare('UPDATE target_claims SET expires_at = ? WHERE id = ? AND released_at IS NULL').run((set.target_time as number) + CLAIM_AFTER, plan.claim_id);

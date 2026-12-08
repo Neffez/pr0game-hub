@@ -8306,8 +8306,8 @@ paths:
       operationId: getPlans
       description: >-
         Raid planner plans including fleets, enemy retime data and phalanx snapshots. `spy` holds the values for the
-        combat simulators: the target's newest spy report, for hold plans the defended planet (attacked member's empire
-        page, else its newest spy report). Hold plans also return `enemy.research` and `enemy.research_time`, the
+        combat simulators: the target's newest spy report, for hold plans the defended planet (its member's empire
+        page, else its newest spy report). Hold plans against a hostile attack also return `enemy.research` and `enemy.research_time`, the
         attacking player's research from the newest spy report showing it (null when unknown).
         `enemy.planet_ships` holds the ships on the attacked planet changed by hand (null: those of `spy`).
         A fleet in flight carries `seen` (`arrival`, `time` of the overview, `ships` flying), from its member's
@@ -8338,7 +8338,9 @@ paths:
       tags: [Combat]
       operationId: createPlan
       security: [{ sessionCookie: [] }]
-      description: Creates a raid plan and claims the target.
+      description: >-
+        Creates a raid plan: an attack, which claims the target, or with `mission: hold` a hold on a friendly planet
+        (no claim, no hostile attack needed). `claimedBy` names the member already holding the claim.
       parameters:
         - { $ref: '#/components/parameters/Uni' }
         - { $ref: '#/components/parameters/HubGroupHeader' }

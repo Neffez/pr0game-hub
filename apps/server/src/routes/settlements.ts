@@ -9,7 +9,7 @@ import { now, type DB } from '../db.js';
 import { events } from '../events.js';
 import { ingest } from '../ingest.js';
 import { planFromReport } from '../repo/reportPlan.js';
-import type { PlanRow } from '../repo/plans.js';
+import { defendedMember, type PlanRow } from '../repo/plans.js';
 import { correctionsOf, finalizedSettlements, forgetFinalized, memberKey, settlementChecks, settlementDraft, storedSettlement } from '../repo/settlements.js';
 import { clampInt, contextOf, DISPLAY, displayOf, type Q } from './util.js';
 
@@ -37,7 +37,7 @@ export function settlementRoutes(app: FastifyInstance, db: DB) {
     plan.user_id === ctx.user.id ||
     isAdmin(ctx) ||
     !!db.prepare("SELECT 1 FROM attack_plan_fleets WHERE plan_id = ? AND user_id = ? AND status <> 'withdrawn'").get(plan.id, ctx.user.id) ||
-    (plan.mission === 'hold' && !!db.prepare('SELECT 1 FROM attack_plan_enemy WHERE plan_id = ? AND member_id = ?').get(plan.id, ctx.user.id));
+    defendedMember(db, ctx, plan) === ctx.user.id;
   function editable(ctx: GroupContext, plan: SettlementPlan) {
     if (!canEdit(ctx, plan)) throw new HttpError(403, 'settlement_not_yours', 'Only participants, the creator or an admin can change the settlement');
   }
@@ -72,8 +72,7 @@ export function settlementRoutes(app: FastifyInstance, db: DB) {
     const members = db.prepare(
       `SELECT DISTINCT ${DISPLAY} FROM attack_plan_fleets f JOIN users u ON u.id = f.user_id
        WHERE f.plan_id = ? AND f.status <> 'withdrawn'
-       UNION SELECT ${DISPLAY} FROM attack_plan_enemy e JOIN users u ON u.id = e.member_id
-       WHERE e.plan_id = ? AND (SELECT mission FROM attack_plans WHERE id = ?) = 'hold'`,
+       UNION SELECT ${DISPLAY} FROM users u WHERE u.id = ?`,
     ).pluck();
     const battle = db.prepare(
       `SELECT EXISTS (SELECT 1 FROM battle_reports WHERE group_id = @group AND g = @g AND s = @s AND p = @p AND planet_type = @type AND time BETWEEN @from AND @to)
@@ -117,7 +116,7 @@ export function settlementRoutes(app: FastifyInstance, db: DB) {
       return {
         id: p.id, mission: p.mission, g: p.g, s: p.s, p: p.p, planet_type: p.planet_type, target_time: p.target_time, status: p.status,
         creator: p.creator, player_id: p.player_id, player_name: p.player_name,
-        members: members.all(p.id, p.id, p.id) as string[],
+        members: members.all(p.id, defendedMember(db, ctx, p)) as string[],
         battle: !!battle.get({
           group: ctx.groupId, g: p.g, s: p.s, p: p.p, type: p.planet_type, from: p.target_time - BATTLE_SLACK, to: p.target_time + window + BATTLE_SLACK,
         }),
