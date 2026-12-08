@@ -1,5 +1,5 @@
 import { resourceDeviation, SOLAR_SATELLITE, type ProductionState } from '@pr0hub/core/production';
-import { CLASS_BUILDINGS, CLASS_FLEET, CLASS_RESEARCH, CLASS_RESOURCES } from '@pr0hub/core/tech';
+import { CLASS_BUILDINGS, CLASS_DEFENSE, CLASS_FLEET, CLASS_RESEARCH, CLASS_RESOURCES } from '@pr0hub/core/tech';
 import type { GroupContext } from '../context.js';
 import type { DB } from '../db.js';
 import { economyOf } from './economy.js';
@@ -10,8 +10,9 @@ const MAX_GAP = 7 * 86400;
 
 /**
  * - deuterium: only deuterium was used (galaxy view, fuel, phalanx)
- * - spent: metal or crystal was used (construction, also from the queue; a fleet took it along; a raid the hub has no report of)
- * - raid: resources are missing and the hub has a battle with loot in between
+ * - spent: metal or crystal was used (construction, also from the queue; a fleet took it along; a raid that left no trace)
+ * - raid: resources are missing and the hub has a battle with loot in between, or metal or crystal is missing and
+ *   defense or solar satellites were lost (a raid by others)
  * - arrival: more than production makes (transport, returned fleet, cancelled construction)
  */
 export type ResourceHint = 'deuterium' | 'spent' | 'raid' | 'arrival';
@@ -29,6 +30,13 @@ interface Found {
   report_time: number;
   player_id: number | null;
   sections: Sections;
+}
+
+/** Defense (without missiles, which are used up) or solar satellites (which cannot fly) were lost between two reports. */
+function defenseLost(a: Sections, b: Sections): boolean {
+  const fewer = (cls: number, counts: (id: number) => boolean) =>
+    !!a[cls] && !!b[cls] && Object.entries(a[cls]).some(([id, n]) => counts(Number(id)) && (b[cls][id] ?? 0) < n);
+  return fewer(CLASS_DEFENSE, (id) => id < 500) || fewer(CLASS_FLEET, (id) => id === SOLAR_SATELLITE);
 }
 
 function lastOf(list: Found[], fits: (r: Found) => boolean): Found | undefined {
@@ -105,7 +113,7 @@ export function withResourceChanges<T extends SpyRow & { fleetSave: FleetSaveGue
     // a fleet save in between explains what is missing and has its own hint
     if (values.some((v) => v < 0) && !(r.fleetSave && r.fleetSave.to >= prev.report_time)) {
       if (looted.get(g, r.g, r.s, r.p, r.planet_type, prev.report_time, r.report_time)) hints.push('raid');
-      else if (diff[901] < 0 || diff[902] < 0) hints.push('spent');
+      else if (diff[901] < 0 || diff[902] < 0) hints.push(defenseLost(prev.sections, r.sections) ? 'raid' : 'spent');
       else hints.push('deuterium');
     }
     if (values.some((v) => v > 0)) hints.push('arrival');

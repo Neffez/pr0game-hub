@@ -123,6 +123,9 @@ const saveTitle = (s: NonNullable<SpyReport['fleetSave']>) =>
     s.researchTime ? t('spyHistory.fleetSaveResearch', { time: timeWithAge(s.researchTime) }) : t('spyHistory.fleetSaveNoResearch'),
   ].join('\n');
 
+/** A hint about missing resources is shown: they may never have been produced (mines turned down), so say so. */
+const hintCaveat = computed(() => props.reports.some((r) => r.resourceChange?.hints.some((h) => h !== 'arrival')));
+
 /** IPM calculator with the newest report: defense, interceptors (of the planet for a moon) and armour, own research. */
 const ipm = computed(() => {
   if (!props.target || !ctx.value) return null;
@@ -175,6 +178,7 @@ const ipm = computed(() => {
         <a :href="x.href" target="_blank" rel="noopener">{{ t('spyHistory.fleetSaveCalc') }}</a>
       </div>
     </div>
+    <p v-if="hintCaveat" class="small warn">{{ t('resourceHints.caveat') }}</p>
     <!-- mobile: per section one block per report, values as name/value list -->
     <template v-if="mobile">
       <div v-for="tbl in tables" :key="tbl.cls" class="card sh-card">

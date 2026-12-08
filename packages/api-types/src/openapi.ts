@@ -5523,7 +5523,8 @@ export type components = {
             /**
              * @description deuterium: only deuterium was used (galaxy view, fuel, phalanx); spent: metal or crystal was used
              *     (construction, also from the queue, or taken along by a fleet or an unknown raid); raid: resources are
-             *     missing and the group has a battle report with loot; arrival: more than production makes (transport,
+             *     missing and the group has a battle report with loot, or metal or crystal is missing and defense or solar
+             *     satellites were lost (raid by others); arrival: more than production makes (transport,
              *     returned fleet)
              */
             hints: ("deuterium" | "spent" | "raid" | "arrival")[];

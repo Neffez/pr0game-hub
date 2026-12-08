@@ -4,6 +4,10 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-08
 
+- Spy reports: the hint "Raided" also covers raids by others, without a battle report in the hub: metal or crystal is
+  missing and defense (missiles aside) or solar satellites were lost since the previous report.
+- Spy reports: hints about missing resources carry a question mark and say, in the tooltip and above the history, that
+  they assume mines at 100 % and are no proof (mines turned down look like resources used).
 - Spy reports: hints about the resources since the previous report of the same planet or moon, in the history and the
   latest reports: "Deuterium used", "Resources used", "Raided" and "Resources arrived". `resourceChange` in
   `GET /api/{uni}/spy/{g}/{s}/{p}` and `GET /api/{uni}/spy-reports`; they do not count as activity.

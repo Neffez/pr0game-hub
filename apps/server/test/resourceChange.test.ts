@@ -27,7 +27,7 @@ const START = { 901: 100_000, 902: 80_000, 903: 50_000 };
 
 let nextPos = 1;
 /** Two reports 4 h apart on a new position, the second with `delta` on top of the production. */
-async function hints(delta: number[], o: { type?: string; end?: Record<number, number>; loot?: boolean; after?: Record<number, unknown> } = {}) {
+async function hints(delta: number[], o: { type?: string; end?: Record<number, number>; before?: Record<number, unknown>; loot?: boolean; after?: Record<number, unknown> } = {}) {
   const s = nextPos++;
   const type = o.type ?? 'planet';
   const p = prod(MINES);
@@ -37,7 +37,7 @@ async function hints(delta: number[], o: { type?: string; end?: Record<number, n
     db
       .prepare("INSERT INTO spy_reports (group_id, g, s, p, planet_type, player_id, player_name, report_time, sections) VALUES (?, 1, ?, 8, ?, ?, 'Farm', ?, ?)")
       .run(group, s, type, farm, time, JSON.stringify(sections));
-  add(t - 5 * H, { 900: { ...START, 911: p.energy }, 0: MINES, 100: RESEARCH, 200: FLEET });
+  add(t - 5 * H, { 900: { ...START, 911: p.energy }, 0: MINES, 100: RESEARCH, 200: FLEET, ...o.before });
   add(t - H, { 900: { ...end, 911: prod(o.end ?? MINES).energy }, 0: o.end ?? MINES, 100: RESEARCH, 200: FLEET, ...o.after });
   if (o.loot) {
     db.prepare(
@@ -75,6 +75,16 @@ describe('resource hints between spy reports', () => {
     expect((await hints([30_000, 0, 0])).hints).toEqual(['arrival']);
     expect((await hints([30_000, -9000, 0])).hints).toEqual(['spent', 'arrival']);
     expect((await hints([-30_000, -30_000, -9000], { loot: true })).hints).toEqual(['raid']);
+  });
+  it('tells a raid by others from lost defense, not from missiles used', async () => {
+    const half = [-50_000, -40_000, -25_000];
+    expect((await hints(half, { before: { 400: { 401: 100, 502: 5 } }, after: { 400: { 401: 70, 502: 5 } } })).hints).toEqual(['raid']);
+    expect((await hints(half, { before: { 400: { 401: 100 } }, after: { 400: {} } })).hints).toEqual(['raid']);
+    expect((await hints(half, { before: { 400: { 401: 100, 502: 5 } }, after: { 400: { 401: 100, 502: 0 } } })).hints).toEqual(['spent']);
+    // defense not visible in the newer report
+    expect((await hints(half, { before: { 400: { 401: 100 } } })).hints).toEqual(['spent']);
+    // lost, but nothing taken
+    expect(await hints([0, 0, 0], { before: { 400: { 401: 100 } }, after: { 400: { 401: 70 } } })).toBeNull();
   });
   it('allows for a mine finished in between', async () => {
     const end = { ...MINES, 1: 25 };

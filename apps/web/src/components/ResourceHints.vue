@@ -11,7 +11,7 @@ const RESOURCES = ['901', '902', '903'] as const;
 const title = (hint: string) => {
   const c = props.change!;
   const diff = RESOURCES.filter((r) => c.diff[r]).map((r) => `${name(r)} ${fmtSigned(c.diff[r])}`).join(', ');
-  return [t(`resourceHints.${hint}Title`), t('resourceHints.diff', { time: timeWithAge(c.since), diff })].join('\n');
+  return [t(`resourceHints.${hint}Title`), t('resourceHints.diff', { time: timeWithAge(c.since), diff }), ...(hint === 'arrival' ? [] : [t('resourceHints.caveat')])].join('\n');
 };
 </script>
 

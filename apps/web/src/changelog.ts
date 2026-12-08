@@ -19,6 +19,16 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-08',
     items: [
       {
+        kind: 'fix',
+        de: 'Spionageberichte: Hinweise auf fehlende Rohstoffe sagen jetzt dazu, dass gedrosselte Minen sie fälschlich auslösen können.',
+        en: 'Spy reports: hints about missing resources now say that mines turned down can trigger them wrongly.',
+      },
+      {
+        kind: 'new',
+        de: 'Spionageberichte: „Geraidet“ erkennt jetzt auch Raids durch andere, wenn Rohstoffe fehlen und Verteidigung oder Solarsatelliten verloren gingen.',
+        en: 'Spy reports: "Raided" now also spots raids by others, when resources are missing and defense or solar satellites were lost.',
+      },
+      {
         kind: 'new',
         de: 'Spionageberichte: Hinweise zeigen, was seit dem vorherigen Bericht passiert ist, z. B. „Deuterium verbraucht“ oder „Rohstoffe angekommen“.',
         en: 'Spy reports: hints show what happened since the previous report, e.g. "Deuterium used" or "Resources arrived".',
