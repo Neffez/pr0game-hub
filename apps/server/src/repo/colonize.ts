@@ -4,6 +4,7 @@ import type { DB } from '../db.js';
 import { latestEmpires } from './empire.js';
 import { memberPlayer, memberPlayers } from './members.js';
 import { latestScores } from './stats.js';
+import { sumTargetPoints, targetPoints } from './targetPoints.js';
 
 export interface ColonySystem {
   g: number;
@@ -30,6 +31,12 @@ export interface ColonySystem {
   /** total points of those players (each once) and of the players in the system itself */
   targetPoints: number;
   systemPoints: number;
+  /** building points of the targets' planets within the range / in the system (see `targetPoints`) */
+  targetEconomy: number;
+  systemEconomy: number;
+  /** fleet points of those players (each once) */
+  targetFleet: number;
+  systemFleet: number;
 }
 
 /**
@@ -79,6 +86,7 @@ export function colonizeSystems(db: DB, ctx: GroupContext, range: number) {
   for (const p of others) if (friendly(p) && !mateSet.has(`${p.g}:${p.s}`)) mates.push([p.g, p.s]);
   const targets = others.filter((p) => !friendly(p));
   const points = latestScores(db, g, [...new Set(targets.map((p) => p.player_id!))], [1]);
+  const split = targetPoints(db, g, targets.map((p) => p.player_id!));
 
   // occupied positions per system; systems seen in the galaxy
   const occupied = new Map<string, Set<number>>();
@@ -133,6 +141,8 @@ export function colonizeSystems(db: DB, ctx: GroupContext, range: number) {
       nearest = Math.min(...own.map(([og, os]) => dist(og, os, v.g, v.s)));
     }
     const near = (byGalaxy.get(v.g) ?? []).filter((p) => sysDiff(p.s, v.s) <= range);
+    const inRange = sumTargetPoints(near, split);
+    const inSystem = sumTargetPoints(near.filter((p) => p.s === v.s), split);
     const players = new Set(near.map((p) => p.player_id!));
     const here = new Set(near.filter((p) => p.s === v.s).map((p) => p.player_id!));
     const sumPoints = (ids: Set<number>) => [...ids].reduce((n, id) => n + (points.get(id)?.[1]?.points ?? 0), 0);
@@ -143,6 +153,10 @@ export function colonizeSystems(db: DB, ctx: GroupContext, range: number) {
       inactive: near.filter((p) => /inactive/.test(p.status ?? '')).length,
       targetPoints: Math.round(sumPoints(players)),
       systemPoints: Math.round(sumPoints(here)),
+      targetEconomy: inRange.economy,
+      systemEconomy: inSystem.economy,
+      targetFleet: inRange.fleet,
+      systemFleet: inSystem.fleet,
     });
   }
   return { systems, own: own.length, seenSystems: seen.length, totalSystems: G * S, range };

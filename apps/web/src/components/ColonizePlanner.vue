@@ -14,7 +14,7 @@ import type { Colonize, ColonySystem } from '../apiTypes';
 
 /**
  * Colonization planner (backlog C-5), a tab of the alliance's planets page: free positions of the known galaxy ranked by profile. A fleeter wants coverage
- * of the universe and targets with many points nearby, a miner fields, temperature and the position bonus; both avoid
+ * of the universe and targets with rich planets and big fleets nearby, a miner fields, temperature and the position bonus; both avoid
  * positions where many members compete for the same targets. Server: repo/colonize.ts, positions: @pr0hub/core/colonize.
  */
 type System = ColonySystem;
@@ -43,6 +43,8 @@ const WEIGHTS: Record<Profile, Row['parts']> = {
   fleeter: { coverage: 0.25, targets: 0.5, competition: 0.15, position: 0.1 },
   miner: { coverage: 0.1, targets: 0.1, competition: 0.15, position: 0.65 },
 };
+/** Share of fleet points in the targets part (the rest: economy, the planets' building points); miners only look for raids. */
+const FLEET_SHARE: Record<Profile, number> = { fleeter: 0.4, miner: 0 };
 /** Share of the system's own points in the targets part (the rest: points within the range), per profile. */
 const SYSTEM_SHARE: Record<Profile, number> = { fleeter: 0.5, miner: 0.3 };
 const FILTER_DEFAULTS = {
@@ -90,8 +92,18 @@ const rows = computed<Row[]>(() => {
   if (!list.length) return [];
   const max = (f: (s: System) => number) => Math.max(1e-9, ...list.map(f));
   const maxCov = max((s) => s.coverage);
-  const maxPts = Math.sqrt(max((s) => s.targetPoints));
-  const maxSys = Math.sqrt(max((s) => s.systemPoints));
+  // square root relative to the best system; a category nobody synced falls back to the total points
+  const rate = (f: (s: System) => number, total: (s: System) => number) => {
+    const value = list.some((s) => f(s) > 0) ? f : total;
+    const top = Math.sqrt(max(value));
+    return (s: System) => Math.sqrt(value(s)) / top;
+  };
+  const nearPoints = (s: System) => s.targetPoints;
+  const herePoints = (s: System) => s.systemPoints;
+  const economyNear = rate((s) => s.targetEconomy, nearPoints);
+  const economyHere = rate((s) => s.systemEconomy, herePoints);
+  const fleetNear = rate((s) => s.targetFleet, nearPoints);
+  const fleetHere = rate((s) => s.systemFleet, herePoints);
   const maxMembers = max((s) => s.members);
   const all = Object.values(infos.value);
   const maxFields = Math.max(...all.map((i) => i.fields.avg));
@@ -99,12 +111,14 @@ const rows = computed<Row[]>(() => {
   const bonusOf = (i: PositionInfo) => i.bonus[901] + i.bonus[902] + i.bonus[903];
   const [minBonus, maxBonus] = [Math.min(...all.map(bonusOf)), Math.max(...all.map(bonusOf))];
   const w = WEIGHTS[filter.value.profile];
+  const fleetShare = FLEET_SHARE[filter.value.profile];
   const share = SYSTEM_SHARE[filter.value.profile];
   const out: Row[] = [];
   for (const sys of list) {
     const dist = distOf(sys.g, sys.s);
     const coverage = sys.coverage / maxCov;
-    const targets = (1 - share) * (Math.sqrt(sys.targetPoints) / maxPts) + share * (Math.sqrt(sys.systemPoints) / maxSys);
+    const targets =
+      (1 - fleetShare) * ((1 - share) * economyNear(sys) + share * economyHere(sys)) + fleetShare * ((1 - share) * fleetNear(sys) + share * fleetHere(sys));
     const competition = 1 - sys.members / maxMembers;
     for (const p of sys.free) {
       const info = infos.value[p];
@@ -150,7 +164,8 @@ const sortValue = (r: Row, key: string): unknown => {
   switch (key) {
     case 'score': return r.score;
     case 'coverage': return r.sys.coverage;
-    case 'points': return r.sys.targetPoints;
+    case 'economy': return r.sys.targetEconomy;
+    case 'fleet': return r.sys.targetFleet;
     case 'members': return -r.sys.members;
     case 'fields': return r.info.fields.avg;
     case 'temp': return r.info.temp.avg;
@@ -163,7 +178,8 @@ const sort = useSort(filtered, sortValue, 'score');
 const sortOptions = computed(() => [
   { key: 'score', label: t('colonize.score') },
   { key: 'coverage', label: t('colonize.coverage') },
-  { key: 'points', label: t('colonize.points') },
+  { key: 'economy', label: t('colonize.economy') },
+  { key: 'fleet', label: t('colonize.fleet') },
   { key: 'members', label: t('colonize.members') },
   { key: 'fields', label: t('colonize.fields') },
   { key: 'dist', label: t('colonize.dist') },
@@ -199,7 +215,7 @@ const scoreTitle = (r: Row) =>
   [
     t('colonize.scoreTitle', { profile: t(`colonize.profiles.${filter.value.profile}`) }),
     `${t('colonize.coverage')}: ${pct(r.parts.coverage)}`,
-    `${t('colonize.points')}: ${pct(r.parts.targets)}`,
+    `${t('colonize.targets')}: ${pct(r.parts.targets)}`,
     `${t('colonize.competition')}: ${pct(r.parts.competition)}`,
     `${t('colonize.position')}: ${pct(r.parts.position)}`,
   ].join('\n');
@@ -212,7 +228,7 @@ const posTitle = (r: Row) =>
   ]
     .filter(Boolean)
     .join('\n');
-const nearTitle = (r: Row) => t('colonize.nearTitle', { range: data.value?.range ?? 0, n: r.sys.targets, inactive: r.sys.inactive, system: short(r.sys.systemPoints) });
+const nearTitle = (r: Row) => t('colonize.nearTitle', { range: data.value?.range ?? 0, n: r.sys.targets, inactive: r.sys.inactive, economy: short(r.sys.systemEconomy), fleet: short(r.sys.systemFleet) });
 </script>
 
 <template>
@@ -283,7 +299,8 @@ const nearTitle = (r: Row) => t('colonize.nearTitle', { range: data.value?.range
           <div class="colo-grid small">
             <span class="muted">{{ t('colonize.fields') }}</span><span :title="posTitle(r)">{{ r.info.fields.avg }} · {{ r.info.temp.avg }} °C</span>
             <span class="muted">{{ t('colonize.coverage') }}</span><span>{{ pct(r.sys.coverage) }} %</span>
-            <span class="muted">{{ t('colonize.points') }}</span><span :title="nearTitle(r)">{{ short(r.sys.targetPoints) }}</span>
+            <span class="muted">{{ t('colonize.economy') }}</span><span :title="nearTitle(r)">{{ short(r.sys.targetEconomy) }}</span>
+            <span class="muted">{{ t('colonize.fleet') }}</span><span :title="nearTitle(r)">{{ short(r.sys.targetFleet) }}</span>
             <span class="muted">{{ t('colonize.members') }}</span><span>{{ r.sys.members }}</span>
             <span class="muted">{{ t('colonize.dist') }}</span><span>{{ r.dist ?? '–' }}</span>
           </div>
@@ -302,7 +319,8 @@ const nearTitle = (r: Row) => t('colonize.nearTitle', { range: data.value?.range
             <th class="sortable num" @click="sort.sortBy('temp')">{{ t('colonize.temp') }}<SortMark :dir="sort.direction('temp')" /></th>
             <th v-if="hasBonus">{{ t('colonize.bonus') }}</th>
             <th class="sortable num" data-tour="colonize-coverage" :title="t('colonize.coverageTitle')" @click="sort.sortBy('coverage')">{{ t('colonize.coverage') }}<SortMark :dir="sort.direction('coverage')" /></th>
-            <th class="sortable num" @click="sort.sortBy('points')">{{ t('colonize.points') }}<SortMark :dir="sort.direction('points')" /></th>
+            <th class="sortable num" :title="t('browse.stripEconomyTitle')" @click="sort.sortBy('economy')">{{ t('colonize.economy') }}<SortMark :dir="sort.direction('economy')" /></th>
+            <th class="sortable num" :title="t('browse.stripFleetTitle')" @click="sort.sortBy('fleet')">{{ t('colonize.fleet') }}<SortMark :dir="sort.direction('fleet')" /></th>
             <th class="num">{{ t('colonize.targets') }}</th>
             <th class="sortable num" data-tour="colonize-members" :title="t('colonize.membersTitle')" @click="sort.sortBy('members')">{{ t('colonize.members') }}<SortMark :dir="sort.direction('members')" /></th>
             <th class="sortable num" :title="t('colonize.distTitle')" @click="sort.sortBy('dist')">{{ t('colonize.dist') }}<SortMark :dir="sort.direction('dist')" /></th>
@@ -320,7 +338,8 @@ const nearTitle = (r: Row) => t('colonize.nearTitle', { range: data.value?.range
             <td class="num" :title="posTitle(r)">{{ r.info.temp.avg }} °C</td>
             <td v-if="hasBonus" class="small">{{ bonusText(r.info) }}</td>
             <td class="num">{{ pct(r.sys.coverage) }} %</td>
-            <td class="num" :title="nearTitle(r)">{{ short(r.sys.targetPoints) }}</td>
+            <td class="num" :title="nearTitle(r)">{{ short(r.sys.targetEconomy) }}</td>
+            <td class="num" :title="nearTitle(r)">{{ short(r.sys.targetFleet) }}</td>
             <td class="num" :title="nearTitle(r)">{{ r.sys.targets }}<span v-if="r.sys.inactive" class="muted small"> ({{ t('colonize.inactiveShort', { n: r.sys.inactive }) }})</span></td>
             <td class="num">{{ r.sys.members }}</td>
             <td class="num">{{ r.dist ?? '–' }}</td>

@@ -9,6 +9,7 @@ import { debrisFields } from '../repo/debris.js';
 import { ownCoords } from '../repo/empire.js';
 import { ownerOf, phalanxFactor, phalanxMoons, systemDistance } from '../repo/phalanx.js';
 import { latestScores } from '../repo/stats.js';
+import { sumTargetPoints, targetPoints } from '../repo/targetPoints.js';
 import { clampInt, contextOf, DISPLAY } from './util.js';
 import { debrisAmount } from '@pr0hub/core';
 import { lastDebrisCleanup } from '@pr0hub/core/universe';
@@ -90,7 +91,7 @@ export function galaxyRoutes(app: FastifyInstance, db: DB) {
 
   /**
    * Per system of a galaxy: occupied positions, the summed newest total points of the players there (each player once),
-   * own/alliance planets and when it was last seen (navigation strip).
+   * economy and fleet points (see `targetPoints`), own/alliance planets and when it was last seen (navigation strip).
    */
   app.get<{ Params: { uni: string; g: string } }>('/api/:uni/browse/:g', async (req) => {
     const ctx = ctxOf(req);
@@ -104,12 +105,22 @@ export function galaxyRoutes(app: FastifyInstance, db: DB) {
     const scores = latestScores(db, ctx.groupId, [...new Set(owners.map((r) => r.player_id))], [1]);
     const points: Record<number, number> = {};
     for (const r of owners) points[r.s] = (points[r.s] ?? 0) + (scores.get(r.player_id)?.[1]?.points ?? 0);
+    const split = targetPoints(db, ctx.groupId, owners.map((r) => r.player_id));
+    const bySystem = new Map<number, { player_id: number }[]>();
+    for (const r of db.prepare('SELECT s, player_id FROM planets WHERE group_id = ? AND g = ? AND player_id IS NOT NULL').all(ctx.groupId, g) as { s: number; player_id: number }[]) {
+      bySystem.set(r.s, [...(bySystem.get(r.s) ?? []), r]);
+    }
+    const economy: Record<number, number> = {};
+    const fleet: Record<number, number> = {};
+    for (const [s, list] of bySystem) ({ economy: economy[s], fleet: fleet[s] } = sumTargetPoints(list, split));
     const views = db.prepare('SELECT s, seen_at FROM galaxy_views WHERE group_id = ? AND g = ?').all(ctx.groupId, g) as { s: number; seen_at: number }[];
     const own = new Set<number>();
     for (const set of ownCoords(db, ctx).values()) for (const c of set) if (c.startsWith(`${g}:`)) own.add(Number(c.split(':')[1]));
     return {
       planets: Object.fromEntries(planets.map((r) => [r.s, r.planets])),
       points,
+      economy,
+      fleet,
       seen: Object.fromEntries(views.map((r) => [r.s, r.seen_at])),
       own: [...own],
     };
@@ -135,12 +146,13 @@ export function galaxyRoutes(app: FastifyInstance, db: DB) {
          WHERE pl.group_id = ? AND pl.g = ? AND pl.s = ? ORDER BY pl.p`,
       )
       .all(ctx.groupId, g, s) as any[];
-    // newest total points and rank of the players in the system
-    const scores = latestScores(db, ctx.groupId, [...new Set(rows.map((r) => r.player_id).filter((id) => id != null))], [1]);
+    // newest points of the players in the system: total with rank, and per category
+    const scores = latestScores(db, ctx.groupId, [...new Set(rows.map((r) => r.player_id).filter((id) => id != null))]);
     const system = rows.map((r) => ({
       ...r,
       points: scores.get(r.player_id)?.[1]?.points ?? null,
       rank: scores.get(r.player_id)?.[1]?.rank ?? null,
+      scores: Object.fromEntries(Object.entries(scores.get(r.player_id) ?? {}).map(([type, x]) => [type, x.points])),
       status: r.status ? JSON.parse(r.status) : [],
       debris: r.debris ? JSON.parse(r.debris) : null,
     }));

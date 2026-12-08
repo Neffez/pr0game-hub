@@ -4,6 +4,14 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-08
 
+- Galaxy browser and colonization planner: economy and fleet points instead of total points, which research, defense
+  and players with planets in many systems distorted. Economy: building points spread evenly over the known planets of
+  a player; fleet: fleet points, each player once.
+  - The system bar switches between planets, economy and fleet; the points in the system show their categories in the
+    tooltip. `economy` and `fleet` of `GET /api/{uni}/browse/{g}`, `scores` of `GET /api/{uni}/browse/{g}/{s}`.
+  - The planner shows and rates both (fleeters 60 % economy, 40 % fleet; miners economy only) and falls back to total
+    points when a category was never synced. `targetEconomy`, `systemEconomy`, `targetFleet` and `systemFleet` of
+    `GET /api/{uni}/colonize`.
 - Parsers adapted to the game update of 2026-12-08: the Battle Hall tells the winner of battles with golden "living
   legend" names, and expedition stories that mention a logbook no longer count as the logbook of a probe.
 - Element names of the game's bunker, titan laser and decoy, and pirate names of new ships.

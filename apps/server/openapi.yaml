@@ -4161,7 +4161,7 @@ components:
           type: array
           items:
             type: object
-            required: [p, has_moon, destroyed, updated_at, player_id, status, points, rank, own, spy_planet, spy_moon]
+            required: [p, has_moon, destroyed, updated_at, player_id, status, points, rank, scores, own, spy_planet, spy_moon]
             properties:
               p: { type: integer }
               name: { type: [string, 'null'] }
@@ -4186,6 +4186,10 @@ components:
               last_battle: { type: [integer, 'null'] }
               points: { type: [number, 'null'] }
               rank: { type: [integer, 'null'] }
+              scores:
+                type: object
+                description: Newest points of the owner per category (1 total, 2 fleet, 3 research, 4 buildings, 5 defense)
+                additionalProperties: { type: number }
               own: { type: boolean, description: Planet of an alliance member }
               spy_planet: { $ref: '#/components/schemas/SpyMark' }
               spy_moon: { $ref: '#/components/schemas/SpyMark' }
@@ -6516,7 +6520,9 @@ paths:
         planet, as a share of the mean now (1 without own planets); `nearest`: distance to the viewer's nearest planet;
         within `range` systems of the same galaxy: `members` (planets of other members and in-game alliance mates),
         `targets` (planets of other players), `inactive` (of them flagged by the game), `targetPoints` (total points of
-        those players, each once) and `systemPoints` (of the players in the system). The position itself (astrophysics,
+        those players, each once) and `systemPoints` (of the players in the system), split into `targetEconomy` /
+        `systemEconomy` (building points of the target planets: those of each owner spread evenly over all known planets
+        of the owner) and `targetFleet` / `systemFleet` (fleet points of the players, each once). The position itself (astrophysics,
         fields, temperature, bonus) comes from `@pr0hub/core/colonize` with the universe settings.
       parameters:
         - { $ref: '#/components/parameters/Uni' }
@@ -6535,7 +6541,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [g, s, free, seen, coverage, nearest, members, targets, inactive, targetPoints, systemPoints]
+                      required: [g, s, free, seen, coverage, nearest, members, targets, inactive, targetPoints, systemPoints, targetEconomy, systemEconomy, targetFleet, systemFleet]
                       properties:
                         g: { type: integer }
                         s: { type: integer }
@@ -6548,6 +6554,10 @@ paths:
                         inactive: { type: integer }
                         targetPoints: { type: integer }
                         systemPoints: { type: integer }
+                        targetEconomy: { type: integer }
+                        systemEconomy: { type: integer }
+                        targetFleet: { type: integer }
+                        systemFleet: { type: integer }
                   own: { type: integer, description: The viewer's planets (newest empire page) }
                   seenSystems: { type: integer }
                   totalSystems: { type: integer }
@@ -7656,7 +7666,9 @@ paths:
       operationId: browseGalaxy
       description: >-
         Navigation strip of one galaxy, keyed by system: `planets` (occupied positions), `points` (sum of the newest
-        total points of the players with a planet in the system, each player once), `seen` (time of the newest synced
+        total points of the players with a planet in the system, each player once), `economy` (building points of the
+        planets there: those of each owner spread evenly over all known planets of the owner), `fleet` (fleet points of
+        the players there, each player once), `seen` (time of the newest synced
         galaxy view) and `own` (systems with a planet of an alliance member).
       parameters:
         - { $ref: '#/components/parameters/Uni' }
@@ -7672,10 +7684,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [planets, points, seen, own]
+                required: [planets, points, economy, fleet, seen, own]
                 properties:
                   planets: { type: object, additionalProperties: { type: integer } }
                   points: { type: object, additionalProperties: { type: number } }
+                  economy: { type: object, additionalProperties: { type: integer } }
+                  fleet: { type: object, additionalProperties: { type: integer } }
                   seen: { type: object, additionalProperties: { type: integer } }
                   own: { type: array, items: { type: integer } }
   /api/{uni}/browse/{g}/{s}:

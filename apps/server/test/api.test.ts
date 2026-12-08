@@ -147,6 +147,19 @@ describe('api', () => {
     expect(strip.planets['234']).toBe(2);
     expect(strip.points['234']).toBe(owners.reduce((sum, _, i) => sum + 1000 * (i + 1), 0));
     expect(strip.points['234']).toBeGreaterThan(0);
+    // economy: building points spread over all planets of the player; fleet: each player once; no research or defense
+    for (const [type, points] of [[2, 70], [3, 5000], [4, 600], [5, 8000]]) {
+      const sn = Number(db.prepare("INSERT INTO stat_snapshots (group_id, who, type, stat_time) VALUES (?, 'player', ?, 1792600000)").run(groupA, type).lastInsertRowid);
+      const score = db.prepare('INSERT INTO player_scores (snapshot_id, player_id, rank, points) VALUES (?, ?, ?, ?)');
+      owners.forEach((id, i) => score.run(sn, id, i + 1, i ? 0 : points));
+    }
+    const total = db.prepare('SELECT COUNT(*) FROM planets WHERE group_id = ? AND player_id = ?').pluck().get(groupA, owners[0]) as number;
+    const here = sys.rows.filter((r: any) => r.player_id === owners[0]).length;
+    const split = (await app.inject({ method: 'GET', url: '/hub/api/u8/browse/1', headers })).json();
+    expect(split.economy['234']).toBe(Math.round((600 / total) * here));
+    expect(split.fleet['234']).toBe(70);
+    const again = (await app.inject({ method: 'GET', url: '/hub/api/u8/browse/1/234', headers })).json();
+    expect(again.rows.find((r: any) => r.player_id === owners[0]).scores).toEqual({ 1: 1000, 2: 70, 3: 5000, 4: 600, 5: 8000 });
     expect(strip.seen['235']).toBe(1792483200);
     res = await app.inject({ method: 'POST', url: '/hub/api/u8/universe-json', headers, payload: { text: '{}' } });
     expect(res.statusCode).toBe(400);

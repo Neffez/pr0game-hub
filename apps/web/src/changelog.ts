@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-08',
     items: [
       {
+        kind: 'new',
+        de: 'Galaxie-Browser und Kolonisieren: Statt Gesamtpunkten siehst du jetzt Wirtschaft und Flotte getrennt. Forschung und Verteidigung verzerren die Bewertung nicht mehr.',
+        en: 'Galaxy browser and colonizing: instead of total points you now see economy and fleet separately. Research and defense no longer distort the rating.',
+      },
+      {
         kind: 'fix',
         de: 'Nach dem Spiel-Update: Battle Hall erkennt den Sieger auch bei Spielern mit goldenem Namen, und Expeditionen mit neuen Texten werden richtig eingelesen.',
         en: 'After the game update: the Battle Hall recognizes the winner with golden player names, too, and expeditions with new texts are read correctly.',

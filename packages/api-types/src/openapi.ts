@@ -1064,7 +1064,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description Colonization planner: every system seen in the group's galaxy data with free positions (no planet, not destroyed), and every system never seen there but with a known planet (player profiles, spy reports, empire pages; `seen` null, `free` then lists the positions without a known planet, which may be taken), and what a colony there adds for the viewer. `coverage`: by how much a planet there shortens the mean distance (game formula between system centres) from every system of the universe to the viewer's nearest planet, as a share of the mean now (1 without own planets); `nearest`: distance to the viewer's nearest planet; within `range` systems of the same galaxy: `members` (planets of other members and in-game alliance mates), `targets` (planets of other players), `inactive` (of them flagged by the game), `targetPoints` (total points of those players, each once) and `systemPoints` (of the players in the system). The position itself (astrophysics, fields, temperature, bonus) comes from `@pr0hub/core/colonize` with the universe settings. */
+        /** @description Colonization planner: every system seen in the group's galaxy data with free positions (no planet, not destroyed), and every system never seen there but with a known planet (player profiles, spy reports, empire pages; `seen` null, `free` then lists the positions without a known planet, which may be taken), and what a colony there adds for the viewer. `coverage`: by how much a planet there shortens the mean distance (game formula between system centres) from every system of the universe to the viewer's nearest planet, as a share of the mean now (1 without own planets); `nearest`: distance to the viewer's nearest planet; within `range` systems of the same galaxy: `members` (planets of other members and in-game alliance mates), `targets` (planets of other players), `inactive` (of them flagged by the game), `targetPoints` (total points of those players, each once) and `systemPoints` (of the players in the system), split into `targetEconomy` / `systemEconomy` (building points of the target planets: those of each owner spread evenly over all known planets of the owner) and `targetFleet` / `systemFleet` (fleet points of the players, each once). The position itself (astrophysics, fields, temperature, bonus) comes from `@pr0hub/core/colonize` with the universe settings. */
         get: operations["getColonizeSystems"];
         put?: never;
         post?: never;
@@ -1548,7 +1548,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description Navigation strip of one galaxy, keyed by system: `planets` (occupied positions), `points` (sum of the newest total points of the players with a planet in the system, each player once), `seen` (time of the newest synced galaxy view) and `own` (systems with a planet of an alliance member). */
+        /** @description Navigation strip of one galaxy, keyed by system: `planets` (occupied positions), `points` (sum of the newest total points of the players with a planet in the system, each player once), `economy` (building points of the planets there: those of each owner spread evenly over all known planets of the owner), `fleet` (fleet points of the players there, each player once), `seen` (time of the newest synced galaxy view) and `own` (systems with a planet of an alliance member). */
         get: operations["browseGalaxy"];
         put?: never;
         post?: never;
@@ -7167,6 +7167,10 @@ export type components = {
                 last_battle?: number | null;
                 points: number | null;
                 rank: number | null;
+                /** @description Newest points of the owner per category (1 total, 2 fleet, 3 research, 4 buildings, 5 defense) */
+                scores: {
+                    [key: string]: number;
+                };
                 /** @description Planet of an alliance member */
                 own: boolean;
                 spy_planet: components["schemas"]["SpyMark"];
@@ -10370,6 +10374,10 @@ export interface operations {
                             inactive: number;
                             targetPoints: number;
                             systemPoints: number;
+                            targetEconomy: number;
+                            systemEconomy: number;
+                            targetFleet: number;
+                            systemFleet: number;
                         }[];
                         /** @description The viewer's planets (newest empire page) */
                         own: number;
@@ -11948,6 +11956,12 @@ export interface operations {
                             [key: string]: number;
                         };
                         points: {
+                            [key: string]: number;
+                        };
+                        economy: {
+                            [key: string]: number;
+                        };
+                        fleet: {
                             [key: string]: number;
                         };
                         seen: {
