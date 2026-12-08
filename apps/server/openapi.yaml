@@ -2482,7 +2482,7 @@ components:
     SpyHistoryReport:
       type: object
       description: A spy report of one position
-      required: [id, planet_name, player_name, player_id, report_time, sections, destroy_chance, reporter, fleetSave]
+      required: [id, planet_name, player_name, player_id, report_time, sections, destroy_chance, reporter, fleetSave, resourceChange]
       properties:
         id: { type: integer }
         planet_name: { type: [string, 'null'] }
@@ -2493,6 +2493,33 @@ components:
         destroy_chance: { type: [number, 'null'], description: Chance the probes were destroyed (percent) }
         reporter: { type: [string, 'null'], description: Hub name of the member who synced it }
         fleetSave: { $ref: '#/components/schemas/FleetSaveGuess' }
+        resourceChange: { $ref: '#/components/schemas/ResourceChange' }
+    ResourceChange:
+      type: [object, 'null']
+      description: |
+        What happened to the resources since the previous report with resources of the same planet or moon (at most 7
+        days before), beyond what production explains. A hint, no proof. Null when production explains the amounts or
+        it cannot be told: a planet needs the energy in both reports, buildings and research known from before and
+        after the interval, and the universe's resource speed.
+      required: [since, hints, diff]
+      properties:
+        since: { type: integer, description: Time of the report compared with }
+        hints:
+          type: array
+          description: |
+            deuterium: only deuterium was used (galaxy view, fuel, phalanx); spent: metal or crystal was used
+            (construction, also from the queue, or taken along by a fleet or an unknown raid); raid: resources are
+            missing and the group has a battle report with loot; arrival: more than production makes (transport,
+            returned fleet)
+          items: { type: string, enum: [deuterium, spent, raid, arrival] }
+        diff:
+          type: object
+          description: Per resource at least that much more (positive) or less (negative) than production explains
+          required: ['901', '902', '903']
+          properties:
+            '901': { type: integer }
+            '902': { type: integer }
+            '903': { type: integer }
     FleetSaveGuess:
       type: [object, 'null']
       description: |
@@ -3685,7 +3712,7 @@ components:
         username: { type: [string, 'null'], description: Hub name of the member who synced the system last }
     SpyReportRow:
       type: object
-      required: [id, g, s, p, planet_type, player_name, player_id, report_time, sections, reporter, fleetSave]
+      required: [id, g, s, p, planet_type, player_name, player_id, report_time, sections, reporter, fleetSave, resourceChange]
       properties:
         id: { type: integer }
         g: { type: integer }
@@ -3699,6 +3726,7 @@ components:
         sections: { $ref: '#/components/schemas/SpySections' }
         reporter: { type: [string, 'null'], description: Hub name of the member who synced it }
         fleetSave: { $ref: '#/components/schemas/FleetSaveGuess' }
+        resourceChange: { $ref: '#/components/schemas/ResourceChange' }
     Comment:
       type: object
       required: [id, user_id, member, body, created_at, edited_at]

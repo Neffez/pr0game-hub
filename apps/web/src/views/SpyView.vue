@@ -6,6 +6,7 @@ import Icon from '../components/Icon.vue';
 import CommentThread from '../components/CommentThread.vue';
 import PlanetActions from '../components/PlanetActions.vue';
 import PlayerLink from '../components/PlayerLink.vue';
+import ResourceHints from '../components/ResourceHints.vue';
 import Hint from '../components/Hint.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -188,6 +189,7 @@ useAutoTour('spy', () => recentDone.value || recent.value.length > 0);
         <span v-else>{{ r.player_name }}</span>
         <span class="muted small al-ellipsis">{{ r.planet_name }}</span>
         <span v-if="r.fleetSave" class="badge fs-badge" :title="fleetSaveTitle(r.fleetSave)">{{ t('spy.fleetSave') }}</span>
+        <ResourceHints :change="r.resourceChange" />
       </span>
       <span class="m-line small">
         <span class="mono"><span class="faint">{{ t('overview.resShort.901') }}</span> {{ short(res(r, 901)) }}</span>
@@ -215,6 +217,7 @@ useAutoTour('spy', () => recentDone.value || recent.value.length > 0);
           <td class="muted">
             {{ r.planet_name }}
             <span v-if="r.fleetSave" class="badge fs-badge" :title="fleetSaveTitle(r.fleetSave)">{{ t('spy.fleetSave') }}</span>
+            <ResourceHints :change="r.resourceChange" />
           </td>
           <td class="num">{{ fmt(res(r, 901)) }}</td>
           <td class="num">{{ fmt(res(r, 902)) }}</td>

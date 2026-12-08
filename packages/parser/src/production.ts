@@ -297,6 +297,81 @@ export function tempFromEnergy(levels: Record<string, number>, research: Record<
   return best ?? guess;
 }
 
+/** What a spy report tells about the production of a planet at its time. */
+export interface ProductionState {
+  /** building levels */
+  levels: Record<string, number>;
+  research: Record<string, number>;
+  /** energy produced, as the report shows it */
+  energy: number;
+  /** solar satellites; undefined when the report does not show the fleet */
+  satellites?: number;
+}
+
+export interface ResourceDeviationInput {
+  before: Record<number, number>;
+  after: Record<number, number>;
+  seconds: number;
+  /** the planet at both reports; null for a moon (no production) */
+  planet: { start: ProductionState; end: ProductionState; position: number; resourceSpeed: number; storageFactor?: number; bonus?: Record<number, number> } | null;
+}
+
+/** Lowest and highest max temperature the energy of a report allows; the range of the position without satellites. */
+function tempRange(s: ProductionState, position: number): readonly [number, number] {
+  const range = POSITION_TEMP[position] ?? TEMP_RANGE;
+  if (!s.satellites) return range;
+  const levels = { ...s.levels, [SOLAR_SATELLITE]: s.satellites };
+  const fits: number[] = [];
+  for (let t = TEMP_RANGE[0]; t <= TEMP_RANGE[1]; t++) {
+    if (productionOf({ levels, research: s.research, temp: t, resourceSpeed: 1 }).energy === s.energy) fits.push(t);
+  }
+  return fits.length ? [fits[0], fits[fits.length - 1]] : range;
+}
+
+/**
+ * How far the resources of a spy report lie outside what production alone makes of those of the report before:
+ * positive when there is more (something arrived), negative when there is less (used), 0 within the range. At least
+ * that much was moved. The range covers both reports' levels, research and energy (something may have been finished in between),
+ * the temperatures possible, a fusion reactor turned down, storages that fill up and the rounding of amounts and times.
+ */
+export function resourceDeviation(i: ResourceDeviationInput): Record<901 | 902 | 903, number> {
+  const lo = { 901: Infinity, 902: Infinity, 903: Infinity };
+  const hi = { 901: -Infinity, 902: -Infinity, 903: -Infinity };
+  const cover = (r: 901 | 902 | 903, perHour: number, capacity: number) => {
+    const seen = i.before[r] ?? 0;
+    const slack = 2 + Math.abs(perHour) / 1800; // two seconds
+    const full = (n: number) => (perHour > 0 ? (seen >= capacity ? seen : Math.min(capacity, n)) : Math.max(0, n));
+    const expected = full(seen + (perHour * i.seconds) / 3600);
+    lo[r] = Math.min(lo[r], expected - slack);
+    hi[r] = Math.max(hi[r], expected + slack);
+  };
+  const p = i.planet;
+  if (!p) for (const r of [901, 902, 903] as const) cover(r, 0, 0);
+  else {
+    const states = [p.start, p.end];
+    const temps = states.flatMap((s) => tempRange(s, p.position));
+    for (const s of states) {
+      for (const temp of temps) {
+        for (const fusion of [0, 1]) {
+          const prod = productionOf({
+            levels: s.levels, research: s.research, temp, energy: s.energy, factors: { [FUSION_REACTOR]: fusion }, resourceSpeed: p.resourceSpeed, bonus: p.bonus,
+          });
+          for (const r of [901, 902, 903] as const) {
+            for (const st of states) cover(r, prod[r], storageCapacity(st.levels[STORAGE[r]] ?? 0, p.storageFactor ?? 1));
+          }
+        }
+      }
+    }
+  }
+  const out = { 901: 0, 902: 0, 903: 0 };
+  for (const r of [901, 902, 903] as const) {
+    const n = i.after[r] ?? 0;
+    if (n > hi[r]) out[r] = Math.max(1, Math.floor(n - hi[r]));
+    else if (n < lo[r]) out[r] = -Math.max(1, Math.floor(lo[r] - n));
+  }
+  return out;
+}
+
 /** A fleet save seen by several reports: departure narrowed to what all of them allow. */
 export interface MergedFleetSave<T> {
   key: string;

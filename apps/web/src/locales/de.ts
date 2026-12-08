@@ -823,7 +823,7 @@ const de = {
       form: { title: 'Ziel suchen', text: 'Koordinate eingeben, Planet oder Mond wählen und wie viele Berichte: Du siehst alle Berichte zum Ziel mit den Veränderungen zum vorherigen Bericht, dazu das Aktionsmenü und Kommentare zum Ziel.' },
       onlySaves: { title: 'Nur Fleetsaves', text: 'Zeigt in den neuesten Berichten nur die mit zurückgerechnetem Fleetsave.' },
       fleetSave: { title: 'Fleetsave zurückgerechnet', text: 'Zeigen Metall und Kristall eines Berichts auf dieselbe Sekunde, zu der der Planet leer war, hat der Spieler vermutlich alles in den Fleetsave mitgenommen. Der Link übernimmt Abflugzeit, Koordinaten und seine Antriebe in den Flugzeitrechner: Ziel und Schiffe eintragen und sehen, wann die Flotte zurück ist.' },
-      recent: { title: 'Neueste Berichte', text: 'Die neuesten Berichte aller Mitglieder; ein Klick zeigt den Verlauf dieses Ziels. „Fleetsave“ markiert Berichte mit zurückgerechnetem Abflug.' },
+      recent: { title: 'Neueste Berichte', text: 'Die neuesten Berichte aller Mitglieder; ein Klick zeigt den Verlauf dieses Ziels. „Fleetsave“ markiert Berichte mit zurückgerechnetem Abflug, weitere Hinweise zeigen verbrauchte oder angekommene Rohstoffe seit dem vorherigen Bericht.' },
     },
     hostile: {
       intro: { title: 'Fremdspionage', text: 'Wer hat es auf dich und auf die Allianz abgesehen? Aus den „Spionage-Aktivität“-Nachrichten, Kampfberichten und Flottenbewegungen, die Mitglieder synchronisieren.' },
@@ -1395,6 +1395,17 @@ const de = {
     spy: 'Spion',
     target: 'Ziel',
     member: 'Mitglied',
+  },
+  resourceHints: {
+    deuterium: 'Deuterium verbraucht',
+    spent: 'Rohstoffe verbraucht',
+    raid: 'Geraidet',
+    arrival: 'Rohstoffe angekommen',
+    deuteriumTitle: 'Deuterium fehlt, Metall und Kristall nicht: vermutlich Galaxieansicht, Flugkosten oder Phalanx.',
+    spentTitle: 'Es fehlen Rohstoffe: etwas gebaut (auch aus der Bauschleife, also nicht unbedingt online), mit einer Flotte verschickt oder von anderen geraidet.',
+    raidTitle: 'Es fehlen Rohstoffe, und dazwischen gab es einen Kampf mit Beute.',
+    arrivalTitle: 'Mehr Rohstoffe, als die Produktion hergibt: Transport oder zurückgekehrte Flotte angekommen oder Bau abgebrochen.',
+    diff: 'Seit dem Bericht vom {time} gegenüber der Produktion mindestens: {diff}',
   },
   spy: {
     hint: 'Koordinate eingeben (oder unten einen Bericht wählen): Alle Spionageberichte der Allianz zu diesem Planet/Mond, mit Veränderungen zum jeweils vorherigen Bericht.',

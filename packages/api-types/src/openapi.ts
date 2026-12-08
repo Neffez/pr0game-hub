@@ -5509,7 +5509,31 @@ export type components = {
             /** @description Hub name of the member who synced it */
             reporter: string | null;
             fleetSave: components["schemas"]["FleetSaveGuess"];
+            resourceChange: components["schemas"]["ResourceChange"];
         };
+        /**
+         * @description What happened to the resources since the previous report with resources of the same planet or moon (at most 7
+         *     days before), beyond what production explains. A hint, no proof. Null when production explains the amounts or
+         *     it cannot be told: a planet needs the energy in both reports, buildings and research known from before and
+         *     after the interval, and the universe's resource speed.
+         */
+        ResourceChange: {
+            /** @description Time of the report compared with */
+            since: number;
+            /**
+             * @description deuterium: only deuterium was used (galaxy view, fuel, phalanx); spent: metal or crystal was used
+             *     (construction, also from the queue, or taken along by a fleet or an unknown raid); raid: resources are
+             *     missing and the group has a battle report with loot; arrival: more than production makes (transport,
+             *     returned fleet)
+             */
+            hints: ("deuterium" | "spent" | "raid" | "arrival")[];
+            /** @description Per resource at least that much more (positive) or less (negative) than production explains */
+            diff: {
+                901: number;
+                902: number;
+                903: number;
+            };
+        } | null;
         /**
          * @description When the player last took all metal and crystal from the planet (a fleet save that loaded everything): the
          *     seconds since the departure that the shown metal and crystal fit, given the production since (mines, power
@@ -6673,6 +6697,7 @@ export type components = {
             /** @description Hub name of the member who synced it */
             reporter: string | null;
             fleetSave: components["schemas"]["FleetSaveGuess"];
+            resourceChange: components["schemas"]["ResourceChange"];
         };
         Comment: {
             id: number;

@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-08',
+    items: [
+      {
+        kind: 'new',
+        de: 'Spionageberichte: Hinweise zeigen, was seit dem vorherigen Bericht passiert ist, z. B. „Deuterium verbraucht“ oder „Rohstoffe angekommen“.',
+        en: 'Spy reports: hints show what happened since the previous report, e.g. "Deuterium used" or "Resources arrived".',
+      },
+    ],
+  },
+  {
     date: '2026-12-05',
     items: [
       {

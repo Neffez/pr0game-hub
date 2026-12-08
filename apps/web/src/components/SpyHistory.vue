@@ -4,6 +4,7 @@ import type { Schema } from '../apiTypes';
 import { useI18n } from 'vue-i18n';
 import { useMobile, useUni } from '../composables';
 import ActionMenu, { type MenuItem } from './ActionMenu.vue';
+import ResourceHints from './ResourceHints.vue';
 import Hint from './Hint.vue';
 import { mergeFleetSaves } from '@pr0hub/core/production';
 import {
@@ -179,7 +180,7 @@ const ipm = computed(() => {
       <div v-for="tbl in tables" :key="tbl.cls" class="card sh-card">
         <h3>{{ tbl.label }}</h3>
         <div v-for="(row, ri) in tbl.rows" :key="row.report.id" class="sh-report" :class="{ older: ri > 0 }">
-          <div class="small muted"><span class="mono">{{ timeWithAge(row.report.report_time) }}</span><template v-if="row.report.reporter"> · {{ row.report.reporter }}</template></div>
+          <div class="small muted"><span class="mono">{{ timeWithAge(row.report.report_time) }}</span><template v-if="row.report.reporter"> · {{ row.report.reporter }}</template> <ResourceHints v-if="tbl.cls === 900" :change="row.report.resourceChange" /></div>
           <div class="sh-grid small">
             <template v-for="(x, i) in row.values" :key="i">
               <div v-if="x.v || x.diff" :title="name(tbl.columns[i])">
@@ -205,7 +206,7 @@ const ipm = computed(() => {
         </thead>
         <tbody>
           <tr v-for="row in tbl.rows" :key="row.report.id">
-            <td class="small mono">{{ timeWithAge(row.report.report_time) }}</td>
+            <td class="small"><span class="mono">{{ timeWithAge(row.report.report_time) }}</span><div v-if="tbl.cls === 900 && row.report.resourceChange"><ResourceHints :change="row.report.resourceChange" /></div></td>
             <td class="small muted">{{ row.report.reporter ?? '–' }}</td>
             <td v-for="(x, i) in row.values" :key="i" class="num" :class="{ faint: !x.v }">
               {{ fmt(x.v) }}

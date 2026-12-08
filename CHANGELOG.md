@@ -2,6 +2,15 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-08
+
+- Spy reports: hints about the resources since the previous report of the same planet or moon, in the history and the
+  latest reports: "Deuterium used", "Resources used", "Raided" and "Resources arrived". `resourceChange` in
+  `GET /api/{uni}/spy/{g}/{s}/{p}` and `GET /api/{uni}/spy-reports`; they do not count as activity.
+  - `resourceDeviation` in `@pr0hub/core/production`: how far the amounts lie outside the range production explains
+    (levels, research and energy of both reports, possible temperatures, storages, fusion reactor on or off). Planets
+    need buildings and research known from before and after the interval, else there is no hint.
+
 ## 2026-12-05
 
 - Build order: a deployment step can be saved without cargo (0 resources), to station just the ships on another

@@ -822,7 +822,7 @@ const en: typeof de = {
       form: { title: 'Find a target', text: 'Enter coordinates, choose planet or moon and how many reports: you see all reports of the target with the changes to the previous report, plus the action menu and comments on the target.' },
       onlySaves: { title: 'Only fleet saves', text: 'Shows only the latest reports with a worked-back fleet save.' },
       fleetSave: { title: 'Fleet save worked back', text: 'When metal and crystal of a report point to the same second the planet was empty, the player probably took everything along on a fleet save. The link takes the departure, the coordinates and their drives into the flight calculator: enter target and ships to see when the fleet is back.' },
-      recent: { title: 'Latest reports', text: 'The latest reports of all members; a click shows the history of that target. "Fleet save" marks reports with a worked-back departure.' },
+      recent: { title: 'Latest reports', text: 'The latest reports of all members; a click shows the history of that target. "Fleet save" marks reports with a worked-back departure, further hints show resources used or arrived since the previous report.' },
     },
     hostile: {
       intro: { title: 'Hostile espionage', text: 'Who is after you and the alliance? From the "espionage activity" messages, battle reports and fleet movements members sync.' },
@@ -1394,6 +1394,17 @@ const en: typeof de = {
     spy: 'Spy',
     target: 'Target',
     member: 'Member',
+  },
+  resourceHints: {
+    deuterium: 'Deuterium used',
+    spent: 'Resources used',
+    raid: 'Raided',
+    arrival: 'Resources arrived',
+    deuteriumTitle: 'Deuterium is missing, metal and crystal are not: probably galaxy view, fuel or phalanx.',
+    spentTitle: 'Resources are missing: something was built (also from the queue, so not necessarily online), sent away with a fleet or raided by others.',
+    raidTitle: 'Resources are missing, and there was a battle with loot in between.',
+    arrivalTitle: 'More resources than production makes: a transport or returning fleet arrived, or a construction was cancelled.',
+    diff: 'Since the report of {time}, compared with production at least: {diff}',
   },
   spy: {
     hint: "Enter a coordinate (or pick a report below): all of the alliance's spy reports for this planet/moon, with the changes against the previous report.",
