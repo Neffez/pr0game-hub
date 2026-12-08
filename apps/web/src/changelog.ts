@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-08',
     items: [
       {
+        kind: 'new',
+        de: 'Raid-Statistik: Angriffe mit einer einzelnen Spionagesonde, die nur ein Trümmerfeld legen, erscheinen nicht mehr in der Liste der Berichte.',
+        en: 'Raid statistics: attacks with a single espionage probe that only leave a debris field no longer appear in the list of reports.',
+      },
+      {
         kind: 'fix',
         de: 'Spionageberichte: Hinweise auf fehlende Rohstoffe sagen jetzt dazu, dass gedrosselte Minen sie fälschlich auslösen können.',
         en: 'Spy reports: hints about missing resources now say that mines turned down can trigger them wrongly.',

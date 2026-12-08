@@ -767,7 +767,7 @@ const de = {
       settleList: { title: 'Liste der Abrechnungen', text: 'Jeder Angriff und jedes Halten mit dem Stand der Abrechnung (wartet auf Daten, bereit zum Festschreiben, festgeschrieben, erledigt), der Zeit zum Verteilen und deinen offenen Lieferungen. Ein Klick öffnet die Abrechnung.' },
       statsFilter: { title: 'Zeitraum und Mitglied', text: 'Die Statistik für einen Zeitraum, für die ganze Allianz oder ein Mitglied.' },
       statsPlayers: { title: 'Pro Spieler', text: 'Je Spieler: Zahl der Raids, Beute, Verluste, Trümmerfeld und Deut, gesamt und pro Raid. Alle Tabellen hier lassen sich sortieren und einklappen.' },
-      statsReports: { title: 'Berichte', text: 'Die einzelnen Kampfberichte. Kämpfe auf eigenen Planeten zählen als Verteidigung und nicht zur Beute.' },
+      statsReports: { title: 'Berichte', text: 'Die einzelnen Kampfberichte. Kämpfe auf eigenen Planeten zählen als Verteidigung und nicht zur Beute. Angriffe mit einer einzelnen Spionagesonde, die nur ein Trümmerfeld legen, sind ausgeblendet.' },
       statsRecycling: { title: 'Recycling', text: 'Was aus Trümmerfeldern abgebaut wurde, aus den synchronisierten Recyclerberichten.' },
       statsMissiles: { title: 'Raketenangriffe', text: 'Raketenangriffe aus den „Raketeneinschlag“-Nachrichten.' },
       outro: { title: 'Wichtig: synchronisieren', text: 'Abrechnung und Statistik sind nur so vollständig wie die eingefügten Nachrichten: Jeder Teilnehmer synchronisiert nach dem Angriff seine Kampf-, Flottenrückkehr- und Recyclerberichte.' },

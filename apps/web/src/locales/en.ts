@@ -766,7 +766,7 @@ const en: typeof de = {
       settleList: { title: 'List of settlements', text: 'Every attack and hold with the state of its settlement (waiting for data, ready to finalize, finalized, done), the time left to distribute and your open deliveries. A click opens the settlement.' },
       statsFilter: { title: 'Period and member', text: 'The statistics for a period, for the whole alliance or one member.' },
       statsPlayers: { title: 'Per player', text: 'Per player: number of raids, loot, losses, debris and deuterium, in total and per raid. Every table here can be sorted and collapsed.' },
-      statsReports: { title: 'Reports', text: 'The single combat reports. Battles on own planets count as defense, not as loot.' },
+      statsReports: { title: 'Reports', text: 'The single combat reports. Battles on own planets count as defense, not as loot. Attacks with a single espionage probe that only leave a debris field are hidden.' },
       statsRecycling: { title: 'Recycling', text: 'What was recycled from debris fields, from the synced recycler reports.' },
       statsMissiles: { title: 'Missile attacks', text: 'Missile attacks from the "missile impact" messages.' },
       outro: { title: 'Important: sync', text: 'Settlements and statistics are only as complete as the pasted messages: after the attack every participant syncs their combat, fleet return and recycler reports.' },

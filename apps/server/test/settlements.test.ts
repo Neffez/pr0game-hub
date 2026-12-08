@@ -589,6 +589,23 @@ describe('raid settlements', () => {
   });
 });
 
+describe('battle reports in the raid statistics', () => {
+  it('hides lost attacks with a single espionage probe', async () => {
+    const insert = db.prepare(
+      `INSERT INTO battle_reports (group_id, user_id, dedupe_key, time, g, s, p, planet_type, outcome, lost_attacker, lost_defender,
+         loot_metal, loot_crystal, loot_deuterium, debris_metal, debris_crystal) VALUES (?, ?, ?, 1000, 3, 77, 7, 'planet', ?, ?, ?, 0, 0, 0, 0, 300)`,
+    );
+    insert.run(groupA, ids.carol, 'probe', 'lose', 1000, 0);
+    insert.run(groupA, ids.carol, 'bigger', 'lose', 4000, 0);
+    insert.run(groupA, ids.carol, 'damage', 'lose', 1000, 2000);
+    insert.run(groupA, ids.carol, 'won', 'win', 1000, 0);
+    const body = (await call('GET', '/raids?from=999&to=1001', as.dave)).json();
+    expect(body.reports.map((r: any) => r.dedupe_key).sort()).toEqual(['bigger', 'damage', 'won']);
+    expect(body.perUser).toMatchObject([{ raids: 4, lost: 7000 }]);
+    db.prepare('DELETE FROM battle_reports WHERE g = 3 AND s = 77').run();
+  });
+});
+
 describe('missile attacks in the raid statistics', () => {
   it('stores what an impact did, fills it into an impact synced without it and sums the attacks per member', async () => {
     db.prepare('DELETE FROM missile_impacts').run();
