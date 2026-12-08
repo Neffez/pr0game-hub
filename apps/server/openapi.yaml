@@ -2366,6 +2366,9 @@ components:
               resources: { type: object, additionalProperties: { type: number }, description: 'Resources 901-903 and net energy 911 at page time' }
               perHour: { type: object, additionalProperties: { type: number }, description: 'Production per hour (when the page showed it)' }
               production: { type: object, additionalProperties: { type: number }, description: Production setting of the mines in percent per resource }
+              energyLoss: { type: object, additionalProperties: { type: number }, description: 'Production per hour lost to missing energy, 901-903 (positive; only resources that lose some)' }
+              energyEfficiency: { type: number, description: Energy efficiency in percent (only below 100 %) }
+              satellitesNeeded: { type: integer, description: Solar satellites needed to cover the missing energy (only when energy is short) }
               building:
                 type: [object, 'null']
                 description: Building in the queue and its target level

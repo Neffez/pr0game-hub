@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-08
 
+- Empire page: support for the game's new energy rows.
+  - The parser reads the production lost to missing energy, the energy efficiency and the solar satellites needed per
+    planet (`energyLoss`, `energyEfficiency`, `satellitesNeeded` of the `EmpirePage` schema). The loss is no longer
+    mistaken for the production when "Production /h" is hidden.
+  - The empire view shows them at the energy of each planet and in the total.
 - Tests: the background refresh of the inactivity signals no longer fails when the clock moves on a second during the
   test run.
 - Raid statistics: the sums per player (`perUser` of `GET /api/{uni}/raids`) leave out the probe attacks that only leave

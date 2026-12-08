@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Imperium: Bei Energiemangel siehst du jetzt pro Planet, wie viel Produktion verloren geht und wie viele Solarsatelliten fehlen (nach dem nächsten Sync der Imperiumsseite).',
+        en: 'Empire: when energy is short, you now see per planet how much production is lost and how many solar satellites are missing (after the next sync of the empire page).',
+      },
+      {
+        kind: 'new',
         de: 'Raid-Statistik: Angriffe mit einer einzelnen Spionagesonde, die nur ein Trümmerfeld legen, erscheinen nicht mehr in den Berichten und zählen nicht mehr pro Spieler.',
         en: 'Raid statistics: attacks with a single espionage probe that only leave a debris field no longer appear in the reports or count per player.',
       },

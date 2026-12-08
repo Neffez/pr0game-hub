@@ -726,6 +726,27 @@ describe('galaxy + empire', () => {
     expect(rec.active).toEqual({ coords: { g: 1, s: 100, p: 12 }, type: 'planet', storage: { 901: 4325000, 902: 2350000, 903: 2350000 } });
   });
 
+  it('reads production lost to missing energy, efficiency and needed satellites of the empire page', () => {
+    const parse = (html: string) => (parsePage({ html }).records[0] as any);
+    const rec = parse(fixture('empire-energy.html'));
+    const [a, b, c] = rec.planets;
+    expect(rec.planets.map((p: any) => [p.name, p.type])).toEqual([['Alpha', 'planet'], ['Beta', 'planet'], ['Gamma', 'planet']]);
+    expect(a).toMatchObject({ temp: -26, resources: { 901: 169686, 903: 150610, 911: 37 }, perHour: { 901: 6645, 903: 1046 }, production: { 901: 100, 903: 70 }, building: { id: 1, level: 19 } });
+    for (const k of ['energyLoss', 'energyEfficiency', 'satellitesNeeded']) expect(a).not.toHaveProperty(k);
+    expect(b).toMatchObject({ perHour: { 901: 7187, 903: 1163 }, energyLoss: { 901: 523, 903: 85 }, energyEfficiency: 93.18, satellitesNeeded: 7, values: { 1: 19, 212: 12 } });
+    expect(c).toMatchObject({ production: { 901: 100, 903: 40 }, energyLoss: { 901: 106, 903: 10 }, energyEfficiency: 98.61, satellitesNeeded: 3, values: { 212: 2 } });
+    expect(rec.flying).toEqual({ 901: 4963, 903: 700 });
+    expect(rec.researchQueue).toMatchObject({ id: 124, level: 9, coords: { g: 1, s: 262, p: 11 } });
+    // "Produktion /h" hidden: the loss is no production
+    const hidden = parse(fixture('empire-energy.html').replace(/<br><span\s{5,}class="[^>]*>[^<]*<\/span>/g, ''));
+    expect(hidden.planets[1].perHour).toBeUndefined();
+    expect(hidden.planets[1].energyLoss).toEqual({ 901: 523, 903: 85 });
+    // negative production (fusion reactor) stays production
+    const negative = parse(fixture('empire-energy.html').replace(/1\.163 \/h/, '-1.163 /h').replace(/687 \/h/, '-687 /h'));
+    expect(negative.planets[1]).toMatchObject({ perHour: { 903: -1163 }, energyLoss: { 903: 85 } });
+    expect(negative.planets[2]).toMatchObject({ perHour: { 903: -687 }, production: { 903: 40 }, energyLoss: { 903: 10 } });
+  });
+
   it('parses empire', () => {
     const res = parsePage({ html: fixture('empire.html') });
     const rec = res.records[0] as any;

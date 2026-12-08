@@ -197,6 +197,24 @@ function totalsAt(now: number) {
     perHour: res.reduce((s, r) => s + r[i].perHour, 0),
   }));
 }
+/** what missing energy costs: production lost per hour, as "523 Metall/h, …"; empty without a loss */
+const lossList = (loss: Record<string, number>) => RES.filter((id) => loss[id]).map((id) => `${fmt(loss[id])} ${name(id)}/h`).join(', ');
+const lossText = (loss: Record<string, number>) => (lossList(loss) ? t('imperium.energyLoss', { list: lossList(loss) }) : '');
+const energyTitle = (p: EmpirePlanet) =>
+  [
+    p.energyEfficiency != null ? t('imperium.energyEfficiency', { n: fmt(p.energyEfficiency, 2) }) : '',
+    lossText(p.energyLoss ?? {}),
+    p.satellitesNeeded ? t('imperium.satellitesNeeded', { n: fmt(p.satellitesNeeded) }) : '',
+  ].filter(Boolean).join('\n') || undefined;
+const energyTotal = computed(() => {
+  const loss: Record<string, number> = {};
+  let satellites = 0;
+  for (const { p } of rows.value) {
+    for (const id of RES) loss[id] = (loss[id] ?? 0) + (p.energyLoss?.[id] ?? 0);
+    satellites += p.satellitesNeeded ?? 0;
+  }
+  return { loss: lossText(loss), satellites };
+});
 const flying = computed(() => empire.value?.data.flying ?? {});
 const missingPerHour = computed(() => rows.value.some((r) => r.p.type === 'planet' && !r.p.perHour));
 const hasLiveData = computed(() => rows.value.some((r) => r.p.resources));
@@ -499,6 +517,7 @@ useAutoTour('imperium', () => !!data.value);
         </div>
       </div>
       </Ticker>
+      <div v-if="energyTotal.loss" class="small warn">{{ energyTotal.loss }}</div>
     </div>
 
     <div v-for="r in rows" :key="r.key" class="card emp-card" :class="{ moon: r.p.type === 'moon' }">
@@ -510,6 +529,7 @@ useAutoTour('imperium', () => !!data.value);
         <Icon v-if="riskOf(r.p)" name="attack" :size="14" :class="riskLevel(riskOf(r.p)!) === 'high' ? 'neg' : 'warn'" :label="riskTitle(riskOf(r.p)!)" />
         <span v-if="r.energy != null" class="small" :class="r.energy < 0 ? 'neg' : 'muted'"><Icon name="bolt" :size="12" :label="name(911)" /> {{ fmt(r.energy) }}</span>
       </div>
+      <div v-if="energyTitle(r.p)" class="small warn emp-energy">{{ energyTitle(r.p) }}</div>
       <div class="emp-queues small">
         <span class="muted">{{ name(0) }}</span>
         <span>
@@ -617,7 +637,10 @@ useAutoTour('imperium', () => !!data.value);
               {{ short(v.value) }} <span class="faint">/ {{ short(v.cap) }}</span>
             </td>
           </Ticker>
-          <td class="num" :class="{ neg: (r.energy ?? 0) < 0 }">{{ r.energy == null ? '' : fmt(r.energy) }}</td>
+          <td class="num" :class="{ neg: (r.energy ?? 0) < 0 }" :title="energyTitle(r.p)">
+            {{ r.energy == null ? '' : fmt(r.energy) }}
+            <div v-if="r.p.satellitesNeeded" class="small warn">+{{ fmt(r.p.satellitesNeeded) }} {{ abbr(212) }}</div>
+          </td>
         </tr>
         <tr v-if="Object.keys(flying).length">
           <td class="muted">{{ t('imperium.flying') }}</td>
@@ -638,7 +661,9 @@ useAutoTour('imperium', () => !!data.value);
               {{ short(sum.value + (flying[RES[i]] ?? 0)) }} <span class="faint">/ {{ short(sum.cap) }}</span>
             </td>
           </Ticker>
-          <td />
+          <td class="num" :title="energyTotal.loss || undefined">
+            <span v-if="energyTotal.satellites" class="small warn">+{{ fmt(energyTotal.satellites) }} {{ abbr(212) }}</span>
+          </td>
         </tr>
       </tbody>
     </table>
@@ -660,6 +685,7 @@ useAutoTour('imperium', () => !!data.value);
 .emp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .emp-head .moon-tag { margin: 0; }
 .emp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emp-energy { white-space: pre-line; }
 .emp-queues { display: grid; grid-template-columns: auto 1fr auto; gap: 3px 10px; align-items: baseline; }
 .emp-queues > span:nth-child(3n + 2) { min-width: 0; overflow-wrap: anywhere; }
 .emp-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

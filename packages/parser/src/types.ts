@@ -269,6 +269,12 @@ export interface EmpirePlanet {
   perHour?: Record<number, number>;
   /** production setting of the mines in percent per resource 901-903 (with "Produktion /h", page source only) */
   production?: Record<number, number>;
+  /** production per hour lost to missing energy, 901-903 (positive; only resources that lose some) */
+  energyLoss?: Record<number, number>;
+  /** energy efficiency in percent (only below 100 %) */
+  energyEfficiency?: number;
+  /** solar satellites needed to cover the missing energy (only when energy is short) */
+  satellitesNeeded?: number;
   /** building in the queue (⬆): element and target level */
   building?: { id: number; level: number } | null;
   /** ships/defense in the shipyard queue (⬆): element -> amount */

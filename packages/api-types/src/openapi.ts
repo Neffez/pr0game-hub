@@ -5371,6 +5371,14 @@ export type components = {
                 production?: {
                     [key: string]: number;
                 };
+                /** @description Production per hour lost to missing energy, 901-903 (positive; only resources that lose some) */
+                energyLoss?: {
+                    [key: string]: number;
+                };
+                /** @description Energy efficiency in percent (only below 100 %) */
+                energyEfficiency?: number;
+                /** @description Solar satellites needed to cover the missing energy (only when energy is short) */
+                satellitesNeeded?: number;
                 /** @description Building in the queue and its target level */
                 building?: {
                     id: number;

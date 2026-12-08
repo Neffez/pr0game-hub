@@ -42,6 +42,19 @@ export function parseEmpireHtml($: CheerioAPI): EmpireRecord | null {
     const label = $(cells[0]).text().trim();
     const values = cells.slice(2).map((td) => $(td).text().trim());
     if (/^(Temperatur|Temperature)$/.test(label)) values.forEach((v, i) => (planets[i].temp = parseNumber(v.replace(/°C/, '')) ?? undefined));
+    if (/^(Energieeffizienz|Energy efficiency)$/i.test(label)) {
+      values.forEach((v, i) => {
+        const m = v.match(/(\d+)(?:[.,](\d+))?\s*%/);
+        if (m) planets[i].energyEfficiency = Number(`${m[1]}.${m[2] ?? 0}`);
+      });
+    }
+    // "Benötigte Solarsatelliten"; the ship's own row has a data-info
+    if (!$(tr).attr('data-info') && /\b(Solarsatelliten|solar satellites)\b/i.test(label)) {
+      values.forEach((v, i) => {
+        const n = parseNumber(v);
+        if (n) planets[i].satellitesNeeded = n;
+      });
+    }
     if (/^(Felder|Fields)$/.test(label)) {
       values.forEach((v, i) => {
         const m = v.match(/([\d.,]+)\s*\/\s*([\d.,]+)/);
@@ -78,7 +91,16 @@ export function parseEmpireHtml($: CheerioAPI): EmpireRecord | null {
       cells.slice(2).forEach((td, i) => {
         if (!planets[i]) return;
         (planets[i].resources ??= {})[id] = parseNumber(firstSpanOrText($, td)) ?? 0;
-        const span = $(td).find('span').filter((_, sp) => /\/h/.test($(sp).text())).first();
+        const hourly = $(td).find('span').filter((_, sp) => /\/h/.test($(sp).text()));
+        // production lost to missing energy: a negative value with a tooltip; the tooltip of a production setting
+        // (also on negative production) has a percentage instead
+        const isLoss = (sp: (typeof hourly)[number]) => {
+          const tip = $(sp).attr('data-tooltip-content');
+          return tip != null && !/\d\s*%/.test(tip) && /^\s*-/.test($(sp).text());
+        };
+        const loss = parseNumber(hourly.filter((_, sp) => isLoss(sp)).first().text());
+        if (loss) (planets[i].energyLoss ??= {})[id] = -loss;
+        const span = hourly.filter((_, sp) => !isLoss(sp)).first();
         const perHour = span.text();
         if (perHour) (planets[i].perHour ??= {})[id] = parseNumber(perHour.replace('/h', '')) ?? 0;
         // the mine's production setting: below 100 % the game puts it in a tooltip ("Aktuelle Produktion 50 %")
