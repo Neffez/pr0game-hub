@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-08
 
+- Tests: the background refresh of the inactivity signals no longer fails when the clock moves on a second during the
+  test run.
 - Raid statistics: the sums per player (`perUser` of `GET /api/{uni}/raids`) leave out the probe attacks that only leave
   a debris field, too.
 - Raid statistics: the report list (`reports` of `GET /api/{uni}/raids`) leaves out lost attacks with a single espionage

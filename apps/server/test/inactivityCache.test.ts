@@ -135,7 +135,8 @@ describe('precomputed inactivity signals', () => {
     expect(refreshSignals(db, group, collect)).toBe(1);
     expect(collected).toEqual([group]);
     expect(dirty()).toBe(0);
-    const c = counting(ctxOf(alice));
+    // the refresh runs at the real clock, which may be past T by now: a request before it would not use its signals
+    const c = counting(ctxOf(alice, T + 60));
     c.get();
     expect(c.count).toBe(0);
   });
