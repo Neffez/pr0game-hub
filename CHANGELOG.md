@@ -4,8 +4,10 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-08
 
+- Raid statistics: the sums per player (`perUser` of `GET /api/{uni}/raids`) leave out the probe attacks that only leave
+  a debris field, too.
 - Raid statistics: the report list (`reports` of `GET /api/{uni}/raids`) leaves out lost attacks with a single espionage
-  probe, flown only to leave a debris field for recyclers; the sums per player still include them.
+  probe, flown only to leave a debris field for recyclers.
 - Spy reports: the hint "Raided" also covers raids by others, without a battle report in the hub: metal or crystal is
   missing and defense (missiles aside) or solar satellites were lost since the previous report.
 - Spy reports: hints about missing resources carry a question mark and say, in the tooltip and above the history, that

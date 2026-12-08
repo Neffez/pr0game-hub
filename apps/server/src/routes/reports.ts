@@ -140,13 +140,14 @@ export function reportsRoutes(app: FastifyInstance, db: DB) {
          ORDER BY COALESCE(b.time, b.created_at) DESC`,
       )
       .all(ctx.groupId, from, to, ctx.universe.settings.positions) as any[];
-    const raids = rows.map((r) => ({ ...r, defense: own.get(r.user_id)?.has(`${r.g}:${r.s}:${r.p}`) ?? false }));
+    const battles = rows.map((r) => ({ ...r, defense: own.get(r.user_id)?.has(`${r.g}:${r.s}:${r.p}`) ?? false }));
 
     // an attack with a single espionage probe only leaves a debris field, so recyclers can start before the real
-    // attack hits: not worth listing (its loss still counts in the sums)
+    // attack hits: no raid, neither listed nor counted
     const probeCost = (unitCost(210, catalogOfGroup(db, ctx.groupId)) ?? []).reduce((a, b) => a + b, 0);
     const debrisProbe = (r: any) =>
       !r.defense && r.outcome === 'lose' && probeCost > 0 && r.lost_attacker === probeCost && r.lost_defender === 0;
+    const raids = battles.filter((r) => !debrisProbe(r));
 
     const perUser = new Map<number | null, any>();
     for (const r of raids.filter((x) => !x.defense)) {
@@ -211,7 +212,7 @@ export function reportsRoutes(app: FastifyInstance, db: DB) {
       missilePerUser.set(r.user_id, e);
     }
     return {
-      from, to, perUser: [...perUser.values()], reports: raids.filter((r) => !debrisProbe(r)).slice(0, 500),
+      from, to, perUser: [...perUser.values()], reports: raids.slice(0, 500),
       recyclePerUser: [...recyclePerUser.values()], recycling: recycling.slice(0, 500),
       missilePerUser: [...missilePerUser.values()], missiles: missiles.slice(0, 500),
     };

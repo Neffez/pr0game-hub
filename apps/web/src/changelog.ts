@@ -20,8 +20,8 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
-        de: 'Raid-Statistik: Angriffe mit einer einzelnen Spionagesonde, die nur ein Trümmerfeld legen, erscheinen nicht mehr in der Liste der Berichte.',
-        en: 'Raid statistics: attacks with a single espionage probe that only leave a debris field no longer appear in the list of reports.',
+        de: 'Raid-Statistik: Angriffe mit einer einzelnen Spionagesonde, die nur ein Trümmerfeld legen, erscheinen nicht mehr in den Berichten und zählen nicht mehr pro Spieler.',
+        en: 'Raid statistics: attacks with a single espionage probe that only leave a debris field no longer appear in the reports or count per player.',
       },
       {
         kind: 'fix',
