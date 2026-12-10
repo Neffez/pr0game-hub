@@ -143,3 +143,58 @@ export function fleetSaveOptions(input: FleetSaveInput): FleetSaveOption[] {
   }
   return out.sort((a, b) => a.late - b.late || a.cost - b.cost || b.speed - a.speed);
 }
+
+/** A window of Unix seconds (both ends included). */
+export interface SecondsWindow {
+  from: number;
+  to: number;
+}
+
+export interface FleetSaveReturn {
+  target: SaveTarget;
+  /** speed in percent */
+  speed: number;
+  /** one-way flight seconds (float, like the game) */
+  duration: number;
+  /** arrival at the target: the end of a deploy */
+  arrival: SecondsWindow;
+  /** landing back home after a transport, recycling or colonization without a stay */
+  home: SecondsWindow;
+}
+
+export interface FleetSaveReturnInput {
+  universe: Universe;
+  /** the body the fleet left */
+  from: Coords;
+  /** when it left (e.g. from the resources of spy reports) */
+  departure: SecondsWindow;
+  /** speed of the slowest ship of the saved fleet (`shipSpeed` with the owner's drives) */
+  speed: number;
+  targets: SaveTarget[];
+  speeds?: readonly number[];
+}
+
+/**
+ * The other way round of `fleetSaveOptions`, for someone else's fleet save: it left at a known time (window) to an
+ * assumed target at an assumed speed; when does it arrive there and when is it back home. One entry per target and
+ * speed (fastest first), times like the game's `flightTimes` for both ends of the departure window.
+ */
+export function fleetSaveReturns(input: FleetSaveReturnInput): FleetSaveReturn[] {
+  const { universe: u, from, departure, speed } = input;
+  if (!(speed > 0) || departure.to < departure.from) return [];
+  const out: FleetSaveReturn[] = [];
+  for (const target of input.targets) {
+    const dist = distance(u, from, target.coords);
+    for (const percent of input.speeds ?? SPEED_PERCENTS) {
+      const duration = flightDuration(u, dist, speed, percent);
+      const early = flightTimes(departure.from, duration);
+      const late = flightTimes(departure.to, duration);
+      out.push({
+        target, speed: percent, duration,
+        arrival: { from: early.arrival, to: late.arrival },
+        home: { from: early.home, to: late.home },
+      });
+    }
+  }
+  return out;
+}

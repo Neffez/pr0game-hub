@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-10',
     items: [
       {
+        kind: 'new',
+        de: 'Spionage: Bei einem erkannten Fleetsave rechnet „Rückkehr berechnen“ aus, wann die Flotte zurück ist. Du wählst ein vermutetes Ziel (Mond, anderer Planet, TF oder eigene Koordinaten) und das langsamste Schiff und siehst Ankunft und Rückkehr für jede Geschwindigkeit. Jede Zeile öffnet den Flugzeitrechner mit allem vorausgefüllt.',
+        en: 'Espionage: for a detected fleet save, "Work out the return" shows when the fleet is back. Pick an assumed target (moon, another planet, debris field or own coordinates) and the slowest ship and see arrival and return for every speed. Each row opens the flight calculator with everything filled in.',
+      },
+      {
         kind: 'fix',
         de: 'Expeditionsrechner: Deine eigenen Folgeflüge zählen jetzt zur Abgrasung des Systems. Schnelle Flotten, die allein mehr als 10 Expos am Tag in ein System schicken, bekommen die Chance auf „nichts“ in Ertrag pro Stunde und Optimierer eingerechnet. Neu: „Zielsysteme im Wechsel“, und der Hinweis zeigt, wie die Zahl der Expos zustande kommt.',
         en: 'Expedition calculator: your own repeated flights now count to the depletion of the system. Fast fleets that send more than 10 expeditions a day to one system on their own get the chance of "nothing" in the yield per hour and the optimizer. New: "Target systems in turn", and the note shows how the number of expeditions comes about.',
