@@ -108,6 +108,8 @@ export interface Evaluation {
   depleted: number;
   /** expeditions to the target within 24 hours that the depletion counts (own repeated ones included) */
   traffic: number;
+  /** with `repeat`: own waves per day to each target system */
+  wavesPerDay?: number;
   events: EventOutcome[];
   expected: {
     resources: [number, number, number];
@@ -314,6 +316,7 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
   }
 
   let traffic = settings.traffic ?? 0;
+  let wavesPerDay: number | undefined;
   let depleted = settings.depleted ?? depletionChance(traffic);
   const repeat = settings.repeat;
   if (repeat) {
@@ -322,14 +325,16 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
     const deckSeconds = events.reduce((s, e) => s + e.chance * e.seconds, 0);
     const systems = Math.max(1, Math.floor(repeat.systems ?? 1));
     depleted = 0;
+    let perDay = 0;
     for (let round = 0; round < 8; round++) {
       const hours = (depleted * home + (1 - depleted) * deckSeconds) / 3600;
-      const perDay = (repeat.wavesPerDay ?? (hours > 0 ? 24 / hours : 1)) / systems;
+      perDay = (repeat.wavesPerDay ?? (hours > 0 ? 24 / hours : 1)) / systems;
       const next = steadyDepletion(Math.max(0, repeat.others), repeat.wave, perDay);
       traffic = next.traffic;
       if (next.depleted === depleted) break;
       depleted = next.depleted;
     }
+    wavesPerDay = perDay;
   }
   for (const e of events) e.chance *= 1 - depleted;
   if (depleted > 0) events.unshift({ ...blank('Nothing', 'None', depleted), depleted: true });
@@ -362,6 +367,7 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
     trip,
     depleted,
     traffic,
+    ...(wavesPerDay !== undefined ? { wavesPerDay } : {}),
     events,
     expected,
     hours,

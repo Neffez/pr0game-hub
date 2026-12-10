@@ -345,7 +345,8 @@ function notes(e) {
   list.push(['', t('noteFindable', {list: e.findable.map(function (id) { return elementName(id, lang(), true); }).join(', ')})]);
   if (!S.fleet[210]) list.push(['', t('noteNoProbe')]);
   if (e.depleted > 0) {
-    list.push(['warn', t('noteDepleted', {n: pct(e.depleted), t: dec(Math.round(e.traffic * 10) / 10)})]);
+    var round1 = function (v) { return dec(Math.round(v * 10) / 10); };
+    list.push(['warn', t('noteDepleted', {n: pct(e.depleted), t: round1(e.traffic), w: round1(e.wavesPerDay || 0), h: fmtDur(e.hours * 3600), s: S.slots, o: S.traffic})]);
     var enough = S.night ? 0 : systemsBelowLimit();
     if (enough) list.push(['', t('noteSystems', {n: enough})]);
   }

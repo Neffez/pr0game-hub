@@ -20,8 +20,8 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
-        de: 'Expeditionsrechner: Deine eigenen Folgeflüge zählen jetzt zur Abgrasung des Systems. Schnelle Flotten, die allein mehr als 10 Expos am Tag in ein System schicken, bekommen die Chance auf „nichts“ in Ertrag pro Stunde und Optimierer eingerechnet. Neu: „Zielsysteme im Wechsel“.',
-        en: 'Expedition calculator: your own repeated flights now count to the depletion of the system. Fast fleets that send more than 10 expeditions a day to one system on their own get the chance of "nothing" in the yield per hour and the optimizer. New: "Target systems in turn".',
+        de: 'Expeditionsrechner: Deine eigenen Folgeflüge zählen jetzt zur Abgrasung des Systems. Schnelle Flotten, die allein mehr als 10 Expos am Tag in ein System schicken, bekommen die Chance auf „nichts“ in Ertrag pro Stunde und Optimierer eingerechnet. Neu: „Zielsysteme im Wechsel“, und der Hinweis zeigt, wie die Zahl der Expos zustande kommt.',
+        en: 'Expedition calculator: your own repeated flights now count to the depletion of the system. Fast fleets that send more than 10 expeditions a day to one system on their own get the chance of "nothing" in the yield per hour and the optimizer. New: "Target systems in turn", and the note shows how the number of expeditions comes about.',
       },
     ],
   },

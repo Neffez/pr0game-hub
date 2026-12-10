@@ -60,6 +60,9 @@ describe('expedition calculator glue', () => {
     const e = evaluateState(s, U);
     expect(e.traffic).toBeGreaterThan(10);
     expect(e.depleted).toBeGreaterThan(0);
+    // the waves a day come from the expected hours away, each with three expeditions
+    expect(e.wavesPerDay).toBeCloseTo(24 / e.hours, 6);
+    expect(e.traffic).toBeCloseTo(e.wavesPerDay! * 3, 6);
     // spread over enough systems the waves stay below the limit
     expect(evaluateState({ ...s, systems: 20 }, U).depleted).toBe(0);
   });

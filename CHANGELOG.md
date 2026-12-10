@@ -8,6 +8,8 @@ Every commit adds its changes here, newest first, grouped by date.
   whenever it is back (a night expedition once a day), "Expos at once" per wave; a fast fleet that reaches more than
   10 expeditions a day to one system on its own now gets the chance of "nothing" in its yield per hour and in the
   optimizer.
+  - The depletion note shows how the expeditions per day come about: waves a day from the expected (not the nominal)
+    hours away, times "Expos at once", plus other players' (`Evaluation.wavesPerDay`).
   - New field "Target systems in turn" (link key `sy`) spreads the waves over several systems; a note tells how many
     systems keep them below the limit. "Others' expos" now means other players' expeditions only.
   - `@pr0hub/expedition`: `ExpoSettings.repeat` and `steadyDepletion` (steady depletion of repeated waves, the waves per
