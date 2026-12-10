@@ -11,7 +11,7 @@ describe('expedition calculator glue', () => {
   it('round-trips a share link without the pasted planets', () => {
     const s = emptyState();
     Object.assign(s, {
-      topPoints: 123_456_789, from: [1, 100, 8], target: [1, 120], hold: 2, speed: 80, traffic: 12, metalChance: 60, crystalChance: 30,
+      topPoints: 123_456_789, from: [1, 100, 8], target: [1, 120], hold: 2, speed: 80, traffic: 12, systems: 3, metalChance: 60, crystalChance: 30,
       research: { 109: 12, 110: 11, 111: 13, 115: 16, 117: 12, 118: 9, 124: 16 }, fleet: { 203: 200, 204: 635, 207: 1, 210: 1 },
       available: { 203: 900, 204: 3000 }, goal: 'cheapest', cargo: 'Medium', probe: false, lead: 207, slots: 4, night: '06:45', use: { 209: true, 203: false },
     });
@@ -51,6 +51,17 @@ describe('expedition calculator glue', () => {
     expect(tripInput(s, { ...U, expo_hold_multiplier: 2 }).stayHours).toBe(0.5);
     expect(expeditionSlots(s)).toBe(3);
     expect(holdBlocks(s)).toBe(9);
+  });
+
+  it('counts the own repeated waves to the depletion', () => {
+    const s = emptyState();
+    Object.assign(s, { topPoints: 2e8, research: { 115: 10, 117: 8, 118: 6, 124: 9 }, fleet: { 203: 200, 204: 635, 210: 1 }, slots: 3 });
+    // a flight within the system: back within the hour, three expeditions per wave
+    const e = evaluateState(s, U);
+    expect(e.traffic).toBeGreaterThan(10);
+    expect(e.depleted).toBeGreaterThan(0);
+    // spread over enough systems the waves stay below the limit
+    expect(evaluateState({ ...s, systems: 20 }, U).depleted).toBe(0);
   });
 
   it('reads the browser copy of the empire page with ships in flight', () => {

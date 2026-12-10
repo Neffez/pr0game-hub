@@ -11,9 +11,9 @@ import type { Fight } from '@pr0hub/battle';
 import { drivesFromResearch } from '@pr0hub/flight';
 import { capTier, DEFAULT_RATES, expoPoints, fleetPoints, type Fleet, type Rates } from './caps.js';
 import { combatOutcomes } from './combat.js';
-import { evaluate, type ExpoSettings } from './evaluate.js';
+import { evaluate, waveDepletion, type ExpoSettings } from './evaluate.js';
 import { applyShipChoice, ESCORT_SHIPS, optimizeFleet, perExpedition, sendable, type Candidate, type CargoTarget, type Goal } from './optimize.js';
-import { nextDeck, waveDepletion } from './plan.js';
+import { nextDeck } from './plan.js';
 import { expeditionTrip, nextTime, nightTrip, type NightOptions, type TripInput } from './trip.js';
 
 export type Coords3 = [number, number, number];

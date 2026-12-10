@@ -43,8 +43,22 @@ export interface ExpoSettings {
   traffic?: number;
   /** chance (0-1) that the system is depleted, instead of the one of `traffic` (e.g. averaged over a wave, see `waveDepletion`) */
   depleted?: number;
+  /** the same expedition flown again and again: the depletion its own flights cause (overrides `traffic` and `depleted`) */
+  repeat?: Repeat;
   rates?: Rates;
   units?: UnitCatalog;
+}
+
+/**
+ * Waves of the same fleet flown one after the other: `wave` expeditions sent at once, each wave to the next of
+ * `systems` target systems in turn, `wavesPerDay` waves (default: as often as the fleet is back, 24 h over the
+ * expected hours away), `others` expeditions of other players to the target within 24 hours.
+ */
+export interface Repeat {
+  others: number;
+  wave: number;
+  systems?: number;
+  wavesPerDay?: number;
 }
 
 /** Flight of the expedition: one-way seconds, holding seconds and deuterium. */
@@ -92,6 +106,8 @@ export interface Evaluation {
   trip: Trip;
   /** chance (0-1) that the system is depleted and nothing happens */
   depleted: number;
+  /** expeditions to the target within 24 hours that the depletion counts (own repeated ones included) */
+  traffic: number;
   events: EventOutcome[];
   expected: {
     resources: [number, number, number];
@@ -121,6 +137,31 @@ export function depletionPercent(traffic: number): number {
 
 /** random_int(0, 100) < percent */
 export const depletionChance = (traffic: number) => depletionPercent(traffic) / 101;
+
+/**
+ * Average chance (0-1) that the system is depleted for a wave of `wave` expeditions to the same system after `known`
+ * others within 24 hours: the k-th of the wave counts known + k expeditions.
+ */
+export function waveDepletion(known: number, wave = 1): number {
+  const n = Math.max(1, Math.floor(wave));
+  let sum = 0;
+  for (let k = 1; k <= n; k++) sum += depletionChance(Math.max(0, known) + k);
+  return sum / n;
+}
+
+/**
+ * Depletion of repeated waves once they run steadily: a wave to a system that gets `perDay` waves within 24 hours
+ * finds the earlier ones of the last 24 hours (perDay - 1 on average, the whole numbers around it weighted) and
+ * `others` foreign expeditions there.
+ */
+export function steadyDepletion(others: number, wave: number, perDay: number): { depleted: number; traffic: number } {
+  const n = Math.max(1, Math.floor(wave));
+  const earlier = Math.max(0, perDay - 1);
+  const lo = Math.floor(earlier);
+  const f = earlier - lo;
+  const at = (waves: number) => waveDepletion(others + waves * n, n);
+  return { depleted: (1 - f) * at(lo) + (f > 0 ? f * at(lo + 1) : 0), traffic: others + (earlier + 1) * n };
+}
 
 /** Return factor of fast and slow cards (`getSizeFactor`). */
 export const TIME_FACTORS: Record<Size, number> = { Small: 2, Medium: 3, Big: 5 };
@@ -223,7 +264,6 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
   const value = dse(fleetCost(clean, units), rates);
   const deck = (settings.deck ?? DEFAULT_DECK).filter((c) => c.count > 0);
   const total = deck.reduce((s, c) => s + c.count, 0);
-  const depleted = settings.depleted ?? depletionChance(settings.traffic ?? 0);
   const back = Math.floor(trip.oneWay);
   const out = Math.floor(trip.oneWay) + trip.stay;
   const home = out + back;
@@ -242,9 +282,9 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
     loss: 0,
     seconds: home,
   });
-  if (depleted > 0) events.push({ ...blank('Nothing', 'None', depleted), depleted: true });
+  // the deck's cards with their shares; scaled by the chance that the system is not depleted below
   for (const card of deck) {
-    const e = blank(card.type, card.size, total ? (card.count / total) * (1 - depleted) : 0);
+    const e = blank(card.type, card.size, total ? card.count / total : 0);
     const size = isSize(card.size) ? card.size : null;
     if (card.type === 'Res' && size) {
       const find = resourceFind(size, points, cargo, caps.resources, settings.metalChance, settings.crystalChance);
@@ -273,6 +313,27 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
     events.push(e);
   }
 
+  let traffic = settings.traffic ?? 0;
+  let depleted = settings.depleted ?? depletionChance(traffic);
+  const repeat = settings.repeat;
+  if (repeat) {
+    // the waves per day depend on the hours away, which depend on the depletion (nothing happens: no faster or
+    // slower return): a few rounds settle it
+    const deckSeconds = events.reduce((s, e) => s + e.chance * e.seconds, 0);
+    const systems = Math.max(1, Math.floor(repeat.systems ?? 1));
+    depleted = 0;
+    for (let round = 0; round < 8; round++) {
+      const hours = (depleted * home + (1 - depleted) * deckSeconds) / 3600;
+      const perDay = (repeat.wavesPerDay ?? (hours > 0 ? 24 / hours : 1)) / systems;
+      const next = steadyDepletion(Math.max(0, repeat.others), repeat.wave, perDay);
+      traffic = next.traffic;
+      if (next.depleted === depleted) break;
+      depleted = next.depleted;
+    }
+  }
+  for (const e of events) e.chance *= 1 - depleted;
+  if (depleted > 0) events.unshift({ ...blank('Nothing', 'None', depleted), depleted: true });
+
   const expected: Evaluation['expected'] = { resources: [0, 0, 0], ships: {}, lost: {}, gain: 0, loss: 0, fuel: trip.fuel, net: 0 };
   let seconds = 0;
   for (const e of events) {
@@ -300,6 +361,7 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
     value,
     trip,
     depleted,
+    traffic,
     events,
     expected,
     hours,

@@ -174,6 +174,7 @@ function syncInputs() {
   set($('#fromIn'), S.from ? S.from.join(':') : '');
   set($('#targetIn'), S.target ? S.target.join(':') : '');
   set($('#trafficIn'), String(S.traffic));
+  set($('#systemsIn'), String(S.systems));
   set($('#speedIn'), String(S.speed));
   $('#nightChk').checked = !!S.night;
   $('#nightRow').hidden = !S.night;
@@ -343,10 +344,20 @@ function notes(e) {
   else if (e.cargo - big >= (units.capacity[203] || 25000)) list.push(['', t('noteCargoOver', {n: short(e.cargo - big)})]);
   list.push(['', t('noteFindable', {list: e.findable.map(function (id) { return elementName(id, lang(), true); }).join(', ')})]);
   if (!S.fleet[210]) list.push(['', t('noteNoProbe')]);
-  if (e.depleted > 0) list.push(['warn', t('noteDepleted', {n: pct(e.depleted)})]);
+  if (e.depleted > 0) {
+    list.push(['warn', t('noteDepleted', {n: pct(e.depleted), t: dec(Math.round(e.traffic * 10) / 10)})]);
+    var enough = S.night ? 0 : systemsBelowLimit();
+    if (enough) list.push(['', t('noteSystems', {n: enough})]);
+  }
   if (!S.from) list.push(['', t('noteNoStart')]);
   if (combat.error) list.push(['err', t('noteBattleError', {msg: combat.error})]);
   return list;
+}
+
+/* Fewest target systems in turn that keep the own waves below the depletion, 0 when the others alone deplete it. */
+function systemsBelowLimit() {
+  for (var k = S.systems + 1; k <= 30; k++) if (evaluateState(Object.assign({}, S, {systems: k}), U).depleted === 0) return k;
+  return 0;
 }
 
 function bar(label, value, target, markers, valueText) {
@@ -555,6 +566,8 @@ function bind() {
       update();
     } else if (el.id === 'trafficIn') {
       S.traffic = Math.max(0, parseInt(el.value, 10) || 0); update();
+    } else if (el.id === 'systemsIn') {
+      S.systems = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); update();
     } else if (el.id === 'slotsIn') {
       S.slots = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); update();
     } else if (el.id === 'metalIn' || el.id === 'crystalIn') {
@@ -575,7 +588,7 @@ function bind() {
   });
   document.addEventListener('focusout', function (e) {
     var el = e.target;
-    if (el.dataset && (el.dataset.fleet || el.dataset.avail || el.dataset.tech) || el.id === 'topIn' || el.id === 'metalIn' || el.id === 'crystalIn' || el.id === 'runsIn' || el.id === 'slotsIn') syncInputs();
+    if (el.dataset && (el.dataset.fleet || el.dataset.avail || el.dataset.tech) || el.id === 'topIn' || el.id === 'metalIn' || el.id === 'crystalIn' || el.id === 'runsIn' || el.id === 'slotsIn' || el.id === 'systemsIn') syncInputs();
   });
   $('#cands').addEventListener('click', function (e) {
     var b = e.target.closest('[data-take]');

@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-10',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Expeditionsrechner: Deine eigenen Folgeflüge zählen jetzt zur Abgrasung des Systems. Schnelle Flotten, die allein mehr als 10 Expos am Tag in ein System schicken, bekommen die Chance auf „nichts“ in Ertrag pro Stunde und Optimierer eingerechnet. Neu: „Zielsysteme im Wechsel“.',
+        en: 'Expedition calculator: your own repeated flights now count to the depletion of the system. Fast fleets that send more than 10 expeditions a day to one system on their own get the chance of "nothing" in the yield per hour and the optimizer. New: "Target systems in turn".',
+      },
+    ],
+  },
+  {
     date: '2026-12-08',
     items: [
       {

@@ -2,6 +2,17 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-10
+
+- Expedition calculator: the depletion counts the fleet's own repeated flights. The fleet is assumed to fly again
+  whenever it is back (a night expedition once a day), "Expos at once" per wave; a fast fleet that reaches more than
+  10 expeditions a day to one system on its own now gets the chance of "nothing" in its yield per hour and in the
+  optimizer.
+  - New field "Target systems in turn" (link key `sy`) spreads the waves over several systems; a note tells how many
+    systems keep them below the limit. "Others' expos" now means other players' expeditions only.
+  - `@pr0hub/expedition`: `ExpoSettings.repeat` and `steadyDepletion` (steady depletion of repeated waves, the waves per
+    day from the expected hours away), `Evaluation.traffic`; `waveDepletion` moved to `evaluate.ts`.
+
 ## 2026-12-08
 
 - Raid planner: holds can be planned ahead, without a hostile attack: "New plan" offers attack or hold
