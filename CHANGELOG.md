@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-10
 
+- Fix a flaky server test of the freshness: both answers it compares are taken at one frozen clock, so the age of a
+  page no longer differs by the second between the two requests.
 - Expedition calculator: the depletion counts the fleet's own repeated flights. The fleet is assumed to fly again
   whenever it is back (a night expedition once a day), "Expos at once" per wave; a fast fleet that reaches more than
   10 expeditions a day to one system on its own now gets the chance of "nothing" in its yield per hour and in the

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 process.env.WEB_DIR = '/nonexistent';
 
@@ -80,8 +80,15 @@ describe('freshness', () => {
     db.prepare('INSERT INTO group_members (group_id, user_id) VALUES (?, ?)').run(group, dave);
     db.prepare("INSERT INTO building_snapshots (group_id, user_id, g, s, p, planet_type, page_time, data) VALUES (?, ?, 1, 100, 4, 'planet', ?, '{}')").run(group, dave, now());
     db.prepare("INSERT INTO research_snapshots (group_id, user_id, g, s, p, planet_type, page_time, data) VALUES (?, ?, 1, 100, 4, 'planet', ?, '{}')").run(group, dave, now());
-    const own = (await getJson('u8/sync-hints')).freshness;
-    const all = (await getJson('u8/alliance-health', admin)).members.find((m: any) => m.userId === carolId).freshness;
+    // one clock for both answers: the pages' age must not differ by the second between the requests
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    let own, all;
+    try {
+      own = (await getJson('u8/sync-hints')).freshness;
+      all = (await getJson('u8/alliance-health', admin)).members.find((m: any) => m.userId === carolId).freshness;
+    } finally {
+      vi.useRealTimers();
+    }
     expect(own).toEqual(all);
     expect(own.parts.find((p: any) => p.key === 'buildings').value).toBe(0);
   });
