@@ -20,8 +20,8 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
-        de: 'Spionage: Bei einem erkannten Fleetsave rechnet „Rückkehr berechnen“ aus, wann die Flotte zurück ist. Du wählst ein vermutetes Ziel (Mond, anderer Planet, TF oder eigene Koordinaten) und das langsamste Schiff und siehst Ankunft und Rückkehr für jede Geschwindigkeit. Jede Zeile öffnet den Flugzeitrechner mit allem vorausgefüllt.',
-        en: 'Espionage: for a detected fleet save, "Work out the return" shows when the fleet is back. Pick an assumed target (moon, another planet, debris field or own coordinates) and the slowest ship and see arrival and return for every speed. Each row opens the flight calculator with everything filled in.',
+        de: 'Spionage: Bei einem erkannten Fleetsave rechnet „Rückkehr berechnen“ aus, wann die Flotte zurück ist. Du wählst ein vermutetes Ziel (Mond, anderer Planet, TF oder freier Platz im System und den Nachbarsystemen, eigene Koordinaten) und das langsamste Schiff und siehst Ankunft und Rückkehr für jede Geschwindigkeit. Jede Zeile öffnet den Flugzeitrechner mit allem vorausgefüllt.',
+        en: 'Espionage: for a detected fleet save, "Work out the return" shows when the fleet is back. Pick an assumed target (moon, another planet, debris field or free position in the system and the neighbouring ones, own coordinates) and the slowest ship and see arrival and return for every speed. Each row opens the flight calculator with everything filled in.',
       },
       {
         kind: 'fix',

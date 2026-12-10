@@ -822,7 +822,7 @@ const de = {
       intro: { title: 'Spionageberichte', text: 'Alle Spionageberichte der Allianz an einem Ort: Jeder synchronisierte Bericht eines Mitglieds landet hier.' },
       form: { title: 'Ziel suchen', text: 'Koordinate eingeben, Planet oder Mond wählen und wie viele Berichte: Du siehst alle Berichte zum Ziel mit den Veränderungen zum vorherigen Bericht, dazu das Aktionsmenü und Kommentare zum Ziel.' },
       onlySaves: { title: 'Nur Fleetsaves', text: 'Zeigt in den neuesten Berichten nur die mit zurückgerechnetem Fleetsave.' },
-      fleetSave: { title: 'Fleetsave zurückgerechnet', text: 'Zeigen Metall und Kristall eines Berichts auf dieselbe Sekunde, zu der der Planet leer war, hat der Spieler vermutlich alles in den Fleetsave mitgenommen. Mit „Rückkehr berechnen“ wählst du ein vermutetes Ziel (seinen Mond, einen anderen Planeten, ein TF oder eigene Koordinaten) und das langsamste Schiff und siehst je Geschwindigkeit, wann die Flotte ankommt und wann sie zurück ist. Jede Zeile öffnet den Flugzeitrechner mit allem vorausgefüllt.' },
+      fleetSave: { title: 'Fleetsave zurückgerechnet', text: 'Zeigen Metall und Kristall eines Berichts auf dieselbe Sekunde, zu der der Planet leer war, hat der Spieler vermutlich alles in den Fleetsave mitgenommen. Mit „Rückkehr berechnen“ wählst du ein vermutetes Ziel (seinen Mond, einen anderen Planeten, ein TF oder einen freien Platz im System oder den Nachbarsystemen, eigene Koordinaten) und das langsamste Schiff und siehst je Geschwindigkeit, wann die Flotte ankommt und wann sie zurück ist. Jede Zeile öffnet den Flugzeitrechner mit allem vorausgefüllt.' },
       recent: { title: 'Neueste Berichte', text: 'Die neuesten Berichte aller Mitglieder; ein Klick zeigt den Verlauf dieses Ziels. „Fleetsave“ markiert Berichte mit zurückgerechnetem Abflug, weitere Hinweise zeigen verbrauchte oder angekommene Rohstoffe seit dem vorherigen Bericht.' },
     },
     hostile: {
@@ -1223,6 +1223,7 @@ const de = {
     fleetSaveReturnNoDrives: 'Keine Forschung bekannt: ohne Antriebe gerechnet.',
     fleetSaveReturnBody: 'Stationiert er dort, ist die Flotte mit der Ankunft da; als Transport landet sie zur Rückkehr wieder auf dem Planeten.',
     fleetSaveReturnDebris: 'Beim Abbau des TF landet die Flotte zur Rückkehr wieder auf dem Planeten.',
+    fleetSaveReturnFree: 'Ohne freien Planetenplatz kehrt die Kolonisierung sofort um: die Flotte landet zur Rückkehr wieder auf dem Planeten.',
     fleetSaveReturnFlight: 'Flugzeit',
     fleetSaveReturnArrival: 'Ankunft',
     fleetSaveReturnHome: 'Rückkehr',

@@ -12,8 +12,9 @@ import Ticker from './Ticker.vue';
 /**
  * When someone else's fleet save is back (math: `fleetSaveReturns` of @pr0hub/flight): the departure window comes from
  * the spy reports; target and slowest ship are assumptions the member picks. Targets are the player's planets and
- * moons (deploy: the fleet stays there; transport: it lands back home), the debris fields of the galaxy (recycling,
- * back home) or own coordinates. The slowest ship starts from the player's known fleet, the drives from the newest
+ * moons (deploy: the fleet stays there; transport: it lands back home), the debris fields and free positions of its
+ * system and the neighbouring ones (recycling or colonization, back home: the usual save without a free planet of
+ * one's own, short and cheap) or own coordinates. The slowest ship starts from the player's known fleet, the drives from the newest
  * research known.
  */
 const props = defineProps<{
@@ -28,23 +29,27 @@ const { ctx, uni } = useUni();
 const mobile = useMobile();
 
 type DebrisFields = ApiResponse<'/api/{uni}/debris-fields'>['fields'];
+type FreeSystems = ApiResponse<'/api/{uni}/free-positions'>['systems'];
 const player = ref<PlayerDetails | null>(null);
 const known = ref<Schema<'PlayerFleet'> | null>(null);
 const fields = ref<DebrisFields | null>(null);
+const free = ref<FreeSystems | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
 
 onMounted(async () => {
   const g = props.from[0];
-  const [p, f, d] = await Promise.allSettled([
+  const [p, f, d, fp] = await Promise.allSettled([
     props.playerId != null ? uniApi<PlayerDetails>(uni.value, `/players/${props.playerId}`) : Promise.resolve(null),
     props.playerId != null ? uniApi<Schema<'PlayerFleet'>>(uni.value, `/players/${props.playerId}/fleet`) : Promise.resolve(null),
     uniApi<ApiResponse<'/api/{uni}/debris-fields'>>(uni.value, `/debris-fields?g=${g}`),
+    uniApi<ApiResponse<'/api/{uni}/free-positions'>>(uni.value, `/free-positions?g=${g}`),
   ]);
   if (p.status === 'fulfilled') player.value = p.value;
   if (f.status === 'fulfilled') known.value = f.value;
   if (d.status === 'fulfilled') fields.value = d.value.fields;
-  const failed = [p, f, d].find((x) => x.status === 'rejected') as PromiseRejectedResult | undefined;
+  if (fp.status === 'fulfilled') free.value = fp.value.systems;
+  const failed = [p, f, d, fp].find((x) => x.status === 'rejected') as PromiseRejectedResult | undefined;
   if (failed) error.value = String(failed.reason?.message ?? failed.reason);
   loading.value = false;
 });
@@ -75,43 +80,56 @@ const picked = ref<string | null>(null);
 const ship = computed({ get: () => picked.value ?? knownSlowest.value ?? '203', set: (id: string) => (picked.value = id) });
 const speed = computed(() => shipSpeed(ship.value, drives.value, units.value.drives));
 
-/** the player's planets and moons, then debris fields of the galaxy (one per distance, the nearest first) */
+/** systems apart (around the galaxy where the universe's systems are circular) */
+const systemsApart = (s: number) => {
+  const u = ctx.value!.universe.settings;
+  const d = Math.abs(s - props.from[1]);
+  return u.circularSystems ? Math.min(d, u.systems - d) : d;
+};
+/**
+ * The player's planets and moons, then debris fields and free positions of the own system and its neighbours (one per
+ * distance and kind, the flight time only depends on it), the nearest first.
+ */
 const targets = computed<SaveTarget[]>(() => {
   const u = ctx.value!.universe.settings;
+  const [g] = props.from;
   const same = (c: Coords3) => c[0] === props.from[0] && c[1] === props.from[1] && c[2] === props.from[2];
+  const dist = (x: SaveTarget) => distance(u, props.from, x.coords);
+  const byDistance = (a: SaveTarget, b: SaveTarget) => dist(a) - dist(b);
   const bodies: SaveTarget[] = [];
   for (const p of player.value?.planets ?? []) {
     const c: Coords3 = [p.g, p.s, p.p];
     if (p.has_moon) bodies.push({ coords: c, type: 'moon', name: p.moon_name });
     if (!same(c)) bodies.push({ coords: c, type: 'planet', name: p.name });
   }
-  const byDistance = (a: SaveTarget, b: SaveTarget) => distance(u, props.from, a.coords) - distance(u, props.from, b.coords);
-  bodies.sort(byDistance);
-  const g = props.from[0];
-  const seen = new Set<number>();
-  const debris: SaveTarget[] = [];
+  const near: SaveTarget[] = [];
+  // fields the galaxy shows now before those only seen in the last days
   for (const f of [...(fields.value?.[g] ?? [])].sort((a, b) => Number(b.sure) - Number(a.sure))) {
-    const coords: Coords3 = [g, f.s, f.p];
-    const d = distance(u, props.from, coords);
-    if (seen.has(d)) continue;
-    seen.add(d);
-    debris.push({ coords, type: 'debris' });
+    if (systemsApart(f.s) <= 1) near.push({ coords: [g, f.s, f.p], type: 'debris' });
   }
-  debris.sort(byDistance);
-  return [...bodies, ...debris.slice(0, 8)];
+  // the most recently seen system first: the position has to be free still when the fleet is sent
+  for (const f of [...(free.value?.[g] ?? [])].sort((a, b) => b.seen - a.seen)) {
+    if (systemsApart(f.s) <= 1) for (const p of f.free) near.push({ coords: [g, f.s, p], type: 'free' });
+  }
+  const seen = new Set<string>();
+  const unique = near.filter((x) => {
+    const k = `${x.type}:${dist(x)}`;
+    return !seen.has(k) && !!seen.add(k);
+  });
+  return [...bodies.sort(byDistance), ...unique.sort(byDistance)];
 });
 const key = (x: SaveTarget) => `${x.type}:${x.coords.join(':')}`;
 const label = (x: SaveTarget) =>
-  `${x.type === 'moon' ? t('common.moon') + ' ' : x.type === 'debris' ? t('fleetsave.field') + ' ' : ''}${x.name ? x.name + ' ' : ''}[${x.coords.join(':')}]`;
+  `${x.type === 'moon' ? t('common.moon') + ' ' : x.type === 'debris' ? t('fleetsave.field') + ' ' : x.type === 'free' ? t('fleetsave.free') + ' ' : ''}${x.name ? x.name + ' ' : ''}[${x.coords.join(':')}]`;
 
 /** chosen target: a key of `targets` or `custom` with own coordinates */
 const chosen = ref('');
 const custom = ref('');
 watch(targets, (list) => {
   if (chosen.value && (chosen.value === 'custom' || list.some((x) => key(x) === chosen.value))) return;
-  // the moon of the saved planet is the most likely save target, then the nearest debris field
+  // the moon of the saved planet is the most likely save target, then the nearest debris field or free position
   const own = list.find((x) => x.type === 'moon' && x.coords.every((v, i) => v === props.from[i]));
-  const pick = own ?? list.find((x) => x.type === 'debris') ?? list[0];
+  const pick = own ?? list.find((x) => x.type === 'debris' || x.type === 'free') ?? list[0];
   chosen.value = pick ? key(pick) : 'custom';
 }, { immediate: true });
 const customCoords = computed<Coords3 | null>(() => {
@@ -166,7 +184,7 @@ const next = (now: number) => rows.value.filter((r) => r.home.to >= now).sort((a
       <p class="muted small fsr-note">
         {{ knownSlowest ? t('spyHistory.fleetSaveReturnKnown') : t('spyHistory.fleetSaveReturnUnknown') }}
         <span v-if="!researchKnown" class="warn">{{ t('spyHistory.fleetSaveReturnNoDrives') }}</span>
-        {{ stays ? t('spyHistory.fleetSaveReturnBody') : target?.type === 'debris' ? t('spyHistory.fleetSaveReturnDebris') : '' }}
+        {{ stays ? t('spyHistory.fleetSaveReturnBody') : target?.type === 'debris' ? t('spyHistory.fleetSaveReturnDebris') : target?.type === 'free' ? t('spyHistory.fleetSaveReturnFree') : '' }}
       </p>
       <Ticker v-if="rows.length" v-slot="{ now }">
         <div v-if="mobile" class="fsr-cards">
