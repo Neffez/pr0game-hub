@@ -4,6 +4,13 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-10
 
+- Spy history: a detected fleet save can work out its return. "Work out the return" opens a table per speed with
+  the arrival at an assumed target and the landing back home, for both ends of the departure window. Targets are the
+  player's planets and moons (their own moon first), the debris fields and free positions (colonization, which turns
+  back at once without a free planet slot) of the system and its neighbours, or own coordinates; the slowest
+  ship is preset from the player's known fleet and can be changed, the drives come from the newest research known.
+  Each row links to the flight calculator with start, target, departure, speed and ship filled in. The math is
+  `fleetSaveReturns` in `@pr0hub/flight`.
 - Fix a flaky server test of the freshness: both answers it compares are taken at one frozen clock, so the age of a
   page no longer differs by the second between the two requests.
 - Expedition calculator: the depletion counts the fleet's own repeated flights. The fleet is assumed to fly again
