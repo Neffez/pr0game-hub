@@ -2006,7 +2006,16 @@ describe('performance and system monitor', () => {
     [100, 90, 90, 95].forEach((pts, i) => score(snaps[i], active, pts));
     [100, 100, 80, 80].forEach((pts, i) => score(snaps[i], never, pts));
     score(snaps[3], single, 50);
+    // Builder: all categories synced; at 3000 the fleet was shot down (total drops) while research grew
+    const builder = player('Builder');
+    const parts = [2, 3, 4, 5].map((type) =>
+      [2000, 3000].map((t) => Number(db.prepare("INSERT INTO stat_snapshots (group_id, who, type, stat_time) VALUES (?, 'player', ?, ?)").run(g, type, t).lastInsertRowid)));
+    score(snaps[1], builder, 100);
+    score(snaps[2], builder, 80);
+    // fleet, research, buildings, defense at 2000 and 3000
+    [[40, 0], [20, 40], [30, 30], [10, 10]].forEach(([a, b], i) => (score(parts[i][0], builder, a), score(parts[i][1], builder, b)));
     const all = pointsStalls(db, g);
+    expect(all.has(builder)).toBe(false);
     expect([...all.keys()].sort()).toEqual([quit, never].sort());
     expect(all.get(quit)).toEqual({ time: 2000, atLeast: false });
     expect(all.get(never)).toEqual({ time: 1000, atLeast: true });

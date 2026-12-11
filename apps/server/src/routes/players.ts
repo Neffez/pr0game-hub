@@ -9,7 +9,7 @@ import { ACTIVITY_DAYS, activityScores, addActivity, playerActivity } from '../r
 import { latestEmpires } from '../repo/empire.js';
 import { playerFleet } from '../repo/playerFleet.js';
 import { memberPlayer, memberPlayers } from '../repo/members.js';
-import { latestScores, pointsStalls, stallSince } from '../repo/stats.js';
+import { latestScores, pointsStalls, stallSince, stallUnlessProven } from '../repo/stats.js';
 import { inactivities } from '../repo/inactivity.js';
 import { inactivityCheck } from '../repo/inactivityCheck.js';
 import { allianceHealth } from '../repo/health.js';
@@ -243,11 +243,12 @@ export function playersRoutes(app: FastifyInstance, db: DB) {
             )
             .all(ownId)
         : [];
+    const inactivity = inactivities(db, ctx, [id]).get(id) ?? null;
     return {
       player: { ...player, status: JSON.parse(player.status) },
       history, ownHistory, planets, spyReports, statusLog, aliases, ...intel,
-      pointsStall: pointsStalls(db, ctx.groupId, { playerIds: [id] }).get(id) ?? null,
-      inactivity: inactivities(db, ctx, [id]).get(id) ?? null,
+      pointsStall: stallUnlessProven(pointsStalls(db, ctx.groupId, { playerIds: [id] }).get(id), inactivity?.lastActive),
+      inactivity,
       bash: bashOf(bashLimits(db, ctx), { playerId: id }),
     };
   });

@@ -30,34 +30,90 @@ export function latestScores(
   return out;
 }
 
+/** Statistics categories that add up to the total points: fleet, research, buildings, defense. */
+export const PART_TYPES = [2, 3, 4, 5] as const;
+/** Page times of the same statistics update may differ by a few minutes. */
+const SAME_UPDATE = 15 * 60;
+
+/** One statistics update of a player: total points and rank, the categories when all of them were synced for it. */
+export type PlayerUpdate = { time: number; points: number; rank: number; parts: Record<number, number> | null };
+
+/**
+ * Points a player gained from one update to the next. Points only grow by spending resources, but they also drop when
+ * fleet or defense is destroyed: a raided player who built or researched meanwhile can end with fewer total points.
+ * So the gains of the categories are added up (losses left out) when both updates have all of them, else the change
+ * of the total counts.
+ */
+export function pointsGain(prev: PlayerUpdate, cur: PlayerUpdate): number {
+  if (!prev.parts || !cur.parts) return cur.points - prev.points;
+  let gain = 0;
+  for (const t of PART_TYPES) gain += Math.max(0, cur.parts[t] - prev.parts[t]);
+  return gain;
+}
+
+/**
+ * Statistics updates of the group's players (all, or `playerIds`) between `from` and `to`, oldest first: player id →
+ * updates of the total points, each with the categories synced for the same update.
+ */
+export function playerUpdates(db: DB, groupId: number, from: number, to: number, playerIds?: number[]): Map<number, PlayerUpdate[]> {
+  const rows = db
+    .prepare(
+      `SELECT ps.player_id, ps.type, ps.stat_time AS time, MAX(ps.points) AS points, MIN(ps.rank) AS rank FROM players p
+       JOIN player_scores ps ON ps.player_id = p.id AND ps.type IN (1, 2, 3, 4, 5) AND ps.stat_time BETWEEN ? AND ?
+       WHERE p.group_id = ? AND (? IS NULL OR p.id IN (SELECT value FROM json_each(?)))
+       GROUP BY ps.player_id, ps.type, ps.stat_time ORDER BY ps.player_id, ps.stat_time`,
+    )
+    .all(from, to, groupId, playerIds ? 1 : null, JSON.stringify(playerIds ?? [])) as { player_id: number; type: number; time: number; points: number; rank: number }[];
+  const totals = new Map<number, PlayerUpdate[]>();
+  const parts = new Map<number, { type: number; time: number; points: number }[]>();
+  for (const r of rows) {
+    if (r.type === 1) {
+      if (!totals.has(r.player_id)) totals.set(r.player_id, []);
+      totals.get(r.player_id)!.push({ time: r.time, points: r.points, rank: r.rank, parts: null });
+    } else {
+      if (!parts.has(r.player_id)) parts.set(r.player_id, []);
+      parts.get(r.player_id)!.push(r);
+    }
+  }
+  for (const [id, list] of totals) {
+    const own = parts.get(id);
+    if (!own) continue;
+    // both lists are sorted by time: a moving start keeps this linear
+    let lo = 0;
+    for (const u of list) {
+      while (lo < own.length && own[lo].time < u.time - SAME_UPDATE) lo++;
+      const near: Record<number, number> = {};
+      for (let i = lo; i < own.length && own[i].time <= u.time + SAME_UPDATE; i++) near[own[i].type] ??= own[i].points;
+      if (PART_TYPES.every((t) => near[t] != null)) u.parts = near;
+    }
+  }
+  return totals;
+}
+
 /** Stat update of a player's last points gain; `atLeast`: no gain seen, the first known update (there may be older ones). */
 export type PointsStall = { time: number; atLeast: boolean };
 
 /**
- * Players without a gain in total points since a synced stat update: player id → the update of the last gain.
- * Each update (from `since` on) is compared to the one before; points only grow by spending resources, so the
- * player was last online before that update. Players whose newest update still has a gain are left out.
+ * Players without a gain in points since a synced stat update: player id → the update of the last gain.
+ * Each update (from `since` on) is compared to the one before (`pointsGain`: a category that grew counts, also when
+ * lost fleet or defense lowered the total); points only grow by spending resources, so the player was last online
+ * before that update. Players whose newest update still has a gain are left out.
  * `playerIds` limits it to these players (all of the group otherwise).
  */
 export function pointsStalls(db: DB, groupId: number, opts: { playerIds?: number[]; since?: number } = {}): Map<number, PointsStall> {
-  const rows = db
-    .prepare(
-      `WITH s AS (
-         SELECT ps.player_id, ps.stat_time, ps.points, LAG(ps.points) OVER (PARTITION BY ps.player_id ORDER BY ps.stat_time) AS prev
-         FROM players p JOIN player_scores ps ON ps.player_id = p.id AND ps.type = 1 AND ps.stat_time >= ?
-         WHERE p.group_id = ? AND (? IS NULL OR p.id IN (SELECT value FROM json_each(?)))
-       )
-       SELECT player_id, MAX(CASE WHEN prev IS NULL OR points > prev THEN stat_time END) AS time, MIN(stat_time) AS first,
-         MAX(stat_time) AS newest, COUNT(*) AS n
-       FROM s GROUP BY player_id`,
-    )
-    .all(opts.since ?? 0, groupId, opts.playerIds ? 1 : null, JSON.stringify(opts.playerIds ?? [])) as {
-    player_id: number; time: number; first: number; newest: number; n: number;
-  }[];
   const out = new Map<number, PointsStall>();
-  for (const r of rows) if (r.n >= 2 && r.time < r.newest) out.set(r.player_id, { time: r.time, atLeast: r.time === r.first });
+  for (const [id, list] of playerUpdates(db, groupId, opts.since ?? 0, Number.MAX_SAFE_INTEGER, opts.playerIds)) {
+    if (list.length < 2) continue;
+    let time = list[0].time;
+    for (let i = 1; i < list.length; i++) if (pointsGain(list[i - 1], list[i]) > 0) time = list[i].time;
+    if (time < list[list.length - 1].time) out.set(id, { time, atLeast: time === list[0].time });
+  }
   return out;
 }
+
+/** The stall, unless the player was proven active after it (then the game flags them later than it tells). */
+export const stallUnlessProven = (stall: PointsStall | null | undefined, lastActive: number | null | undefined): PointsStall | null =>
+  stall && !(lastActive != null && lastActive > stall.time) ? stall : null;
 
 /**
  * Lists look back twice the days until inactive from the newest update: enough for the upcoming inactivity, while

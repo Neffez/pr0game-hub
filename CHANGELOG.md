@@ -2,6 +2,14 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-11
+
+- Inactivity: points gains count per statistics category. A raided player who lost fleet or defense but built or
+  researched meanwhile ended with fewer total points and looked inactive; now the categories that grew count as the
+  gain (the total only when not all categories are synced), for the inactivity score and the "no points since" note.
+  The note is also left out on the player page and in the overview when proven activity (message, attack, fleet, …)
+  came after it. The precomputed signals are collected again (`VERSION` 2).
+
 ## 2026-12-10
 
 - Spy history: a detected fleet save can work out its return. "Work out the return" opens a table per speed with

@@ -3136,7 +3136,7 @@ export type components = {
             /** @description stats: categories without that update (1 total, 2 fleet, 3 research, 4 buildings, 5 defense); empty: just outdated (older than a day, interval unknown) */
             types?: number[];
         };
-        /** @description The player gained no total points since the synced stat update at `time` (Unix seconds), the update of the last gain; each update is compared to the one before. `atLeast`: no gain seen, `time` is the first update looked at (the gain lies before it). Null while the newest update still has a gain or fewer than two are known. Lists look back twice the universe's `inactiveDays` from the newest update, the player page the whole history. */
+        /** @description The player gained no points since the synced stat update at `time` (Unix seconds), the update of the last gain; each update is compared to the one before. A gain is a category (fleet, research, buildings, defense) that grew, also when lost fleet or defense lowered the total; without all categories for both updates, the total that grew. `atLeast`: no gain seen, `time` is the first update looked at (the gain lies before it). Null while the newest update still has a gain or fewer than two are known; on the player page and in the overview also when the player was proven active after `time` (`Inactivity.lastActive`). Lists look back twice the universe's `inactiveDays` from the newest update, the player page the whole history. */
         PointsStall: {
             time: number;
             atLeast: boolean;

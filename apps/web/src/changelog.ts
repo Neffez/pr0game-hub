@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-11',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Inaktivität: Wer geraidet wurde und dabei Flotte oder Verteidigung verloren hat, gilt nicht mehr als inaktiv, nur weil seine Gesamtpunkte gesunken sind – zählt jetzt, ob Gebäude, Forschung, Flotte oder Verteidigung gewachsen sind. Der Hinweis „Keine Punkte seit …“ verschwindet, wenn der Spieler danach nachweislich aktiv war (z. B. eine Nachricht geschrieben hat).',
+        en: 'Inactivity: a raided player who lost fleet or defense no longer counts as inactive just because their total points dropped – what counts now is whether buildings, research, fleet or defense grew. The "No points since …" note disappears when the player was proven active afterwards (e.g. wrote a message).',
+      },
+    ],
+  },
+  {
     date: '2026-12-10',
     items: [
       {

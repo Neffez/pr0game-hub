@@ -46,7 +46,7 @@ beforeAll(async () => {
   db.prepare("INSERT INTO group_members (group_id, user_id, ingame_name) VALUES (?, ?, 'Carol')").run(group, carolId);
   carol = { cookie: await login('carol', 'carolpass'), 'x-hub-group': String(group) };
 
-  for (const n of ['Busy1', 'Busy2', 'Busy3', 'Queue', 'Farmed', 'Attacker', 'Idle', 'Mover', 'Galaxy', 'Raided']) player(n);
+  for (const n of ['Busy1', 'Busy2', 'Busy3', 'Queue', 'Farmed', 'Attacker', 'Idle', 'Mover', 'Galaxy', 'Raided', 'Builder']) player(n);
   // 13 updates over three days; the busy players gain 1000 per update
   for (let k = 12; k >= 0; k--) {
     const time = T - k * 6 * H;
@@ -58,6 +58,11 @@ beforeAll(async () => {
     for (const [r, n] of ['Farmed', 'Attacker', 'Idle', 'Mover', 'Galaxy', 'Raided'].entries()) score(ids[n], 1, time, 30_000, 5 + r);
     // Farmed loses defense half way and does not rebuild it
     score(ids.Farmed, 5, time, k > 6 ? 5000 : 2000, 1);
+    // Builder: raided in the newest update (fleet 3000 → 0) while 2000 points of buildings finished: fewer points in
+    // total, but active
+    const parts = { 2: k > 0 ? 3000 : 0, 3: 4000, 4: k > 0 ? 20_000 : 22_000, 5: 3000 };
+    score(ids.Builder, 1, time, parts[2] + parts[3] + parts[4] + parts[5], 11);
+    for (const [type, pts] of Object.entries(parts)) score(ids.Builder, Number(type), time, pts, 11);
   }
   // Attacker attacked a member 5 hours ago
   db.prepare(
@@ -139,6 +144,20 @@ describe('inactivity from the hub data', () => {
     const mover = await inactivity('Mover');
     expect(mover.reasons).toContainEqual({ code: 'proven', source: 'fleetGone', time: T - 40 * H });
     expect(mover.since).toBe(T - 40 * H);
+  });
+
+  it('counts categories that grew although a raid lowered the total points', async () => {
+    const res = (await app.inject({ method: 'GET', url: `/hub/api/u8/players/${ids.Builder}`, headers: carol })).json();
+    expect(res.inactivity).toMatchObject({ level: 'active', stall: T });
+    expect(res.inactivity.reasons).toContainEqual({ code: 'gain', time: T, size: 2000, ratio: 2 });
+    expect(res.pointsStall).toBeNull();
+  });
+
+  it('drops the points stall when the player was proven active after it', async () => {
+    const res = (await app.inject({ method: 'GET', url: `/hub/api/u8/players/${ids.Attacker}`, headers: carol })).json();
+    expect(res.inactivity.lastActive).toBe(T - 5 * H);
+    expect(res.pointsStall).toBeNull();
+    expect((await app.inject({ method: 'GET', url: `/hub/api/u8/players/${ids.Galaxy}`, headers: carol })).json().pointsStall).toEqual({ time: T - 72 * H, atLeast: true });
   });
 
   it('ignores galaxy marks and raises the score for idle spy reports, lost defense and members\' raids', async () => {

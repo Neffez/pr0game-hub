@@ -7,6 +7,7 @@ import { economyOf, type Economy } from './economy.js';
 import { fleetSavesBetween } from './fleetSave.js';
 import { currentSignals } from './inactivityCache.js';
 import { SHARED } from './messages.js';
+import { playerUpdates, pointsGain } from './stats.js';
 
 /**
  * How sure the hub is that a player is inactive, before the game flags them (its flag comes after 7 days without
@@ -17,8 +18,9 @@ import { SHARED } from './messages.js';
  *   launched or recalled a fleet seen in members' overviews or by phalanx, or a member reported them online;
  *   a fleet save worked back from spy reports (metal and crystal emptied at the same second, see `fleetSaveTime`);
  *   in the spy history a fleet that shrank between two reports without a battle there (sent away);
- * - a relevant points gain: total points grew in a statistics update by more than a small share of what the active
- *   players around the same rank gained (smaller gains are builds finishing from a queue, not activity).
+ * - a relevant points gain: points grew in a statistics update by more than a small share of what the active players
+ *   around the same rank gained (smaller gains are builds finishing from a queue, not activity); the categories that
+ *   grew count, so a raided player who lost fleet or defense but built or researched meanwhile still gains.
  * Signs of absence since `t0`: the time without either (scored on a curve), spy reports whose resources match the
  * projection of the report before (nobody spent or looted), fleet or defense points lost and not rebuilt, repeated
  * successful raids of members on the player's planets (farmed without reacting). Galaxy activity marks are only shown:
@@ -345,35 +347,33 @@ interface StatSeries {
 }
 
 /**
- * Total points of the window: per update the gain of every player against their previous update, and per gain the
+ * Points of the window: per update the gain of every player against their previous update (`pointsGain`: the
+ * categories that grew, so fleet or defense lost in a raid doesn't hide buildings or research), and per gain the
  * median gain of the active players (gain > 0) within ±`rankWindow` ranks; a gain below `weakGain` of that median
  * doesn't count as activity.
  */
 function statSeries(db: DB, groupId: number, from: number, asOf: number): StatSeries {
-  const rows = db
-    .prepare(
-      `SELECT ps.player_id, ps.stat_time AS time, MAX(ps.points) AS points, MIN(ps.rank) AS rank FROM players p
-       JOIN player_scores ps ON ps.player_id = p.id AND ps.type = 1 AND ps.stat_time BETWEEN ? AND ?
-       WHERE p.group_id = ? GROUP BY ps.player_id, ps.stat_time ORDER BY ps.stat_time`,
-    )
-    .all(from, asOf, groupId) as { player_id: number; time: number; points: number; rank: number }[];
+  const updates = playerUpdates(db, groupId, from, asOf);
   const out: StatSeries = { newest: null, first: null, players: new Map() };
-  if (!rows.length) return out;
-  out.first = rows[0].time;
-  out.newest = rows[rows.length - 1].time;
-  const prev = new Map<number, number>();
+  if (!updates.size) return out;
   // updates with the gains of the players that have a previous one
   const byTime = new Map<number, { id: number; rank: number; gain: number }[]>();
-  for (const r of rows) {
-    const before = prev.get(r.player_id);
-    prev.set(r.player_id, r.points);
-    if (!out.players.has(r.player_id)) out.players.set(r.player_id, { lastGain: null, weakGains: 0, inNewest: false });
-    if (before == null) continue;
-    if (!byTime.has(r.time)) byTime.set(r.time, []);
-    byTime.get(r.time)!.push({ id: r.player_id, rank: r.rank, gain: r.points - before });
+  let first = Infinity;
+  let newest = -Infinity;
+  for (const [id, list] of updates) {
+    out.players.set(id, { lastGain: null, weakGains: 0, inNewest: false });
+    first = Math.min(first, list[0].time);
+    newest = Math.max(newest, list[list.length - 1].time);
+    for (let i = 1; i < list.length; i++) {
+      const u = list[i];
+      if (!byTime.has(u.time)) byTime.set(u.time, []);
+      byTime.get(u.time)!.push({ id, rank: u.rank, gain: pointsGain(list[i - 1], u) });
+    }
   }
+  out.first = first;
+  out.newest = newest;
   // in the newest synced update (not a window of assumed hours: servers set their own schedule)
-  for (const r of rows) if (r.time >= out.newest - SAME_UPDATE) out.players.get(r.player_id)!.inNewest = true;
+  for (const [id, list] of updates) if (list[list.length - 1].time >= newest - SAME_UPDATE) out.players.get(id)!.inNewest = true;
   const w = INACTIVITY.rankWindow;
   for (const [time, list] of [...byTime].sort((a, b) => a[0] - b[0])) {
     list.sort((a, b) => a.rank - b.rank);
