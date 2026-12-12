@@ -4,6 +4,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-12
 
+- Loot settlement: with several attack fleets from one planet, each fleet's flight deuterium is timed by its own return
+  flight (ship types, flight time closest to the planned one) instead of the first return from that planet. A probe
+  coming home first gave the battleships its flight time and millions of deuterium.
 - Date and time fields with second precision (raid planner arrival time, retime windows) get a seconds field of their
   own on mobile; the native iOS and Android pickers only offer minutes.
 

@@ -148,11 +148,13 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
   /**
    * per attack flight (a plan fleet, or a fleet of the battle report): what it costs, with the planned speed (100 % for
    * a report fleet) until its real flight time is known; `known`: the owner's drive levels are known (without them the
-   * levels count as 0 and only the estimate at a given speed holds, a flight time needs the ships' real speeds)
+   * levels count as 0 and only the estimate at a given speed holds, a flight time needs the ships' real speeds);
+   * `planned` / `fastest`: flight time in seconds at the planned speed and at 100 %
    */
   type Flight = {
     pid: string; userId: number | null; from: { g: number; s: number; p: number; type: string }; ships: Ships;
     drives: ReturnType<typeof drivesFromResearch>; known: boolean; dist: number; deut: number; exact: boolean; source: 'plan' | 'report';
+    planned: number; fastest: number;
   };
   const flights: Flight[] = [];
   const sumFlights = () => {
@@ -171,8 +173,10 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     const slowest = slowestShip(ships, drives, cat.drives);
     if (!slowest || plan.g == null) return;
     const dist = distance(u, [from.g, from.s, from.p], [plan.g, plan.s!, plan.p!]);
-    const deut = fleetConsumption(u, ships, flightDuration(u, dist, slowest.speed, speed), dist, drives, 1, cat.drives);
-    flights.push({ pid, userId, from, ships, drives, known: !!research, dist, deut, exact: false, source });
+    const planned = flightDuration(u, dist, slowest.speed, speed);
+    const deut = fleetConsumption(u, ships, planned, dist, drives, 1, cat.drives);
+    const fastest = Math.floor(flightDuration(u, dist, slowest.speed, 100));
+    flights.push({ pid, userId, from, ships, drives, known: !!research, dist, deut, exact: false, source, planned: Math.floor(planned), fastest });
   };
   if (plan.g != null) {
     for (const f of fleets) {
@@ -312,19 +316,32 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
 
   // the real flight time of an attack fleet: its return flight from the target in the overview takes as long as the
   // way out (arrival home minus the battle), so its deuterium is exact whatever speed it flew at; only with one battle
-  // (with several waves it is not known which battle a fleet fought in, the planned speed stays)
+  // (with several waves it is not known which battle a fleet fought in, the planned speed stays). Several fleets from
+  // one planet: each takes the return flight with its ship types and the flight time closest to its planned one; a
+  // return in under half the time the fleet needs at 100 % is another fleet's (e.g. probes; half: the stored drive
+  // levels may be older than the flight), its time would multiply the deuterium
   if (!hold && state.battles.length === 1 && state.battles[0].time != null) {
     const at = state.battles[0].time;
-    const used = new Set<StoredFleet>();
+    const pairs: { x: Flight; back: StoredFleet; duration: number; score: number }[] = [];
     for (const x of flights) {
       if (x.userId == null || !x.known) continue;
-      const back = returnFlights(x.userId, at).find(
-        (m) => !used.has(m) && m.to != null && m.to.coords.g === x.from.g && m.to.coords.s === x.from.s && m.to.coords.p === x.from.p &&
-          m.to.type === x.from.type,
-      );
-      const duration = back ? back.arrival - at : 0;
-      if (!back || duration <= 0 || duration > 7 * 86400) continue;
+      for (const back of returnFlights(x.userId, at)) {
+        if (back.to == null || back.to.coords.g !== x.from.g || back.to.coords.s !== x.from.s || back.to.coords.p !== x.from.p || back.to.type !== x.from.type) {
+          continue;
+        }
+        const duration = back.arrival - at;
+        if (duration <= 0 || duration < x.fastest / 2 || duration > 7 * 86400) continue;
+        const otherShips = Object.entries(back.ships).some(([id, n]) => n > 0 && !((x.ships as Record<string, number>)[id] > 0));
+        pairs.push({ x, back, duration, score: (otherShips ? 1e9 : 0) + Math.abs(duration - x.planned) });
+      }
+    }
+    pairs.sort((a, b) => a.score - b.score);
+    const used = new Set<StoredFleet>();
+    const timed = new Set<Flight>();
+    for (const { x, back, duration } of pairs) {
+      if (used.has(back) || timed.has(x)) continue;
       used.add(back);
+      timed.add(x);
       x.deut = fleetConsumption(u, x.ships, duration, x.dist, x.drives, 1, cat.drives);
       x.exact = true;
     }

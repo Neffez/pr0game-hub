@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Abrechnung: Fliegen mehrere Flotten vom selben Planeten, zeigt die Abrechnung keinen viel zu hohen Deuterium-Verbrauch mehr. Vorher konnte eine schnelle Spionagesonde ihre kurze Flugzeit an die großen Schiffe weitergeben.',
+        en: 'Settlement: with several fleets from the same planet, the settlement no longer shows far too much deuterium for the flights. Before, a fast probe could pass its short flight time on to the big ships.',
+      },
+      {
+        kind: 'fix',
         de: 'Raid-Planer: Auf dem Handy lassen sich bei der Zielzeit jetzt auch die Sekunden einstellen – dafür gibt es neben Datum und Uhrzeit ein eigenes Sekundenfeld.',
         en: 'Raid planner: on mobile you can now set the seconds of the arrival time – there is a seconds field next to date and time.',
       },

@@ -215,6 +215,17 @@ describe('raid settlements', () => {
     expect(sources.flightDeutFrom).toEqual({ [`u${ids.carol}`]: 'plan', [`u${ids.dave}`]: 'fleet' });
     expect(state.participants[1].flightDeut).not.toBe(planned.draft.state.participants[1].flightDeut);
     expect(state.participants[0].flightDeut).toBe(planned.draft.state.participants[0].flightDeut);
+    // a probe from the same planet comes home first: the battleships keep their own return, not the probe's flight time
+    const probe = (await call('POST', `/plans/${planId}/fleets`, as.dave, { g: 2, s: 95, p: 4, type: 'planet', ships: { 210: 1 }, speed: 100 })).json().id;
+    db.prepare(`UPDATE attack_plan_fleets SET drives = '{"115":10,"117":8,"118":6}', drives_time = unixepoch() WHERE id = ?`).run(probe);
+    const probeBack = { ...back, arrival: target + 40, ships: { 210: 1 } };
+    db.prepare('UPDATE fleet_snapshots SET data = ? WHERE group_id = ? AND user_id = ?').run(JSON.stringify([probeBack, back]), groupA, ids.dave);
+    const withProbe = (await call('GET', url, as.carol)).json().draft;
+    expect(withProbe.sources.flightDeutFrom[`u${ids.dave}`]).toBe('fleet');
+    expect(withProbe.state.participants[1].flightDeut - state.participants[1].flightDeut).toBeGreaterThan(0);
+    expect(withProbe.state.participants[1].flightDeut - state.participants[1].flightDeut).toBeLessThan(10);
+    db.prepare('DELETE FROM attack_plan_fleets WHERE id = ?').run(probe);
+    db.prepare('UPDATE fleet_snapshots SET data = ? WHERE group_id = ? AND user_id = ?').run(JSON.stringify([back]), groupA, ids.dave);
     // a second wave: it is not known which battle Dave's fleet fought in, the planned speed stays
     db.prepare(`INSERT INTO battle_reports (group_id, user_id, dedupe_key, report_id, time, g, s, p, planet_type, outcome, lost_attacker, lost_defender,
        loot_metal, loot_crystal, loot_deuterium, debris_metal, debris_crystal) VALUES (?, ?, 'w2', 'w2', ?, 2, 100, 8, 'planet', 'win', 0, 0, 1, 1, 1, 0, 0)`)
