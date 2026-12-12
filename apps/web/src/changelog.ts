@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Farm-Finder: Planeten, die seit dem Spionagebericht gelöscht wurden, werden nicht mehr angezeigt.',
+        en: 'Farm finder: planets deleted since the spy report are no longer listed.',
+      },
+      {
+        kind: 'fix',
         de: 'Abrechnung: Fliegen mehrere Flotten vom selben Planeten, zeigt die Abrechnung keinen viel zu hohen Deuterium-Verbrauch mehr. Vorher konnte eine schnelle Spionagesonde ihre kurze Flugzeit an die großen Schiffe weitergeben.',
         en: 'Settlement: with several fleets from the same planet, the settlement no longer shows far too much deuterium for the flights. Before, a fast probe could pass its short flight time on to the big ships.',
       },

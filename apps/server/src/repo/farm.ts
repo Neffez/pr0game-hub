@@ -127,7 +127,8 @@ export function ownFleet(db: DB, ctx: GroupContext, catalog: UnitCatalog): OwnFl
 
 /**
  * The newest spy report with resources (since `since`) of every spied planet or moon, with its owner now: the
- * galaxy's, else the report's; positions destroyed or with a different owner since are left out. `players`: those
+ * galaxy's, else the report's; positions destroyed, deleted (empty in a newer galaxy view) or with a different owner
+ * since are left out. `players`: those
  * owners (name, status, alliance).
  */
 export function spiedTargets(db: DB, ctx: GroupContext, since: number) {
@@ -149,9 +150,17 @@ export function spiedTargets(db: DB, ctx: GroupContext, since: number) {
       : []
     ).map((r) => [`${r.g}:${r.s}:${r.p}`, r]),
   );
+  // when each system was last seen in the galaxy: a position seen empty after the report has no planet anymore
+  const seen = new Map(
+    (newest.length ? (db.prepare('SELECT g, s, seen_at FROM galaxy_views WHERE group_id = ?').all(g) as { g: number; s: number; seen_at: number | null }[]) : []).map(
+      (v) => [`${v.g}:${v.s}`, v.seen_at],
+    ),
+  );
   const owned = newest.flatMap((r) => {
     const pos = positions.get(`${r.g}:${r.s}:${r.p}`);
     if (pos && (pos.destroyed || (r.planet_type === 'moon' && !pos.has_moon))) return [];
+    const view = seen.get(`${r.g}:${r.s}`);
+    if (pos?.player_id == null && view != null && view >= r.report_time) return [];
     const playerId = pos?.player_id ?? r.player_id;
     if (playerId == null || (r.player_id != null && playerId !== r.player_id)) return [];
     return [{ ...r, playerId }];
@@ -173,8 +182,8 @@ export function spiedTargets(db: DB, ctx: GroupContext, since: number) {
 
 /**
  * Farm finder: every spied planet or moon of players outside the own alliance with what it is worth now, from the
- * newest spy report with resources (within `days`) plus the production since then. Positions that changed owner or
- * were destroyed since the report are left out. Sorting and the flight math are the web app's.
+ * newest spy report with resources (within `days`) plus the production since then. Positions that changed owner,
+ * were destroyed or deleted since the report are left out. Sorting and the flight math are the web app's.
  */
 export function farmTargets(db: DB, ctx: GroupContext, days: number) {
   const g = ctx.groupId;

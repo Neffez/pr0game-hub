@@ -4,6 +4,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-12
 
+- Farm finder: planets deleted since the spy report are left out. A deleted planet leaves no row in the galaxy data,
+  so the finder fell back to the report's owner; a position empty in a galaxy view newer than the report now counts
+  as gone.
 - Loot settlement: with several attack fleets from one planet, each fleet's flight deuterium is timed by its own return
   flight (ship types, flight time closest to the planned one) instead of the first return from that planet. A probe
   coming home first gave the battleships its flight time and millions of deuterium.
