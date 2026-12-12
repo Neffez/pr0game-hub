@@ -12,6 +12,7 @@ const en: typeof de = {
     cancel: 'Cancel',
     apply: 'Apply',
     now: 'Now',
+    seconds: 'Seconds',
     create: 'Create',
     username: 'Username',
     password: 'Password',

@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-12',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Raid-Planer: Auf dem Handy lassen sich bei der Zielzeit jetzt auch die Sekunden einstellen – dafür gibt es neben Datum und Uhrzeit ein eigenes Sekundenfeld.',
+        en: 'Raid planner: on mobile you can now set the seconds of the arrival time – there is a seconds field next to date and time.',
+      },
+    ],
+  },
+  {
     date: '2026-12-11',
     items: [
       {

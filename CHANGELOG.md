@@ -2,6 +2,11 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-12
+
+- Date and time fields with second precision (raid planner arrival time, retime windows) get a seconds field of their
+  own on mobile; the native iOS and Android pickers only offer minutes.
+
 ## 2026-12-11
 
 - Inactivity: points gains count per statistics category. A raided player who lost fleet or defense but built or

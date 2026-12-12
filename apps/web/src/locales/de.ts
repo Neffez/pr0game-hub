@@ -13,6 +13,7 @@ const de = {
     cancel: 'Abbrechen',
     apply: 'Übernehmen',
     now: 'Jetzt',
+    seconds: 'Sekunden',
     create: 'Anlegen',
     username: 'Benutzername',
     password: 'Passwort',
