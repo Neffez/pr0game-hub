@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-13',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Status-Verlauf der Spieler: „n“ und „s“ (schwach/stark) erscheinen nicht mehr. Sie hängen von den Punkten dessen ab, der synchronisiert, und ließen den Verlauf ständig zwischen „n“ und „aktiv“ springen.',
+        en: 'Player status history: "n" and "s" (weak/strong) no longer appear. They depend on the points of whoever synced and made the history jump back and forth between "n" and "active".',
+      },
+    ],
+  },
+  {
     date: '2026-12-12',
     items: [
       {

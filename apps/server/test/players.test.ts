@@ -175,6 +175,26 @@ describe('activity log entries about players', () => {
     expect(logged('vacation_start')).toEqual([{ time: 2000, player_id: id, data: {} }]);
   });
 
+  it('keeps weak and strong, which depend on the member who synced, out of the status history', () => {
+    const id = p.player(40, 'Zeta', 1000);
+    p.playerStatus(id, ['noob'], 1000);
+    p.player(40, 'Zeta', 2000);
+    p.playerStatus(id, [], 2000);
+    p.player(40, 'Zeta', 3000);
+    p.playerStatus(id, ['inactive', 'noob'], 3000);
+    p.player(40, 'Zeta', 4000);
+    p.playerStatus(id, ['inactive'], 4000);
+    p.player(40, 'Zeta', 5000);
+    p.playerStatus(id, ['strong'], 5000);
+    const log = db.prepare('SELECT status, seen_at FROM player_status_log WHERE player_id = ? ORDER BY seen_at').all(id);
+    expect(log).toEqual([
+      { status: '["inactive"]', seen_at: 3000 },
+      { status: '[]', seen_at: 5000 },
+    ]);
+    // the player's current status keeps them as the fallback when the universe has no noob limit
+    expect(db.prepare('SELECT status FROM players WHERE id = ?').pluck().get(id)).toBe('["strong"]');
+  });
+
   it('logs the end of vacation mode once when a known player leaves it', () => {
     const id = p.player(30, 'Epsilon', 1000);
     p.playerStatus(id, ['vacation'], 1000);

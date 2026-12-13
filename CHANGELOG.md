@@ -2,6 +2,12 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-13
+
+- Player status history: weak (`n`) and strong (`s`) are no longer recorded. They depend on the points of the member
+  who synced, so the history switched back and forth with every sync by a member of different strength. A data
+  migration removes them from the stored history and drops the entries that then repeat the one before.
+
 ## 2026-12-12
 
 - Farm finder: planets deleted since the spy report are left out. A deleted planet leaves no row in the galaxy data,
