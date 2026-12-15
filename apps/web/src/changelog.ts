@@ -16,6 +16,26 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-15',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Halten: Steht im Kampfbericht neben dem Planeten auch eine haltende Flotte, wird jetzt der richtige Planet als Ziel erkannt. Damit findet die Abrechnung wieder das Recycling am Ziel und berechnet den Deut der Halte-Flotten.',
+        en: 'Holds: when a battle report shows a holding fleet next to the planet, the right planet is now taken as the target. The settlement finds the recycling at the target again and works out the hold fleets’ deuterium.',
+      },
+      {
+        kind: 'fix',
+        de: 'Abrechnung beim Halten: Zerstörte Verteidigung zählt jetzt als Verlust des Angegriffenen, reparierte Anlagen kosten nichts.',
+        en: 'Hold settlement: destroyed defence now counts as a loss of the attacked member; repaired structures cost nothing.',
+      },
+      {
+        kind: 'fix',
+        de: 'Abrechnung: Speichern zwei Mitglieder gleichzeitig ihre Korrekturen (z. B. eingefügte Recycling-Berichte), gehen die des anderen nicht mehr verloren.',
+        en: 'Settlement: when two members save their corrections at the same time (e.g. pasted recycling reports), neither loses the other’s.',
+      },
+    ],
+  },
+  {
     date: '2026-12-13',
     items: [
       {

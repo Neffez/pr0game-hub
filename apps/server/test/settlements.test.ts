@@ -487,7 +487,12 @@ describe('raid settlements', () => {
       },
     ]);
     // the attacked member may save it (participant of the hold)
-    expect((await call('PUT', `/plans/${id}/settlement`, as.erin, { state })).statusCode).toBe(200);
+    expect((await call('PUT', `/plans/${id}/settlement`, as.erin, { state, base: null })).statusCode).toBe(200);
+    // saving on top of an older state than the one saved since: refused, so the corrections saved are not lost
+    const saved = (await call('GET', `/plans/${id}/settlement`, as.dave)).json();
+    expect((await call('PUT', `/plans/${id}/settlement`, as.dave, { state, base: null })).json().code).toBe('settlement_conflict');
+    expect((await call('POST', `/plans/${id}/settlement/finalize`, as.dave, { state, base: saved.corrected.updated_at - 1 })).json().code).toBe('settlement_conflict');
+    expect((await call('PUT', `/plans/${id}/settlement`, as.dave, { state, base: saved.corrected.updated_at })).statusCode).toBe(200);
   });
 
   it('lists the attacks and holds to settle with their state', async () => {
@@ -531,7 +536,7 @@ describe('raid settlements', () => {
   });
 
   it('makes a done plan from a pasted battle report, or takes the plan there', async () => {
-    // [name, coords, ships before, ships after] per fleet; the first defender is the target
+    // [name, coords, ships before, ships after] per fleet; the last defender is the target (fleets holding there come first)
     type F = [string, string, string, number, number];
     // the battle of yesterday: plans are listed for a week after their time
     const day = new Date(Date.now() - 86400_000);
@@ -583,8 +588,8 @@ describe('raid settlements', () => {
     const stored = db.prepare('SELECT fleets FROM combat_reports WHERE group_id = ? AND g = 2 AND s = 90').pluck().get(groupA) as string;
     expect(JSON.parse(stored).map((f: unknown[]) => f[3] ?? null)).toEqual([[2, 10, 3, 0], [2, 20, 4, 0], [2, 30, 5, 0], [2, 90, 8, 0]]);
 
-    // members defended: a hold, the first defender is the attacked member
-    const hold = report([['Feind', '[6:1:1]', 'Schlachtschiff', 10, 10]], [['Hustensaftdealer', '[6:50:5]', 'Kl. Transporter', 5, 0], ['Rudolf', '[6:60:1]', 'Schlachtschiff', 3, 1]]);
+    // members defended: a hold, the last defender is the attacked member
+    const hold = report([['Feind', '[6:1:1]', 'Schlachtschiff', 10, 10]], [['Rudolf', '[6:60:1]', 'Schlachtschiff', 3, 1], ['Hustensaftdealer', '[6:50:5]', 'Kl. Transporter', 5, 0]]);
     expect((await call('POST', '/settlements/from-report', as.carol, { text: hold, mission: 'attack' })).json().code).toBe('report_no_member');
     const h = (await call('POST', '/settlements/from-report', as.carol, { text: hold })).json();
     expect(h).toMatchObject({ existing: false, mission: 'hold' });
@@ -592,11 +597,31 @@ describe('raid settlements', () => {
     const holdState = (await call('GET', `/plans/${h.id}/settlement`, as.erin)).json().draft.state;
     expect(holdState.participants.map((p: { id: string }) => p.id)).toEqual([`u${ids.dave}`, `u${ids.erin}`]);
     expect(holdState.battles[0]).toMatchObject({ loot: { m: 0, k: 0, d: 0 } });
+    expect(db.prepare('SELECT g, s, p FROM attack_plans WHERE id = ?').get(h.id)).toEqual({ g: 6, s: 50, p: 5 });
+    // the hold fleet flew there: its deuterium from the report's start planet
+    expect(holdState.participants[0].flightDeut).toBeGreaterThan(0);
+
+    // a real hold report with defence on the attacked planet: the defence lost (destroyed, not repaired) counts
+    const real = readFileSync(new URL('../../../packages/parser/test/fixtures/combat-report-hold-de.txt', import.meta.url), 'utf8')
+      .replaceAll('Holder', 'Rudolf').replaceAll('Owner', 'Hustensaftdealer');
+    const r = (await call('POST', '/settlements/from-report', as.carol, { text: real })).json();
+    expect(r).toMatchObject({ existing: false, mission: 'hold' });
+    expect(db.prepare('SELECT g, s, p FROM attack_plans WHERE id = ?').get(r.id)).toEqual({ g: 2, s: 82, p: 12 });
+    expect(db.prepare('SELECT member_id FROM attack_plan_enemy WHERE plan_id = ?').pluck().get(r.id)).toBe(ids.erin);
+    const realState = (await call('GET', `/plans/${r.id}/settlement`, as.erin)).json().draft.state;
+    expect(realState.participants.map((p: { id: string }) => p.id)).toEqual([`u${ids.dave}`, `u${ids.erin}`]);
+    expect(realState.participants[0].flightDeut).toBeGreaterThan(0);
+    expect(realState.battles[0].fleets.find((f: { participant: string }) => f.participant === `u${ids.erin}`)).toEqual({
+      participant: `u${ids.erin}`, start: { 212: 12, 401: 1, 402: 74, 404: 4, 412: 8 }, end: { 212: 12, 401: 1, 402: 71, 404: 4, 412: 8 },
+    });
 
     expect((await call('POST', '/settlements/from-report', as.carol, { text: report([['A', '[7:1:1]', 'Schlachtschiff', 1, 1]], [['B', '[7:2:2]', 'Kl. Transporter', 1, 0]]) })).json().code).toBe('report_no_member');
     expect((await call('POST', '/settlements/from-report', as.carol, { text: 'nothing' })).json().code).toBe('report_invalid');
     // archived like a sync
     expect(db.prepare('SELECT COUNT(*) FROM combat_reports WHERE group_id = ? AND g IN (5, 6)').pluck().get(groupA)).toBe(2);
+    // the attacked planet's defence with what was repaired
+    const realFleets = JSON.parse(db.prepare('SELECT fleets FROM combat_reports WHERE group_id = ? AND g = 2 AND s = 82').pluck().get(groupA) as string);
+    expect(realFleets.at(-1)[2]).toEqual([[212, 12, 12], [401, 1, 1, 0], [402, 74, 62, 9], [404, 4, 4, 0], [412, 8, 7, 1]]);
   });
 });
 

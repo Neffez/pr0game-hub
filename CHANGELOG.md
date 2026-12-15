@@ -2,6 +2,23 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-15
+
+- Battle reports with fleets holding at the attacked planet: the attacked planet is the last defender (the game lists
+  the holding fleets first), not the first. The target of pasted and synced reports, the attacked member and the fleets
+  of a plan made from a report, and the target taken over from a report into a raid plan's simulation follow it, so a
+  hold's settlement finds its battle, the recycling at the target and the hold fleets' flight deuterium. A migration
+  moves the target of archived reports that took a holding fleet's start planet.
+- Defence lost in a hold counts in the settlement: the report parser reads the repair table below the battle
+  ("Die Verteidigungsanlangen konnten teilweise repariert werden"), archived reports keep the repaired structures as a
+  4th value of the attacked planet's defence, and the settlement (hub draft, pasted report, loot calculator) counts the
+  destroyed structures that were not repaired as the attacked member's losses. Reports archived before keep leaving
+  defence out until they are synced or pasted again.
+- Settlement corrections are no longer overwritten by someone saving an older state: `PUT /plans/{id}/settlement` and
+  `POST …/settlement/finalize` take `base` (the `corrected.updated_at` edited) and answer 409 `settlement_conflict`
+  when someone saved since; the settlement page then puts its own corrections on top of the newer ones
+  (`mergeOverrides` in `@pr0hub/loot`: what each changed wins, rows added by hand are joined) and saves again.
+
 ## 2026-12-13
 
 - Player status history: weak (`n`) and strong (`s`) are no longer recorded. They depend on the points of the member

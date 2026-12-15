@@ -272,10 +272,15 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     };
     const left = new Map<string, string[]>();
     if (b.fleets) {
-      // attackers, or the defenders of a hold (ships only: defence is rebuilt)
-      for (const [side, name, all, from] of JSON.parse(b.fleets) as [number, string, [number, number, number][], ReportFrom?][]) {
+      // attackers, or the defenders of a hold: their ships and the attacked planet's defence as far as it was not
+      // repaired (only known from reports archived with the repair table: the 4th value)
+      for (const [side, name, all, from] of JSON.parse(b.fleets) as [number, string, [number, number, number, number?][], ReportFrom?][]) {
         const participant = side === (hold ? 1 : 0) ? names.get(lower(name)) : undefined;
-        const ships = hold ? all.filter(([id]) => id >= 200 && id < 300) : all;
+        const ships = hold
+          ? all
+              .filter(([id, , , repaired]) => (id >= 200 && id < 300) || (id >= 400 && id < 500 && repaired != null))
+              .map(([id, before, after, repaired]): [number, number, number] => [id, before, Math.min(before, after + (repaired ?? 0))])
+          : all;
         if (!participant) continue;
         // a flight to the target (not the attacked planet of a hold, which stands there)
         const flying = Object.fromEntries(all.filter(([id, before]) => id >= 200 && id < 300 && before > 0).map(([id, before]) => [id, before]));

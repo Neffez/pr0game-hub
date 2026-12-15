@@ -3823,6 +3823,7 @@ const de = {
     settlement_not_yours: 'Nur Teilnehmer, der Ersteller des Plans und Admins können die Abrechnung ändern',
     settlement_invalid: 'Ungültige Abrechnung',
     settlement_not_found: 'Abrechnung noch nicht gespeichert',
+    settlement_conflict: 'Jemand hat die Abrechnung gerade gespeichert: Lade sie neu und trage deine Korrekturen erneut ein',
     report_invalid: 'Kein Kampfbericht erkannt',
     report_simulation: 'Das ist eine Kampfsimulation, kein Kampf: im Raid-Planer am Plan über „Aus Simulator updaten“ einfügen',
     report_no_target: 'Der Kampfbericht zeigt keine Koordinaten: im Spiel eingeloggt kopieren',

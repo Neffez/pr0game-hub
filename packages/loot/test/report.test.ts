@@ -42,3 +42,17 @@ describe('battle report into a settlement', () => {
     expect(Object.keys(battle.fleets[0].start).every((id) => Number(id) < 300)).toBe(true);
   });
 });
+
+describe('hold with defence', () => {
+  const hold = readFileSync(new URL('../../parser/test/fixtures/combat-report-hold-de.txt', import.meta.url), 'utf8');
+
+  it('counts the attacked planet\'s defence lost as far as it was not repaired', () => {
+    const state = emptyState();
+    const { battle } = battleFromReport(state, parseCombatReportText(hold, null)!, () => 1, 'g', 'defender');
+    expect(state.participants.map((p) => p.name)).toEqual(['Holder', 'Owner']);
+    const owner = battle.fleets.find((f) => f.participant === state.participants[1].id)!;
+    // 12 light lasers destroyed, 9 repaired: 3 lost; the bunker repaired
+    expect(owner.start).toEqual({ 212: 12, 401: 1, 402: 74, 404: 4, 412: 8 });
+    expect(owner.end).toEqual({ 212: 12, 401: 1, 402: 71, 404: 4, 412: 8 });
+  });
+});

@@ -567,7 +567,7 @@ export function plansRoutes(app: FastifyInstance, db: DB) {
   });
 
   /**
-   * Battle simulation (or report) pasted into an attack plan: the first defender becomes the target's ships, defense
+   * Battle simulation (or report) pasted into an attack plan: the attacked planet (first defender of a simulation, last of a report) becomes the target's ships, defense
    * and combat research for the simulators, recognised attacker fleets are updated (`applySimulation`). Creator,
    * admins and participants.
    */

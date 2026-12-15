@@ -11,8 +11,24 @@ export type ReportResult = { battle: Battle; added: string[]; skipped: string[] 
 /** Side of the settling players: attackers (ACS attack) or defenders (ACS defence, a hold). */
 export type ReportSide = 'attacker' | 'defender';
 
-/** Ships only (no defence structures: they are rebuilt and not part of a hold). */
+/** Ships only (defence structures count only with the repair table, see `defenderUnits`). */
 const shipsOnly = (s: Ships): Ships => Object.fromEntries(Object.entries(s).filter(([id]) => Number(id) >= 200 && Number(id) < 300));
+
+/**
+ * A defender's units in a hold: the ships, and the attacked planet's defence when the report shows what was repaired
+ * (lost are the destroyed structures not repaired; repaired ones cost nothing).
+ */
+function defenderUnits(f: ReportInput['fleets'][number]): { start: Ships; end: Ships } {
+  const start = shipsOnly(f.start);
+  const end = shipsOnly(f.end);
+  for (const [id, repaired] of Object.entries(f.repaired ?? {})) {
+    const before = f.start[Number(id)] ?? 0;
+    if (before <= 0) continue;
+    start[Number(id)] = before;
+    end[Number(id)] = Math.min(before, (f.end[Number(id)] ?? 0) + repaired);
+  }
+  return { start, end };
+}
 
 /** Game time "YYYY-MM-DD HH:MM:SS" as epoch seconds, read in the local time zone (the game shows the player's time). */
 export function localEpoch(local: string | null): number | null {
@@ -51,8 +67,7 @@ export function battleFromReport(
   const fleets = new Map<string, { start: Ships; end: Ships }>();
   for (const f of report.fleets) {
     if (f.side !== side) continue;
-    const start = side === 'defender' ? shipsOnly(f.start) : f.start;
-    const end = side === 'defender' ? shipsOnly(f.end) : f.end;
+    const { start, end } = side === 'defender' ? defenderUnits(f) : f;
     if (side === 'defender' && !Object.keys(start).length) continue;
     let id = byName.get(f.name.toLowerCase());
     if (!id) {

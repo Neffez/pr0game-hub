@@ -8416,7 +8416,7 @@ paths:
       operationId: updatePlanFromSim
       description: >-
         Takes a pasted battle simulation (or battle report) over into an attack plan; creator, admins and participants.
-        Coordinates in the text are ignored (simulations show placeholders). The first defender becomes the target's
+        Coordinates in the text are ignored (simulations show placeholders). The attacked planet (first defender of a simulation, last defender of a report: holding fleets come first) becomes the target's
         ships, defense and combat research (109-111 from the percentages) for the simulators. Attacker fleets only
         change the plan when recognised: by the name of a member or guest, else by the slot (plan fleets that are not
         withdrawn, then guests) with the same ship types, else as the only remaining fleet with those ship types.
@@ -8538,7 +8538,7 @@ paths:
         coordinates). The report is archived like a sync. When members attacked it is an attack, when members defended
         a hold; `mission` decides when set. A plan at the same target around the report's time with that mission is
         returned instead of a new one (`existing`). A new plan is done: members' fleets launched from their start
-        planets with the ships before the battle (speed 100 %), non-members as guests; a hold keeps the first defender
+        planets with the ships before the battle (speed 100 %), non-members as guests; a hold keeps the attacked planet (the last defender; holding fleets come first)
         as the attacked member and the attackers as the enemy. Open its settlement with GET /plans/{id}/settlement.
       parameters:
         - { $ref: '#/components/parameters/Uni' }
@@ -8619,13 +8619,24 @@ paths:
         Saves the corrections of the settlement for the group (participants of the plan, for a hold also the attacked
         member, its creator or a group admin): `state` is the edited settlement, cleaned like a share link (known
         fields only, numbers clamped, at most 5 participants); only what differs from the current draft is stored.
-        Not while the settlement is finalized.
+        Not while the settlement is finalized. With `base`, saving on top of corrections someone else saved in the
+        meantime is refused (409 `settlement_conflict`): load the settlement, merge and save again.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [state], properties: { state: { $ref: '#/components/schemas/LootState' } } }
+            schema:
+              type: object
+              required: [state]
+              properties:
+                state: { $ref: '#/components/schemas/LootState' }
+                base:
+                  type: [integer, 'null']
+                  description: >-
+                    `corrected.updated_at` of the settlement the client edited (null when no corrections were saved);
+                    when someone saved since, the answer is 409 `settlement_conflict` instead of dropping their
+                    corrections. Leave it out to skip the check.
       responses:
         '200':
           description: The settlement as GET returns it
@@ -8643,7 +8654,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '409':
-          description: The settlement is finalized (`settlement_finalized`)
+          description: The settlement is finalized (`settlement_finalized`), or someone saved since `base` (`settlement_conflict`)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -8676,12 +8687,21 @@ paths:
       description: >-
         Finalizes the settlement (participants, creator or admin): its current state is frozen, so the deliveries stay
         as they are while people send; data synced later only shows in `finalized.changes`. With `state`, the
-        corrections are saved first (as PUT).
+        corrections are saved first (as PUT, `base` included).
       security: [{ sessionCookie: [] }]
       requestBody:
         content:
           application/json:
-            schema: { type: object, properties: { state: { $ref: '#/components/schemas/LootState' } } }
+            schema:
+              type: object
+              properties:
+                state: { $ref: '#/components/schemas/LootState' }
+                base:
+                  type: [integer, 'null']
+                  description: >-
+                    `corrected.updated_at` of the settlement the client edited (null when no corrections were saved);
+                    when someone saved since, the answer is 409 `settlement_conflict` instead of dropping their
+                    corrections. Leave it out to skip the check.
       responses:
         '200':
           description: The settlement as GET returns it
@@ -8694,7 +8714,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '409':
-          description: Finalized already (`settlement_finalized`)
+          description: Finalized already (`settlement_finalized`), or someone saved since `base` (`settlement_conflict`)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

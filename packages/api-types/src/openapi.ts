@@ -1938,7 +1938,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** @description Takes a pasted battle simulation (or battle report) over into an attack plan; creator, admins and participants. Coordinates in the text are ignored (simulations show placeholders). The first defender becomes the target's ships, defense and combat research (109-111 from the percentages) for the simulators. Attacker fleets only change the plan when recognised: by the name of a member or guest, else by the slot (plan fleets that are not withdrawn, then guests) with the same ship types, else as the only remaining fleet with those ship types. Recognised member fleets take the ships and their combat research (returned as the fleet's `sim_research` in `getPlans`, only the levels the member's own research lacks), guests their combat research and, unless the plan follows a running attack, the ships. Replaces an earlier simulation of the plan. */
+        /** @description Takes a pasted battle simulation (or battle report) over into an attack plan; creator, admins and participants. Coordinates in the text are ignored (simulations show placeholders). The attacked planet (first defender of a simulation, last defender of a report: holding fleets come first) becomes the target's ships, defense and combat research (109-111 from the percentages) for the simulators. Attacker fleets only change the plan when recognised: by the name of a member or guest, else by the slot (plan fleets that are not withdrawn, then guests) with the same ship types, else as the only remaining fleet with those ship types. Recognised member fleets take the ships and their combat research (returned as the fleet's `sim_research` in `getPlans`, only the levels the member's own research lacks), guests their combat research and, unless the plan follows a running attack, the ships. Replaces an earlier simulation of the plan. */
         post: operations["updatePlanFromSim"];
         /** @description Drops the taken-over simulation; the target's spy report and the guests' spy research count again. */
         delete: operations["removePlanSim"];
@@ -1973,7 +1973,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** @description Plan to settle a battle after the fact, from a pasted battle report (copied while logged in, with coordinates). The report is archived like a sync. When members attacked it is an attack, when members defended a hold; `mission` decides when set. A plan at the same target around the report's time with that mission is returned instead of a new one (`existing`). A new plan is done: members' fleets launched from their start planets with the ships before the battle (speed 100 %), non-members as guests; a hold keeps the first defender as the attacked member and the attackers as the enemy. Open its settlement with GET /plans/{id}/settlement. */
+        /** @description Plan to settle a battle after the fact, from a pasted battle report (copied while logged in, with coordinates). The report is archived like a sync. When members attacked it is an attack, when members defended a hold; `mission` decides when set. A plan at the same target around the report's time with that mission is returned instead of a new one (`existing`). A new plan is done: members' fleets launched from their start planets with the ships before the battle (speed 100 %), non-members as guests; a hold keeps the attacked planet (the last defender; holding fleets come first) as the attacked member and the attackers as the enemy. Open its settlement with GET /plans/{id}/settlement. */
         post: operations["settlementFromReport"];
         delete?: never;
         options?: never;
@@ -2001,7 +2001,7 @@ export type paths = {
         };
         /** @description ACS loot settlement of an attack or hold plan. `draft` is prefilled from the hub's data: participants from the plan's fleets (members as `u<user id>`, then guest fleets, then the fleets of the battle reports the plan does not know: members by name or start planet, others as guests), battles at the target around the plan's time (fleets and losses from the archived battle report, else the planned ships; `key` the report id, else `t<time>`), loot by cargo space unless a member's fleet return messages (one per fleet in the report, the first after the battle) or else their flights home in the overview (first per fleet with its surviving ships) tell what each fleet brought home (`sources.returnLoot`, `sources.returnSource`; together at most the battle's loot), recycling reports at the target within 24 hours (`key` `r<id>`, members outside the plan as helpers keeping 20 %), the deuterium of the attack flights (with the flight time of their return flight in the overview when seen and the drive levels are known, else the planned speed; participants without a plan fleet with a start planet, guests too, from the start planets in the battle report at 100 % speed: `sources.flightDeutFrom`), the deuterium of the recycler flights estimated from the recyclers' return messages (`sources.recDeut`) and the interplanetary missiles of the members' missile impact messages on the target (`sources.missiles`). `sources` tells where the draft's values come from. `overrides` are the corrections made by hand on top of the draft (`Overrides` of `@pr0hub/loot`, null if none), `corrected` when they were last saved. `state` is the settlement everyone sees: the draft with the corrections (so data synced later flows in), or, once `finalized`, the state frozen then; `finalized.live` is what it would be now and `finalized.changes` counts the differences per kind. `result` is computed from `state` by `@pr0hub/loot`, `done` lists the deliveries marked done, `delivered` what the members' transport messages show delivered per delivery of a finalized settlement and `auto_done` the deliveries delivered in full by them (a transport counts from the finalizing on for three days and for one settlement only, the one finalized first), `me` is the caller's id in a settlement. A hold is settled like an ACS: participants are the hold fleets and the attacked member, the battle report's defenders (ships only) and no loot, so the debris covers their losses. */
         get: operations["getSettlement"];
-        /** @description Saves the corrections of the settlement for the group (participants of the plan, for a hold also the attacked member, its creator or a group admin): `state` is the edited settlement, cleaned like a share link (known fields only, numbers clamped, at most 5 participants); only what differs from the current draft is stored. Not while the settlement is finalized. */
+        /** @description Saves the corrections of the settlement for the group (participants of the plan, for a hold also the attacked member, its creator or a group admin): `state` is the edited settlement, cleaned like a share link (known fields only, numbers clamped, at most 5 participants); only what differs from the current draft is stored. Not while the settlement is finalized. With `base`, saving on top of corrections someone else saved in the meantime is refused (409 `settlement_conflict`): load the settlement, merge and save again. */
         put: operations["saveSettlement"];
         post?: never;
         /** @description Deletes the stored settlement: corrections, finalized state and deliveries marked done (participants of the plan, its creator or a group admin). It then follows the hub's data again without corrections. */
@@ -2031,7 +2031,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** @description Finalizes the settlement (participants, creator or admin): its current state is frozen, so the deliveries stay as they are while people send; data synced later only shows in `finalized.changes`. With `state`, the corrections are saved first (as PUT). */
+        /** @description Finalizes the settlement (participants, creator or admin): its current state is frozen, so the deliveries stay as they are while people send; data synced later only shows in `finalized.changes`. With `state`, the corrections are saved first (as PUT, `base` included). */
         post: operations["finalizeSettlement"];
         /** @description Reopens a finalized settlement (participants, creator or admin): it follows the hub's data again with its corrections (a settlement saved before corrections existed is turned into corrections of its whole state). The deliveries done (by hand or transport report) are remembered with their amounts: finalizing it again keeps those whose amounts did not change. */
         delete: operations["reopenSettlement"];
@@ -13167,6 +13167,8 @@ export interface operations {
             content: {
                 "application/json": {
                     state: components["schemas"]["LootState"];
+                    /** @description `corrected.updated_at` of the settlement the client edited (null when no corrections were saved); when someone saved since, the answer is 409 `settlement_conflict` instead of dropping their corrections. Leave it out to skip the check. */
+                    base?: number | null;
                 };
             };
         };
@@ -13198,7 +13200,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description The settlement is finalized (`settlement_finalized`) */
+            /** @description The settlement is finalized (`settlement_finalized`), or someone saved since `base` (`settlement_conflict`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13272,6 +13274,8 @@ export interface operations {
             content: {
                 "application/json": {
                     state?: components["schemas"]["LootState"];
+                    /** @description `corrected.updated_at` of the settlement the client edited (null when no corrections were saved); when someone saved since, the answer is 409 `settlement_conflict` instead of dropping their corrections. Leave it out to skip the check. */
+                    base?: number | null;
                 };
             };
         };
@@ -13294,7 +13298,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Finalized already (`settlement_finalized`) */
+            /** @description Finalized already (`settlement_finalized`), or someone saved since `base` (`settlement_conflict`) */
             409: {
                 headers: {
                     [name: string]: unknown;

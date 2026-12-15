@@ -538,6 +538,11 @@ export interface CombatFleet {
   /** element id -> amount before the battle / after the last round */
   start: Record<number, number>;
   end: Record<number, number>;
+  /**
+   * defence of the attacked planet repaired after the battle (element id -> structures, every defence type it had,
+   * 0 when none was repaired); the structures lost are start - end - repaired
+   */
+  repaired?: Record<number, number>;
 }
 
 /** Battle report page (compact: participants, fleets before/after, outcome). */
@@ -551,7 +556,7 @@ export interface CombatReportRecord {
   rounds: number;
   lost: { attacker: number; defender: number };
   debris: { metal: number; crystal: number };
-  /** attacked planet or moon (first defender), null when the page hides the coordinates */
+  /** attacked planet or moon (last defender: fleets holding there come first), null when the page hides the coordinates */
   target: { coords: Coords; type: 'planet' | 'moon' } | null;
   /** resources the attackers captured (all fleets together; 0 when the attacker did not win) */
   loot: { metal: number; crystal: number; deuterium: number };

@@ -19,6 +19,10 @@ export function keepOriginalNames(stored: string[], incoming: string[]): string[
 
 /** Start planet of a fleet in an archived combat report: g, s, p, 1 for a moon (missing when the page hid it). */
 export type CombatFrom = [g: number, s: number, p: number, moon: 0 | 1];
+/**
+ * A fleet of an archived combat report; `ships`: [id, before, after] per unit, the attacked planet's defence with a
+ * 4th value, the structures repaired after the battle (reports archived before it was read lack it)
+ */
 type StoredFleet = [side: number, name: string, ships: unknown, from?: CombatFrom];
 
 /**

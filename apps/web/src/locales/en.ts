@@ -3820,6 +3820,7 @@ const en: typeof de = {
     settlement_not_yours: 'Only participants, the plan’s creator and admins can change the settlement',
     settlement_invalid: 'Invalid settlement',
     settlement_not_found: 'Settlement not saved yet',
+    settlement_conflict: 'Someone just saved the settlement: reload it and enter your corrections again',
     report_invalid: 'No battle report recognised',
     report_simulation: 'This is a battle simulation, not a battle: paste it in the raid planner via "Update from simulator" on the plan',
     report_no_target: 'The battle report shows no coordinates: copy it while logged in to the game',

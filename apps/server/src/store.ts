@@ -1098,9 +1098,13 @@ export function storeCombatReport(db: DB, groupId: number, r: CombatReportRecord
       renamed = true;
     }
   }
-  // start planets too (the draft of a settlement computes the flight deuterium from them)
+  // start planets too (the draft of a settlement computes the flight deuterium from them); the attacked planet's
+  // defence with a 4th value: the structures repaired after the battle
   const parsed: [number, string, unknown, CombatFrom?][] = r.fleets.map((f) => {
-    const ships = Object.entries(f.start).map(([id, n]) => [Number(id), n, f.end[Number(id)] ?? 0]);
+    const ships = Object.entries(f.start).map(([id, n]) => {
+      const repaired = f.repaired?.[Number(id)];
+      return repaired != null ? [Number(id), n, f.end[Number(id)] ?? 0, repaired] : [Number(id), n, f.end[Number(id)] ?? 0];
+    });
     const row: [number, string, unknown, CombatFrom?] = [f.side === 'attacker' ? 0 : 1, f.name, ships];
     if (f.from) row.push([f.from.coords.g, f.from.coords.s, f.from.coords.p, f.from.type === 'moon' ? 1 : 0]);
     return row;
