@@ -5,6 +5,7 @@ import type { DB } from '../db.js';
 import { ownCoords } from '../repo/empire.js';
 import { fleetSavesBetween } from '../repo/fleetSave.js';
 import { memberPlayers } from '../repo/members.js';
+import { defended, memberNames } from '../repo/rank.js';
 import { battleHallParticipantFilter, Players } from '../repo/players.js';
 import { latestScores } from '../repo/stats.js';
 import { clampInt, contextOf, DISPLAY, range, type Q } from './util.js';
@@ -140,7 +141,14 @@ export function reportsRoutes(app: FastifyInstance, db: DB) {
          ORDER BY COALESCE(b.time, b.created_at) DESC`,
       )
       .all(ctx.groupId, from, to, ctx.universe.settings.positions) as any[];
-    const battles = rows.map((r) => ({ ...r, defense: own.get(r.user_id)?.has(`${r.g}:${r.s}:${r.p}`) ?? false }));
+    // a fleet holding at someone else's planet defends it: the member's side in the stored combat report decides
+    const names = memberNames(db, ctx);
+    const fleetsOf = db.prepare('SELECT fleets FROM combat_reports WHERE group_id = ? AND report_id = ?').pluck();
+    const battles = rows.map((r) => {
+      const json = r.report_id && r.user_id != null ? (fleetsOf.get(ctx.groupId, r.report_id) as string | undefined) : undefined;
+      const atOwn = own.get(r.user_id)?.has(`${r.g}:${r.s}:${r.p}`) ?? false;
+      return { ...r, defense: defended(json ? JSON.parse(json) : null, names.get(r.user_id) ?? new Set(), atOwn) };
+    });
 
     // an attack with a single espionage probe only leaves a debris field, so recyclers can start before the real
     // attack hits: no raid, neither listed nor counted

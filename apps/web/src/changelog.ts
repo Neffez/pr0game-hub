@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-16',
     items: [
       {
+        kind: 'fix',
+        de: 'Rangabzeichen und Raid-Statistik: Kämpfe, in denen deine Flotte beim Halten den Planeten eines anderen verteidigt, zählen jetzt als Verteidigung. Bisher wurden die Verluste des Angreifers als deine verlorenen Units gezählt und der Kampf als Raid. Dafür muss der Kampfbericht im Hub sein.',
+        en: 'Rank badge and raid statistics: fights where your fleet defends someone else’s planet while holding there now count as defence. Until now the attacker’s losses counted as your units lost and the fight as a raid. This needs the battle report in the hub.',
+      },
+      {
         kind: 'new',
         de: 'Abrechnung: Der Deut der Recycler wird jetzt genau berechnet, wenn die Flottenübersicht synchronisiert wurde, während die Recycler unterwegs waren (Startplanet, Rückflug und genaue Anzahl Recycler). Ohne Übersicht bleibt es bei der Schätzung über die Rückkehr-Nachricht.',
         en: 'Settlement: the recyclers’ deuterium is now worked out exactly when the fleet overview was synced while the recyclers were on their way (start planet, return and the exact number of recyclers). Without the overview it is still estimated from the return message.',

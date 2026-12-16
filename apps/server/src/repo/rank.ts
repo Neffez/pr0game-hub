@@ -92,6 +92,39 @@ export function realUnits(fleets: CombatFleet[], side: 0 | 1, names: Set<string>
   return { destroyed: Math.round(enemyLost * share), lost: Math.round(lost) };
 }
 
+/**
+ * The side (0 attacker, 1 defender) the member fought on in a stored combat report: the side of the fleets under the
+ * member's names. Null when no fleet carries one of them, or fleets on both sides do.
+ */
+export function memberSide(fleets: CombatFleet[], names: Set<string>): 0 | 1 | null {
+  const sides = new Set(fleets.filter((f) => names.has(f[1].toLowerCase())).map((f) => f[0]));
+  return sides.size === 1 ? (sides.has(1) ? 1 : sides.has(0) ? 0 : null) : null;
+}
+
+/**
+ * Whether the member defended in a battle: the side of their fleets in the stored combat report (a fleet holding at
+ * someone else's planet defends it), else whether the battle was at one of their own planets.
+ */
+export function defended(fleets: CombatFleet[] | null, names: Set<string>, atOwnPlanet: boolean): boolean {
+  const side = fleets ? memberSide(fleets, names) : null;
+  return side == null ? atOwnPlanet : side === 1;
+}
+
+/** The lower-case names a member may appear under in combat reports (player, in-game name, hub name), per user. */
+export function memberNames(db: DB, ctx: GroupContext): Map<number, Set<string>> {
+  const players = memberPlayers(db, ctx);
+  const nameOf = db.prepare('SELECT name FROM players WHERE id = ?').pluck();
+  const out = new Map<number, Set<string>>();
+  for (const r of db
+    .prepare('SELECT m.user_id, m.ingame_name, u.username FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?')
+    .all(ctx.groupId) as { user_id: number; ingame_name: string | null; username: string }[]) {
+    const pid = players.get(r.user_id);
+    const player = pid == null ? undefined : (nameOf.get(pid) as string | undefined);
+    out.set(r.user_id, new Set([player, r.ingame_name, r.username].filter((n): n is string => !!n).map((n) => n.toLowerCase())));
+  }
+  return out;
+}
+
 /** Ship points of an empire page (on the planets and in flight); `complete` false for an older page without the ships in flight. */
 export function empireFleetPoints(ctx: GroupContext, e: EmpireRecord): { points: number; complete: boolean } {
   return withUnits(catalogOf(ctx.universe), () => {
@@ -161,14 +194,7 @@ export function ranksAt(db: DB, ctx: GroupContext, userIds: number[], ends: numb
     'SELECT seen_at, real_destroyed, real_lost FROM player_combat_stats WHERE group_id = ? AND player_id = ? AND seen_at < ? ORDER BY seen_at DESC LIMIT 1',
   );
   const fleetsOf = db.prepare('SELECT fleets FROM combat_reports WHERE group_id = ? AND report_id = ?').pluck();
-  const names = new Map<number, Set<string>>();
-  for (const r of db
-    .prepare('SELECT m.user_id, m.ingame_name, u.username FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?')
-    .all(g) as { user_id: number; ingame_name: string | null; username: string }[]) {
-    const pid = players.get(r.user_id);
-    const player = pid == null ? undefined : (db.prepare('SELECT name FROM players WHERE id = ?').pluck().get(pid) as string | undefined);
-    names.set(r.user_id, new Set([player, r.ingame_name, r.username].filter((n): n is string => !!n).map((n) => n.toLowerCase())));
-  }
+  const names = memberNames(db, ctx);
   const fleetCache = new Map<string, CombatFleet[] | null>();
   const reportFleets = (id: string) => {
     if (!fleetCache.has(id)) {
@@ -242,7 +268,9 @@ export function ranksAt(db: DB, ctx: GroupContext, userIds: number[], ends: numb
     for (const b of battles) {
       const v = values.get(b.user_id);
       if (!v || b.t >= end) continue;
-      const defense = own.get(b.user_id)?.has(`${b.g}:${b.s}:${b.p}`) ?? false;
+      const mine = names.get(b.user_id) ?? new Set<string>();
+      const fleets = b.report_id ? reportFleets(b.report_id) : null;
+      const defense = defended(fleets, mine, own.get(b.user_id)?.has(`${b.g}:${b.s}:${b.p}`) ?? false);
       const lost = defense ? b.lost_defender : b.lost_attacker;
       const destroyed = defense ? b.lost_attacker : b.lost_defender;
       // what the member's own fleets destroyed and lost: from the combat report when stored (an ACS shares the side),
@@ -250,8 +278,7 @@ export function ranksAt(db: DB, ctx: GroupContext, userIds: number[], ends: numb
       const card = cards.get(b.user_id);
       const inWindow = b.at >= since;
       if (card == null || b.at > card || inWindow) {
-        const fleets = b.report_id ? reportFleets(b.report_id) : null;
-        const real = fleets ? withUnits(catalog, () => realUnits(fleets, defense ? 1 : 0, names.get(b.user_id) ?? new Set(), destroyed)) : null;
+        const real = fleets ? withUnits(catalog, () => realUnits(fleets, defense ? 1 : 0, mine, destroyed)) : null;
         if (card == null || b.at > card) {
           if ((balances.get(b.user_id)?.time ?? Infinity) < b.at) applyBalance(b.user_id);
           v.unitsDestroyed += real?.destroyed ?? destroyed;

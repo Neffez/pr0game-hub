@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-16
 
+- Fights of a fleet holding at someone else's planet count as defence: the rank badge (units destroyed and lost, win
+  streak, loot, players attacked) and the raid statistics took the side of a battle only from whether it was at one of
+  the member's own planets, so a hold at an ally's planet counted the attacker's losses as the member's own. The
+  member's side in the stored combat report decides now (`memberSide`, `defended` in `repo/rank.ts`); without a
+  report it is still the own planet.
 - Recycler deuterium in the loot settlement from the fleet lists: synced fleet lists keep each own recycling flight
   home (debris field, home planet, arrival, exact ships, cargo) in `recycle_flights`, beyond the 12 hours of the lists.
   A recycling report takes the matching flight (same cargo first, else the next arrival) for its deuterium with the
