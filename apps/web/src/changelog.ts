@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-16',
+    items: [
+      {
+        kind: 'new',
+        de: 'Abrechnung: Der Deut der Recycler wird jetzt genau berechnet, wenn die Flottenübersicht synchronisiert wurde, während die Recycler unterwegs waren (Startplanet, Rückflug und genaue Anzahl Recycler). Ohne Übersicht bleibt es bei der Schätzung über die Rückkehr-Nachricht.',
+        en: 'Settlement: the recyclers’ deuterium is now worked out exactly when the fleet overview was synced while the recyclers were on their way (start planet, return and the exact number of recyclers). Without the overview it is still estimated from the return message.',
+      },
+    ],
+  },
+  {
     date: '2026-12-15',
     items: [
       {

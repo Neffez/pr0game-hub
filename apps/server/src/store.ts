@@ -39,7 +39,10 @@ import type { IngestLog, IngestSummary, IngestTarget } from './ingest.js';
 import { fleetActivity, galaxyMark } from './repo/activity.js';
 import { blackHoleLosses } from './repo/expeditionLosses.js';
 import { noteRecordHints } from './repo/catchUpRecords.js';
-import { FLEET_HISTORY } from './repo/fleets.js';
+import { FLEET_HISTORY, TOLERANCE } from './repo/fleets.js';
+
+/** game mission id of recycling */
+const RECYCLE = 8;
 import { Players, scoreKey } from './repo/players.js';
 import { galaxyFingerprint } from './repo/syncCount.js';
 
@@ -1041,6 +1044,37 @@ export class Store {
    * Fleet list of the member; arrivals from the remaining time, set to the shown clock when copied as text. The lists of
    * the last 12 hours are kept for the history, and the newest one before that (it holds the fleets arriving after it).
    */
+  /**
+   * Own recyclers flying home from a debris field (`recycle_flights`): the same flight in a later list updates its row
+   * (arrival within `TOLERANCE`), so the newest ships and cargo count.
+   */
+  private recycleFlights(fleets: (FleetsRecord['fleets'][number] & { arrival: number })[]) {
+    const find = this.db.prepare(
+      `SELECT id FROM recycle_flights WHERE group_id = ? AND user_id = ? AND g = ? AND s = ? AND p = ? AND home_g = ? AND home_s = ? AND home_p = ?
+       AND ABS(arrival - ?) <= ? LIMIT 1`,
+    );
+    for (const f of fleets) {
+      if (f.owner !== 'own' || f.mission !== RECYCLE || f.phase !== 'return' || !f.to || !Object.keys(f.ships ?? {}).length) continue;
+      const { g, s, p } = f.from.coords;
+      const home = f.to.coords;
+      const row = {
+        ships: JSON.stringify(f.ships), metal: f.resources?.[901] ?? null, crystal: f.resources?.[902] ?? null, arrival: f.arrival,
+      };
+      const id = find.pluck().get(this.t.groupId, this.t.userId, g, s, p, home.g, home.s, home.p, f.arrival, TOLERANCE) as number | undefined;
+      if (id != null) {
+        this.db.prepare('UPDATE recycle_flights SET ships = ?, metal = COALESCE(?, metal), crystal = COALESCE(?, crystal), arrival = ? WHERE id = ?')
+          .run(row.ships, row.metal, row.crystal, row.arrival, id);
+      } else {
+        this.db
+          .prepare(
+            `INSERT INTO recycle_flights (group_id, user_id, g, s, p, home_g, home_s, home_p, arrival, ships, metal, crystal)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .run(this.t.groupId, this.t.userId, g, s, p, home.g, home.s, home.p, row.arrival, row.ships, row.metal, row.crystal);
+      }
+    }
+  }
+
   private fleets(r: FleetsRecord) {
     const pageTime = this.epoch(r.pageTime) ?? now();
     const fleets = r.fleets.map((f) => {
@@ -1061,6 +1095,7 @@ export class Store {
          AND id <> (SELECT id FROM fleet_snapshots WHERE group_id = ? AND user_id = ? AND page_time < ? ORDER BY page_time DESC, id DESC LIMIT 1)`,
       )
       .run(this.t.groupId, this.t.userId, cutoff, this.t.groupId, this.t.userId, cutoff);
+    this.recycleFlights(fleets);
     blackHoleLosses(this.db, this.t.groupId, this.t.userId);
     this.count('fleets', true);
   }

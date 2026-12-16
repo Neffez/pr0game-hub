@@ -2,6 +2,13 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-16
+
+- Recycler deuterium in the loot settlement from the fleet lists: synced fleet lists keep each own recycling flight
+  home (debris field, home planet, arrival, exact ships, cargo) in `recycle_flights`, beyond the 12 hours of the lists.
+  A recycling report takes the matching flight (same cargo first, else the next arrival) for its deuterium with the
+  exact ships; the estimate from the recyclers' return message and the cargo remains the fallback.
+
 ## 2026-12-15
 
 - Battle reports with fleets holding at the attacked planet: the attacked planet is the last defender (the game lists

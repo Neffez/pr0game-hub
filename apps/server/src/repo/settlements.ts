@@ -472,19 +472,33 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     sources.recycling.push({ by: id, time: r.time });
   }
 
-  // deuterium of the recycler flights (estimate): each recycling report with the recyclers' return message carrying
-  // that cargo home; the flight took as long as from the report to the return, the recyclers needed for the cargo
+  // deuterium of the recycler flights: each recycling report with the recyclers' flight home in the member's fleet
+  // lists (exact ships; the same cargo first, else the next arrival), else (estimate) with the recyclers' return
+  // message carrying that cargo home and the recyclers needed for the cargo; the flight took as long as from the report
+  // to the return
+  const recyclerFlights = db.prepare(
+    `SELECT id, home_g, home_s, home_p, arrival AS time, ships FROM recycle_flights
+     WHERE group_id = ? AND user_id = ? AND g = ? AND s = ? AND p = ? AND arrival > ? AND arrival <= ?
+     ORDER BY (metal IS ? AND crystal IS ?) DESC, arrival`,
+  );
+  const usedFlights = new Set<number>();
   const recyclerReturns = db.prepare(
     `SELECT home_g, home_s, home_p, time FROM recycle_returns WHERE group_id = ? AND user_id = ? AND metal = ? AND crystal = ? AND time > ? AND time <= ?
      ORDER BY time LIMIT 1`,
   );
   for (const r of recycled) {
     if (r.time == null) continue;
-    const back = recyclerReturns.get(ctx.groupId, r.user_id, r.metal, r.crystal, r.time, r.time + 7 * 86400) as
-      | { home_g: number; home_s: number; home_p: number; time: number }
-      | undefined;
+    type Back = { home_g: number; home_s: number; home_p: number; time: number };
+    const flight = (
+      recyclerFlights.all(ctx.groupId, r.user_id, plan.g, plan.s, plan.p, r.time, r.time + 7 * 86400, r.metal, r.crystal) as (Back & { id: number; ships: string })[]
+    ).find((f) => !usedFlights.has(f.id));
+    if (flight) usedFlights.add(flight.id);
+    const back: Back | undefined =
+      flight ?? (recyclerReturns.get(ctx.groupId, r.user_id, r.metal, r.crystal, r.time, r.time + 7 * 86400) as Back | undefined);
     if (!back) continue;
-    const ships = { 209: Math.max(1, Math.ceil((r.metal + r.crystal) / (cat.capacity[209] ?? 20000))) };
+    const ships: Ships = flight
+      ? (JSON.parse(flight.ships) as Ships)
+      : { 209: Math.max(1, Math.ceil((r.metal + r.crystal) / (cat.capacity[209] ?? 20000))) };
     const drives = drivesFromResearch(drivesOf({ user_id: r.user_id, manual: null, drives_time: null })?.research ?? {});
     const dist = distance(u, [back.home_g, back.home_s, back.home_p], [plan.g, plan.s!, plan.p!]);
     const id = memberKey(r.user_id);

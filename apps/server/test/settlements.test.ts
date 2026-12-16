@@ -212,6 +212,16 @@ describe('raid settlements', () => {
     expect(state.participants[0].missiles).toBe(12);
     expect(sources.recDeut[`u${ids.carol}`]).toBeGreaterThan(0);
     expect(state.participants[0].recDeut).toBe(sources.recDeut[`u${ids.carol}`]);
+    // her fleet list shows the recyclers flying home: their exact ships (more than the cargo needs) win over the
+    // estimate and stay after the fleet list is gone
+    const recLine = '1h 50m 0s Eine deiner Flotten (40 Recycler) kehrt vom Trümmerfeld [2:100:8] zurück zum Planet Heim [2:90:4]. Mission: Abbauen';
+    await call('POST', '/ingest', as.carol, { text: recLine });
+    await call('POST', '/ingest', as.carol, { text: recLine });
+    expect(db.prepare('SELECT ships FROM recycle_flights WHERE group_id = ? AND user_id = ?').pluck().all(groupA, ids.carol)).toEqual(['{"209":40}']);
+    db.prepare('DELETE FROM fleet_snapshots WHERE group_id = ? AND user_id = ?').run(groupA, ids.carol);
+    const exact = (await call('GET', url, as.carol)).json().draft.sources.recDeut[`u${ids.carol}`];
+    expect(exact).toBeGreaterThan(sources.recDeut[`u${ids.carol}`]);
+    db.prepare('DELETE FROM recycle_flights').run();
     expect(sources.flightDeutFrom).toEqual({ [`u${ids.carol}`]: 'plan', [`u${ids.dave}`]: 'fleet' });
     expect(state.participants[1].flightDeut).not.toBe(planned.draft.state.participants[1].flightDeut);
     expect(state.participants[0].flightDeut).toBe(planned.draft.state.participants[0].flightDeut);
