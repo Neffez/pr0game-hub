@@ -152,11 +152,11 @@ German and English, keep their input locally in the browser and put it into shar
 - **Expedition calculator** (`/expedition-calculator/`): expedition caps by the points of rank 1 (ship cap and the
   twice as high resource cap), expedition points and cargo of a fleet against the cap and the largest metal find,
   every card of the game's expedition deck with its chance, outcome and average value, battles against pirates and
-  aliens (small, medium, large) on the game's battle engine, and the net yield in DSE per expedition and per hour
+  aliens (small, medium, large) on the game's battle engine, and the net yield in DSU per expedition and per hour
   (flight and hold time, fuel, losses, faster and slower returns, depleted systems). Out of the ships at hand (typed
   in or from a pasted empire page) it suggests the fleet with the highest yield per hour or the cheapest one that
   reaches the cap and a chosen cargo, with a spy probe and an escort ship that raises the findable ships.
-- **Fleet value calculator** (`/fleet-value/`): the value of fleets in deuterium standard units (DSE) at a market
+- **Fleet value calculator** (`/fleet-value/`): the value of fleets in deuterium standard units (DSU) at a market
   rate (metal and crystal per deuterium, shared with the other tools), per unit with the metal, crystal and
   deuterium, several fleets with totals per side. A pasted battle report gives every fleet with its value before
   and after the battle and the losses (repaired defense not counted as lost), the fleet blocks of a report or the

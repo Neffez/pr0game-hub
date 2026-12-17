@@ -443,7 +443,7 @@ function renderSummary(e) {
     + row(t('sumGain'), '+' + short(x.gain))
     + row(t('sumLoss'), '−' + short(x.loss))
     + row(t('fuelCost'), '−' + short(x.fuel))
-    + row(t('sumNet'), (x.net >= 0 ? '+' : '−') + short(Math.abs(x.net)) + ' DSE', 'net');
+    + row(t('sumNet'), (x.net >= 0 ? '+' : '−') + short(Math.abs(x.net)) + ' ' + t('dse'), 'net');
 }
 
 function render() {
@@ -458,7 +458,7 @@ function render() {
     + kpi(t('cargo'), short(e.cargo), t('cargoSub', {n: short(e.maxFind.Big)}))
     + kpi(t('flight'), fmtDur(e.trip.oneWay), t('flightSub', {t: fmtDur(Math.floor(e.trip.oneWay) * 2 + e.trip.stay)}))
     + kpi(t('fuelCost'), num(e.trip.fuel))
-    + kpi(t('fleetValue'), short(e.value), 'DSE');
+    + kpi(t('fleetValue'), short(e.value), t('dse'));
   $('#bars').innerHTML = bar(t('points'), e.points, e.caps.resources, [e.caps.ships / e.caps.resources], num(e.points) + ' / ' + num(e.caps.resources))
     + bar(t('cargo'), e.cargo, e.maxFind.Big, [e.maxFind.Small / e.maxFind.Big, e.maxFind.Medium / e.maxFind.Big], short(e.cargo) + ' / ' + short(e.maxFind.Big));
   renderNight();

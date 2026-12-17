@@ -128,10 +128,10 @@ function render() {
   $('#tableWrap').hidden = !ready;
   if (ready) {
     var sub = t('valueSub', {n: num(v.amount)}) + (v.defense.dse > 0 ? ' · ' + t('shipsPart', {n: num(v.ships.dse)}) : '');
-    var hero = kpi(t('value'), num(v.dse) + ' DSE', sub, 'big');
+    var hero = kpi(t('value'), num(v.dse) + ' ' + t('dse'), sub, 'big');
     if (battle) {
-      hero += kpi(t('after'), num(after.dse) + ' DSE', t('valueSub', {n: num(after.amount)}))
-        + kpi(t('lost'), num(lost.dse) + ' DSE', t('lostSub', {pct: pct(v.dse ? lost.dse / v.dse : 0)}), 'neg');
+      hero += kpi(t('after'), num(after.dse) + ' ' + t('dse'), t('valueSub', {n: num(after.amount)}))
+        + kpi(t('lost'), num(lost.dse) + ' ' + t('dse'), t('lostSub', {pct: pct(v.dse ? lost.dse / v.dse : 0)}), 'neg');
     }
     hero += kpi(t('metal'), num(v.m)) + kpi(t('crystal'), num(v.k)) + kpi(t('deuterium'), num(v.d));
     $('#hero').innerHTML = hero;

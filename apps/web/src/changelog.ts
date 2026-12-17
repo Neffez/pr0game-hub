@@ -19,9 +19,14 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-17',
     items: [
       {
+        kind: 'fix',
+        de: 'Englische Texte sagen jetzt überall DSU (deuterium standard units) statt DSE, auch im Expeditionsplaner und im Expeditions-Rechner.',
+        en: 'English texts now say DSU (deuterium standard units) instead of DSE everywhere, also in the expedition planner and the expedition calculator.',
+      },
+      {
         kind: 'new',
         de: 'Neues Tool: der Flottenwertrechner. Er rechnet den Wert von Flotten in DSE zu deinem Marktkurs aus. Kampfbericht einfügen und du siehst jede Flotte vor und nach dem Kampf mit ihren Verlusten; Imperium einfügen ergibt eine Flotte je Planet und Mond plus die Schiffe im Flug. Kopierter Text und Quelltext der Seiten gehen beide; der Quelltext des Marktplatzes liefert den genauen Referenzkurs.',
-        en: 'New tool: the fleet value calculator. It works out the value of fleets in DSE at your market rate. Paste a battle report to see every fleet before and after the battle with its losses; paste your empire page for one fleet per planet and moon plus the ships in flight. Copied text and page source both work; the marketplace source gives the exact reference rate.',
+        en: 'New tool: the fleet value calculator. It works out the value of fleets in DSU at your market rate. Paste a battle report to see every fleet before and after the battle with its losses; paste your empire page for one fleet per planet and moon plus the ships in flight. Copied text and page source both work; the marketplace source gives the exact reference rate.',
       },
     ],
   },
