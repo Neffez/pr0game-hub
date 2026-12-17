@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-17
 
+- In-game messages: a message the member sent that the game showed without recipient line was stored with the
+  member as its recipient. It appeared twice (next to the copy with recipients) and its game thread pulled
+  conversations with different partners into one. Such a copy now takes the partner of its thread (or of the reply
+  link) as recipient and merges with the copy that has recipients; a message naming only one person joins its
+  conversation by its thread alone. Migration 112 removes the stored doubles and repairs the rest.
 - English texts say DSU (deuterium standard units) instead of DSE everywhere: the fleet value calculator, the
   tools index, the expedition calculator's net and fleet value (the unit was written into the code) and the hub's
   expedition planner.

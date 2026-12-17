@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Ingame-Nachrichten: Eigene gesendete Nachrichten erscheinen nicht mehr doppelt, und Unterhaltungen mit verschiedenen Spielern werden nicht mehr zu einer vermischt.',
+        en: 'In-game messages: your own sent messages no longer appear twice, and conversations with different players are no longer mixed into one.',
+      },
+      {
+        kind: 'fix',
         de: 'Englische Texte sagen jetzt überall DSU (deuterium standard units) statt DSE, auch im Expeditionsplaner und im Expeditions-Rechner.',
         en: 'English texts now say DSU (deuterium standard units) instead of DSE everywhere, also in the expedition planner and the expedition calculator.',
       },
