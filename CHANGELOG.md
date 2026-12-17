@@ -4,6 +4,10 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-17
 
+- Fleet value calculator reads page sources too: the empire page (with the ships in flight), the marketplace
+  (its exact reference rate instead of the estimate from the offers) and battle reports pasted as source no longer end
+  in "nothing found". The page parser is a small entry point of the parser package (`@pr0hub/core/fleetPages` on
+  `cheerio/slim`), loaded only when a page source is pasted.
 - Fleet value calculator (`/fleet-value/` in the tools): the value of fleets in DSE at a market rate (metal and
   crystal per deuterium, the rate the other tools use too), per unit with metal, crystal and deuterium, several
   fleets with totals per side. Pasting fills it in: a battle report gives every fleet with its value before and after

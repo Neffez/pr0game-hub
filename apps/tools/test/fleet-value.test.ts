@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { parseFleetPage } from '@pr0hub/core/fleetPages';
 import {
   applyHash,
   cleanState,
@@ -9,6 +10,8 @@ import {
   emptyState,
   encodeHash,
   fleetValue,
+  fromFleetPage,
+  isPageSource,
   lostAmounts,
   parseFleetBlocks,
   parseFleetLines,
@@ -125,8 +128,26 @@ describe('fleet value', () => {
   it('reads plain lines and the marketplace', () => {
     expect(parseFleetLines('Schlachtkreuzer 130\nL. Jäger: 47\nLeichter Jäger\t3\tmax\nfoo 12')).toEqual({ 215: 130, 204: 50 });
     const market = parsePaste('650.000  Kristall  ->  1.000.000  Deuterium  1,00  01h 13m 31s  03:38:42\n2.480.000  Metall  ->  1.000.000  Deuterium  1,00  02h 01m 00s  03:38:42');
-    expect(market).toEqual({ kind: 'market', rate: { m: 2.48, k: 0.65 } });
+    expect(market).toEqual({ kind: 'market', rate: { m: 2.48, k: 0.65 }, exact: false });
     expect(parsePaste('nothing')).toEqual({ kind: 'none' });
+  });
+
+  it('reads page sources', () => {
+    const empire = fromFleetPage(parseFleetPage(fixture('empire-real-source.html')));
+    expect(empire.kind).toBe('empire');
+    if (empire.kind === 'empire') {
+      expect(empire.flying).toEqual({ 203: 214 });
+      expect(empire.planets.some((p) => p.moon)).toBe(true);
+    }
+    const market = fromFleetPage(parseFleetPage(fixture('marketplace-real-source.html')));
+    expect(market).toMatchObject({ kind: 'market', exact: true });
+    const report = fromFleetPage(parseFleetPage(fixture('raport-public.html')));
+    expect(report.kind).toBe('report');
+    if (report.kind === 'report') expect(report.fleets.length).toBeGreaterThan(1);
+    expect(isPageSource(fixture('raport-public.html'))).toBe(true);
+    expect(isPageSource(BLOCKS)).toBe(false);
+    expect(parseFleetPage('Schlachtkreuzer 130')).toBeNull();
+    expect(fromFleetPage(null)).toEqual({ kind: 'none' });
   });
 
   it('parses rates', () => {
@@ -189,9 +210,17 @@ describe('fleet value page', () => {
     expect(document.getElementById('overview')?.textContent).toContain('13,283,542');
   });
 
+  it('takes a pasted empire page source', async () => {
+    const area = document.getElementById('pasteIn') as HTMLTextAreaElement;
+    area.value = fixture('empire-real-source.html');
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.waitFor(() => expect(area.value).toBe(''));
+    expect(document.getElementById('overview')?.textContent).toContain('In flight');
+  });
+
   it('switches to German', () => {
     (document.querySelector('#langSeg [data-lang="de"]') as HTMLButtonElement).click();
     expect((document.getElementById('rateM') as HTMLInputElement).value).toBe('2,48');
-    expect(document.getElementById('overview')?.textContent).toContain('Angreifer');
+    expect(document.getElementById('overview')?.textContent).toContain('Gesamt');
   });
 });

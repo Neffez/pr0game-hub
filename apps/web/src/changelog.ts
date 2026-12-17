@@ -20,8 +20,8 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
-        de: 'Neues Tool: der Flottenwertrechner. Er rechnet den Wert von Flotten in DSE zu deinem Marktkurs aus. Kampfbericht einfügen und du siehst jede Flotte vor und nach dem Kampf mit ihren Verlusten; Imperium einfügen ergibt eine Flotte je Planet und Mond plus die Schiffe im Flug.',
-        en: 'New tool: the fleet value calculator. It works out the value of fleets in DSE at your market rate. Paste a battle report to see every fleet before and after the battle with its losses; paste your empire page for one fleet per planet and moon plus the ships in flight.',
+        de: 'Neues Tool: der Flottenwertrechner. Er rechnet den Wert von Flotten in DSE zu deinem Marktkurs aus. Kampfbericht einfügen und du siehst jede Flotte vor und nach dem Kampf mit ihren Verlusten; Imperium einfügen ergibt eine Flotte je Planet und Mond plus die Schiffe im Flug. Kopierter Text und Quelltext der Seiten gehen beide; der Quelltext des Marktplatzes liefert den genauen Referenzkurs.',
+        en: 'New tool: the fleet value calculator. It works out the value of fleets in DSE at your market rate. Paste a battle report to see every fleet before and after the battle with its losses; paste your empire page for one fleet per planet and moon plus the ships in flight. Copied text and page source both work; the marketplace source gives the exact reference rate.',
       },
     ],
   },

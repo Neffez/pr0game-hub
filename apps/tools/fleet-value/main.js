@@ -10,6 +10,8 @@ import {
   emptyState,
   encodeHash,
   fleetValue,
+  fromFleetPage,
+  isPageSource,
   isShip,
   lostAmounts,
   parsePaste,
@@ -209,10 +211,24 @@ function takeFleets(fleets, message) {
   toast(message);
 }
 
+var pasteSeq = 0;
+
 function onPaste() {
   var text = $('#pasteIn').value;
+  var seq = ++pasteSeq;
   if (!text.trim()) { setPasteHint(''); return; }
-  var r = parsePaste(text);
+  if (!isPageSource(text)) { takePaste(parsePaste(text)); return; }
+  /* page source: the HTML parser is only loaded now */
+  setPasteHint(t('pasteReading'));
+  import('@pr0hub/core/fleetPages').then(function (mod) {
+    if (seq !== pasteSeq) return;
+    takePaste(fromFleetPage(mod.parseFleetPage(text)));
+  }, function () {
+    if (seq === pasteSeq) setPasteHint(t('pasteNone'), 'err');
+  });
+}
+
+function takePaste(r) {
   if (r.kind === 'report') return takeFleets(r.fleets, t('pasteReport', {n: r.fleets.length}));
   if (r.kind === 'fleets') return takeFleets(r.fleets, r.fleets.length > 1 ? t('pasteFleets', {n: r.fleets.length}) : t('pasteFleet'));
   if (r.kind === 'empire') {
@@ -227,7 +243,7 @@ function onPaste() {
     setPasteHint('');
     buildFleet();
     update();
-    toast(t('pasteMarket'));
+    toast(t(r.exact ? 'pasteMarketExact' : 'pasteMarket'));
     return;
   }
   setPasteHint(t('pasteNone'), 'err');

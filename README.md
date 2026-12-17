@@ -161,7 +161,8 @@ German and English, keep their input locally in the browser and put it into shar
   deuterium, several fleets with totals per side. A pasted battle report gives every fleet with its value before
   and after the battle and the losses (repaired defense not counted as lost), the fleet blocks of a report or the
   game's battle simulation work too, a pasted empire page gives one fleet per planet and moon plus the ships in
-  flight, and the marketplace an estimated rate. Defense and missiles count only when switched on.
+  flight, and the marketplace its rate (exact from its source, estimated from copied offers); copied text and page
+  source both work. Defense and missiles count only when switched on.
 - **Auto plan** (`/auto-plan/`): the build order that reaches target levels of buildings, research, ships and defense
   on one planet fastest, with all requirements and the mines, power plants and storages that make it faster (the
   hub's auto plan, `@pr0hub/planner`, searched in several Web Workers). A new planet starts at 0; the pasted buildings

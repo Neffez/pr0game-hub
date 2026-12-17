@@ -2,7 +2,8 @@
    their losses, share link and the pasted pages (battle report, fleet blocks of a report or simulation, empire page,
    marketplace, plain "name amount" lines). */
 import { isCombatReportText, parseCombatReportText } from '@pr0hub/core/combat';
-import { isMarketplaceText, parseEmpireText, parseMarketplaceText } from '@pr0hub/core/messages';
+import type { FleetPage } from '@pr0hub/core/fleetPages';
+import { isMarketplaceText, parseEmpireText, parseMarketplaceText, type EmpireRecord } from '@pr0hub/core/messages';
 import { idByName, idByShortName } from '@pr0hub/core/tech';
 import { activeUnits, isUnitId, type UnitCatalog } from '@pr0hub/core/units';
 
@@ -133,7 +134,8 @@ export type PasteResult =
   | { kind: 'report'; fleets: Fleet[]; simulation: boolean }
   | { kind: 'fleets'; fleets: Fleet[] }
   | { kind: 'empire'; planets: PastedPlanet[]; flying: Amounts }
-  | { kind: 'market'; rate: Partial<Rate> }
+  /** exact: the marketplace's reference rate (page source), else estimated from the offers */
+  | { kind: 'market'; rate: Partial<Rate>; exact: boolean }
   | { kind: 'none' };
 
 const units200to599 = (values: Record<number, number>, units: UnitCatalog): Amounts => {
@@ -223,12 +225,7 @@ export function parseFleetLines(text: string, units: UnitCatalog = activeUnits()
 export function parseEmpireFleets(text: string, units: UnitCatalog = activeUnits()): { planets: PastedPlanet[]; flying: Amounts } | null {
   const empire = parseEmpireText(text);
   if (!empire || !empire.planets.length) return null;
-  const planets = empire.planets.map((p) => ({
-    name: p.name,
-    coords: [p.coords.g, p.coords.s, p.coords.p] as [number, number, number],
-    moon: p.type === 'moon',
-    ships: units200to599(p.values, units),
-  }));
+  const planets = empirePlanets(empire, units);
   const flying: Amounts = {};
   const rows: string[] = [];
   for (const line of text.replace(/\r/g, '').split('\n')) {
@@ -243,6 +240,43 @@ export function parseEmpireFleets(text: string, units: UnitCatalog = activeUnits
     if (n) flying[id] = n;
   }
   return { planets, flying };
+}
+
+function empirePlanets(empire: EmpireRecord, units: UnitCatalog): PastedPlanet[] {
+  return empire.planets.map((p) => ({
+    name: p.name,
+    coords: [p.coords.g, p.coords.s, p.coords.p] as [number, number, number],
+    moon: p.type === 'moon',
+    ships: units200to599(p.values, units),
+  }));
+}
+
+/** Page source rather than copied text (read by `@pr0hub/core/fleetPages`, loaded on demand). */
+export function isPageSource(text: string): boolean {
+  return /<(html|body|div|table|tr)[\s>]/i.test(text.slice(0, 20000));
+}
+
+/**
+ * A pasted page source read by `parseFleetPage` of `@pr0hub/core/fleetPages`: the empire page with its ships in
+ * flight, the marketplace's exact reference rate, any other page (battle report, simulation) as its text.
+ */
+export function fromFleetPage(page: FleetPage | null, units: UnitCatalog = activeUnits()): PasteResult {
+  if (!page) return { kind: 'none' };
+  if (page.kind === 'empire') {
+    if (!page.empire.planets.length) return { kind: 'none' };
+    const flying: Amounts = {};
+    for (const [id, n] of Object.entries(page.empire.flyingShips ?? {})) if (isShip(Number(id)) && units.units[Number(id)] && n > 0) flying[Number(id)] = n;
+    return { kind: 'empire', planets: empirePlanets(page.empire, units), flying };
+  }
+  if (page.kind === 'marketplace') {
+    const rate = page.market.rate;
+    if (!rate || (!rate.m && !rate.k)) return { kind: 'none' };
+    const out: Partial<Rate> = {};
+    if (rate.m) out.m = round2(rate.m);
+    if (rate.k) out.k = round2(rate.k);
+    return { kind: 'market', rate: out, exact: rate.exact };
+  }
+  return parsePaste(page.text, units);
 }
 
 /** What a pasted text holds, tried from the most specific page to plain lines. */
@@ -267,7 +301,7 @@ export function parsePaste(text: string, units: UnitCatalog = activeUnits()): Pa
       const out: Partial<Rate> = {};
       if (rate.m) out.m = round2(rate.m);
       if (rate.k) out.k = round2(rate.k);
-      return { kind: 'market', rate: out };
+      return { kind: 'market', rate: out, exact: false };
     }
   }
   const blocks = parseFleetBlocks(text, units);

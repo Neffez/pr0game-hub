@@ -96,7 +96,7 @@ pnpm build
   buildings/research pages via `@pr0hub/core/planetPages`) and `expedition-calculator/` (glue in `src/expedition.ts`
   on top of `@pr0hub/expedition`, battles and the optimizer in a Web Worker `worker.js`, pasted empire page via
   `@pr0hub/core/messages`) and `fleet-value/` (values in DSE, pasted battle report, empire page and marketplace in
-  `src/fleetValue.ts`); each tool has its UI in `main.js`
+  `src/fleetValue.ts`, page sources via `@pr0hub/core/fleetPages` loaded on demand); each tool has its UI in `main.js`
   and its texts DE/EN in `i18n.js`. All pages share `shared/tools.css` and `shared/shell.js` (header with language
   switch and share link, texts via `data-t*`, toast, tooltips); tabs of independent calculations (flight calculator,
   battle simulator, loot calculator) are `shared/tabs.js`; the universe settings dialog (fields, hash keys,
