@@ -18,6 +18,7 @@ export default defineConfig({
         moonDestruction: resolve(import.meta.dirname, 'moon-destruction/index.html'),
         autoPlan: resolve(import.meta.dirname, 'auto-plan/index.html'),
         expeditionCalculator: resolve(import.meta.dirname, 'expedition-calculator/index.html'),
+        fleetValue: resolve(import.meta.dirname, 'fleet-value/index.html'),
       },
     },
   },

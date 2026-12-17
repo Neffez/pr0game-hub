@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-17',
+    items: [
+      {
+        kind: 'new',
+        de: 'Neues Tool: der Flottenwertrechner. Er rechnet den Wert von Flotten in DSE zu deinem Marktkurs aus. Kampfbericht einfügen und du siehst jede Flotte vor und nach dem Kampf mit ihren Verlusten; Imperium einfügen ergibt eine Flotte je Planet und Mond plus die Schiffe im Flug.',
+        en: 'New tool: the fleet value calculator. It works out the value of fleets in DSE at your market rate. Paste a battle report to see every fleet before and after the battle with its losses; paste your empire page for one fleet per planet and moon plus the ships in flight.',
+      },
+    ],
+  },
+  {
     date: '2026-12-16',
     items: [
       {

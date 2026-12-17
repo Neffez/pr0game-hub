@@ -2,6 +2,16 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-17
+
+- Fleet value calculator (`/fleet-value/` in the tools): the value of fleets in DSE at a market rate (metal and
+  crystal per deuterium, the rate the other tools use too), per unit with metal, crystal and deuterium, several
+  fleets with totals per side. Pasting fills it in: a battle report gives every fleet with its value before and after
+  the battle and its losses (repaired defense is not lost), the fleet blocks of a report or of the game's battle
+  simulation without the rest of the page work too, an empire page gives one fleet per planet and moon plus the
+  ships in flight, the marketplace an estimated rate, and plain lines like "Schlachtkreuzer 130" a fleet. Defense
+  and missiles count only when switched on. Share links carry the fleets and the rate.
+
 ## 2026-12-16
 
 - Fights of a fleet holding at someone else's planet count as defence: the rank badge (units destroyed and lost, win
