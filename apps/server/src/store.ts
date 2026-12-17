@@ -649,19 +649,42 @@ export class Store {
     if (!time) return;
     const coords = (c: { g: number; s: number; p: number } | null) => (c ? `${c.g}:${c.s}:${c.p}` : null);
     const to = r.to.map((p) => ({ name: p.name, coords: coords(p.coords) }));
-    // the game hides the recipient line when the viewer is the only recipient: that is the member who synced it
+    // the game hides the recipient line when the viewer is the only recipient: that is the member who synced it; a
+    // message the member sent shows no recipient line in some views either: then the partner of its thread
     if (!to.length) {
       const self = this.db
         .prepare('SELECT ingame_name FROM group_members WHERE group_id = ? AND user_id = ?')
         .pluck()
         .get(this.t.groupId, this.t.userId) as string | null | undefined;
-      if (self) to.push({ name: self, coords: null });
+      if (self && self.toLowerCase() !== r.from.name.toLowerCase()) to.push({ name: self, coords: null });
+      else {
+        const partner = this.sentMessagePartner(r);
+        if (partner) to.push(partner);
+      }
     }
     // whitespace differs between an HTML and a plain text copy
-    const key = fnv1a(JSON.stringify([time, r.from.name, to.map((p) => p.name), r.subject, r.body.replace(/\s+/g, ' ')]));
+    const norm = (s: string) => s.replace(/\s+/g, ' ');
+    const key = fnv1a(JSON.stringify([time, r.from.name, to.map((p) => p.name), r.subject, norm(r.body)]));
     const exists = this.db
       .prepare('SELECT 1 FROM player_messages WHERE group_id = ? AND user_id = ? AND dedupe_key = ?')
       .get(this.t.groupId, this.t.userId, key);
+    if (!exists) {
+      // the same message synced once with and once without its recipients: keep one copy, with the recipients
+      const twin = (
+        this.db
+          .prepare('SELECT id, recipients, subject, body FROM player_messages WHERE group_id = ? AND user_id = ? AND time = ? AND from_name = ?')
+          .all(this.t.groupId, this.t.userId, time, r.from.name) as { id: number; recipients: string; subject: string; body: string }[]
+      ).find((x) => x.subject === r.subject && norm(x.body) === norm(r.body) && (!to.length || x.recipients === '[]'));
+      if (twin) {
+        this.db
+          .prepare(
+            `UPDATE player_messages SET msg_id = COALESCE(msg_id, ?), thread = COALESCE(thread, ?), partner_ingame_id = COALESCE(partner_ingame_id, ?)
+               ${to.length ? ', recipients = ?, dedupe_key = ?' : ''} WHERE id = ?`,
+          )
+          .run(r.msgId, r.thread, r.partnerId, ...(to.length ? [JSON.stringify(to), key] : []), twin.id);
+        return this.count('player_messages', false);
+      }
+    }
     // a later HTML copy of a message first pasted as text adds what only the HTML has
     this.db
       .prepare(
@@ -675,6 +698,29 @@ export class Store {
         r.thread, r.partnerId,
       );
     this.count('player_messages', !exists);
+  }
+
+  /**
+   * Recipient of a message the member sent without recipient line: the other side of the member's copies in the same
+   * game thread, else the player of the reply link's in-game id; null when neither is known.
+   */
+  private sentMessagePartner(r: PlayerMessageRecord): { name: string; coords: string | null } | null {
+    const self = r.from.name.toLowerCase();
+    if (r.thread) {
+      const rows = this.db
+        .prepare('SELECT from_name, from_coords, recipients FROM player_messages WHERE group_id = ? AND user_id = ? AND thread = ? ORDER BY time DESC')
+        .all(this.t.groupId, this.t.userId, r.thread) as { from_name: string; from_coords: string | null; recipients: string }[];
+      for (const x of rows) {
+        if (x.from_name.toLowerCase() !== self) return { name: x.from_name, coords: x.from_coords };
+        const rec = JSON.parse(x.recipients) as { name: string; coords: string | null }[];
+        if (rec.length === 1 && rec[0].name.toLowerCase() !== self) return rec[0];
+      }
+    }
+    if (r.partnerId) {
+      const name = this.db.prepare('SELECT name FROM players WHERE group_id = ? AND ingame_id = ?').pluck().get(this.t.groupId, r.partnerId) as string | undefined;
+      if (name && name.toLowerCase() !== self) return { name, coords: null };
+    }
+    return null;
   }
 
   private recycle(rec: RecycleRecord) {

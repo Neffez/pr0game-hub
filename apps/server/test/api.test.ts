@@ -549,6 +549,41 @@ describe('api', () => {
     expect(recipients((await list()).find((m: any) => m.body === 'Noch einmal'))).toEqual([]);
   });
 
+  it('keeps sent player messages without recipient line in their own conversation, once', async () => {
+    const headers = { ...admin, 'x-hub-group': String(groupA) };
+    const pm = (id: number, from: string, to: string | null, date: string, body: string, thread: string) =>
+      `<div class="message-group" id="group_${thread}_1"><div id="message_${id}" class="message-item">
+       <div class="message-actions"><span>Spieler Nachrichten</span><a href="#" onclick="return Dialog.PM([1], Message.CreateAnswer('Re: y'), '', '${thread}');"></a></div>
+       <div class="message-details"><div class="message-from">${from}</div><div class="message-subject">Re: y</div>
+       <div class="message-date">${date}</div>${to ? `<div class="message-receiver">An:&nbsp; ${to};</div>` : ''}</div>
+       <div class="message-content">${body}</div></div></div>`;
+    const ingest = async (html: string) => (await app.inject({ method: 'POST', url: '/hub/api/u8/ingest', headers, payload: { html } })).json().counts.player_messages;
+    db.prepare("UPDATE group_members SET ingame_name = 'Sender' WHERE group_id = ? AND user_id = 1").run(groupA);
+
+    // a sent message with its recipient line, then the same one without
+    expect(await ingest(pm(9071, 'Sender [3:33:3]', 'Wanda [7:7:7]', '24. Okt 2026, 10:00:00', 'an Wanda', 'u_71'))).toEqual({ new: 1, duplicate: 0 });
+    expect(await ingest(pm(9072, 'Sender [3:33:3]', null, '24. Okt 2026, 10:00:00', 'an Wanda', 'u_71'))).toEqual({ new: 0, duplicate: 1 });
+    // the other order: the copy with recipients completes the one without
+    expect(await ingest(pm(9081, 'Sender [3:33:3]', null, '24. Okt 2026, 11:00:00', 'an Xaver', 'u_81'))).toEqual({ new: 1, duplicate: 0 });
+    expect(await ingest(pm(9082, 'Sender [3:33:3]', 'Xaver [8:8:8]', '24. Okt 2026, 11:00:00', 'an Xaver', 'u_81'))).toEqual({ new: 0, duplicate: 1 });
+    // reply from Xaver, then a further sent message without recipient line: its recipient is the thread's partner
+    await ingest(pm(9083, 'Xaver [8:8:8]', null, '24. Okt 2026, 11:05:00', 'von Xaver', 'u_81'));
+    expect(await ingest(pm(9084, 'Sender [3:33:3]', null, '24. Okt 2026, 11:10:00', 'nochmal an Xaver', 'u_81'))).toEqual({ new: 1, duplicate: 0 });
+
+    const res = (await app.inject({ method: 'GET', url: '/hub/api/u8/messages', headers })).json();
+    const mine = res.messages.filter((m: any) => /Wanda|Xaver/.test(m.body));
+    expect(mine.map((m: any) => [m.body, m.recipients.map((r: any) => r.name)])).toEqual([
+      ['nochmal an Xaver', ['Xaver']],
+      ['von Xaver', ['Sender']],
+      ['an Xaver', ['Xaver']],
+      ['an Wanda', ['Wanda']],
+    ]);
+    const conv = (body: string) => mine.find((m: any) => m.body === body).conversation;
+    expect(conv('an Xaver')).toBe(conv('nochmal an Xaver'));
+    expect(conv('an Wanda')).not.toBe(conv('an Xaver'));
+    db.prepare('UPDATE group_members SET ingame_name = NULL WHERE group_id = ? AND user_id = 1').run(groupA);
+  });
+
   it('groups player messages into conversations per partner', async () => {
     const headers = { ...admin, 'x-hub-group': String(groupA) };
     const pm = (id: number, from: string, to: string, date: string, body: string, thread: string, partner = 4711) =>
