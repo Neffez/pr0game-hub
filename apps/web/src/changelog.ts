@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-18',
+    items: [
+      {
+        kind: 'new',
+        de: 'Piratenbasis: Raids auf die eigene Piratenbasis haben einen eigenen Tab im Raidplaner mit Beute, Verlusten, zerstörter Verteidigung und Recycling je Mitglied. In die normale Raid-Statistik, die Mitglieder-Übersicht und das Rangabzeichen zählen sie nicht mehr, und Spionageberichte der Basis legen keinen Planeten mehr an.',
+        en: 'Pirate base: raids on your own pirate base have their own tab in the raid planner with loot, losses, destroyed defense and recycling per member. They no longer count in the normal raid statistics, the member overview or the rank badge, and spy reports of the base no longer create a planet.',
+      },
+    ],
+  },
+  {
     date: '2026-12-17',
     items: [
       {

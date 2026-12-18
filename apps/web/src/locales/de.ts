@@ -771,6 +771,11 @@ const de = {
       statsReports: { title: 'Berichte', text: 'Die einzelnen Kampfberichte. Kämpfe auf eigenen Planeten zählen als Verteidigung und nicht zur Beute. Angriffe mit einer einzelnen Spionagesonde, die nur ein Trümmerfeld legen, sind ausgeblendet und zählen auch nicht pro Spieler.' },
       statsRecycling: { title: 'Recycling', text: 'Was aus Trümmerfeldern abgebaut wurde, aus den synchronisierten Recyclerberichten.' },
       statsMissiles: { title: 'Raketenangriffe', text: 'Raketenangriffe aus den „Raketeneinschlag“-Nachrichten.' },
+      pirates: { title: 'Piratenbasis', text: 'Raids auf die eigene Piratenbasis (PvE): Sie zählen nicht in die Raid-Statistik und das Rangabzeichen, sondern stehen hier für sich.' },
+      piratesFilter: { title: 'Zeitraum und Mitglied', text: 'Die Piratenbasis-Raids eines Zeitraums, für die ganze Allianz oder ein Mitglied.' },
+      piratesPlayers: { title: 'Pro Spieler', text: 'Je Spieler: Raids, gewonnene Kämpfe, Beute, eigene Verluste, zerstörte Verteidigung der Basis und Trümmerfeld.' },
+      piratesReports: { title: 'Berichte', text: 'Die einzelnen Kampfberichte an den Piratenbasen, im Spiel und lokal verlinkt.' },
+      piratesRecycling: { title: 'Recycling', text: 'Was aus den Trümmerfeldern der Piratenbasen abgebaut wurde.' },
       outro: { title: 'Wichtig: synchronisieren', text: 'Abrechnung und Statistik sind nur so vollständig wie die eingefügten Nachrichten: Jeder Teilnehmer synchronisiert nach dem Angriff seine Kampf-, Flottenrückkehr- und Recyclerberichte.' },
     },
     loot: {
@@ -1643,6 +1648,14 @@ const de = {
     allIntercepted: 'alle abgefangen',
     noDefense: 'keine Verteidigung',
     interceptedN: '{n} abgefangen',
+  },
+  pirateRaids: {
+    pageHint: 'Raids auf die Piratenbasen der Mitglieder aus den eingefügten Kampfberichten: Jeder Spieler bekommt einmal im Monat eine eigene Basis, nur für sich sichtbar und angreifbar. Diese Kämpfe sind PvE und zählen weder in die Raid-Statistik noch ins Rangabzeichen.',
+    hint: 'Erkannt an der Position :{p} hinter Expeditions- und Handelsposition. „Zerstört“ ist der Wert der zerstörten Verteidigung der Basis.',
+    wins: 'Siege',
+    destroyed: 'Zerstört',
+    base: 'Basis',
+    none: 'Keine Piratenbasis-Raids im Zeitraum.',
   },
   deck: {
     saved: 'Gespeichert',
@@ -3389,6 +3402,7 @@ const de = {
     tabPlans: 'Planung',
     tabSettlements: 'Abrechnungen',
     tabStats: 'Statistiken',
+    tabPirates: 'Piratenbasis',
     listHint: 'Angriffe und Halte-Aktionen der Allianz planen, erkannte Angriffe und die eigenen Starts.',
     current: 'Aktuelle Pläne',
     toast: {

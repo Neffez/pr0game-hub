@@ -770,6 +770,11 @@ const en: typeof de = {
       statsReports: { title: 'Reports', text: 'The single combat reports. Battles on own planets count as defense, not as loot. Attacks with a single espionage probe that only leave a debris field are hidden and do not count per player either.' },
       statsRecycling: { title: 'Recycling', text: 'What was recycled from debris fields, from the synced recycler reports.' },
       statsMissiles: { title: 'Missile attacks', text: 'Missile attacks from the "missile impact" messages.' },
+      pirates: { title: 'Pirate base', text: 'Raids on your own pirate base (PvE): they do not count in the raid statistics and the rank badge but stand on their own here.' },
+      piratesFilter: { title: 'Period and member', text: 'The pirate base raids of a period, for the whole alliance or one member.' },
+      piratesPlayers: { title: 'Per player', text: 'Per player: raids, battles won, loot, own losses, destroyed defense of the base and debris.' },
+      piratesReports: { title: 'Reports', text: 'The single combat reports at the pirate bases, linked in the game and locally.' },
+      piratesRecycling: { title: 'Recycling', text: 'What was recycled from the debris fields of the pirate bases.' },
       outro: { title: 'Important: sync', text: 'Settlements and statistics are only as complete as the pasted messages: after the attack every participant syncs their combat, fleet return and recycler reports.' },
     },
     loot: {
@@ -1642,6 +1647,14 @@ const en: typeof de = {
     allIntercepted: 'all intercepted',
     noDefense: 'no defense',
     interceptedN: '{n} intercepted',
+  },
+  pirateRaids: {
+    pageHint: "Raids on the members' pirate bases from the pasted combat reports: once a month every player gets a base of their own that only they see and can attack. These fights are PvE and count neither in the raid statistics nor in the rank badge.",
+    hint: 'Recognized by the position :{p} behind the expedition and trade positions. "Destroyed" is the value of the base\'s destroyed defense.',
+    wins: 'Wins',
+    destroyed: 'Destroyed',
+    base: 'Base',
+    none: 'No pirate base raids in the period.',
   },
   deck: {
     saved: 'Saved',
@@ -3387,6 +3400,7 @@ const en: typeof de = {
     tabPlans: 'Planning',
     tabSettlements: 'Settlements',
     tabStats: 'Statistics',
+    tabPirates: 'Pirate base',
     listHint: "Plan the alliance's attacks and holds, detected attacks and your own launches.",
     current: 'Current plans',
     toast: {

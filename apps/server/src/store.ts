@@ -32,7 +32,7 @@ import { catchUpFromCosts, recordHints, type CostPage } from '@pr0hub/core/build
 import { CLASS_BUILDINGS, PHALANX } from '@pr0hub/core/tech';
 import { keepOriginalNames, mergeCombatFleets, type CombatFrom } from './battleParticipants.js';
 import { now, type DB } from './db.js';
-import { catalogOfGroup } from './context.js';
+import { catalogOfGroup, positionsOfGroup } from './context.js';
 import { RECYCLER } from './repo/debris.js';
 import { DISPLAY } from './repo/sql.js';
 import type { IngestLog, IngestSummary, IngestTarget } from './ingest.js';
@@ -85,6 +85,12 @@ export class Store {
     private ingestLog?: IngestLog,
   ) {
     this.players = new Players(db, t.groupId);
+  }
+
+  private positionCount?: number;
+  /** planet positions per system of the group's universe (behind them: expeditions, trade zone, pirate bases) */
+  private get positions(): number {
+    return (this.positionCount ??= positionsOfGroup(this.db, this.t.groupId));
   }
 
   private parseJson<T>(raw: string, what: string): T {
@@ -223,7 +229,9 @@ export class Store {
   private spy(r: SpyReportRecord) {
     const time = this.epoch(r.reportTime);
     if (!time) return;
-    const playerId = r.playerName ? this.players.byName(r.playerName, time) : null;
+    // behind the planets (a pirate base): no player owns it, its title names the base in place of the player
+    const planet = r.coords.p <= this.positions;
+    const playerId = planet && r.playerName ? this.players.byName(r.playerName, time) : null;
     const res = this.db
       .prepare(
         `INSERT OR IGNORE INTO spy_reports (group_id, user_id, msg_id, g, s, p, planet_type, planet_name, player_name, player_id,
@@ -234,6 +242,7 @@ export class Store {
         r.playerName, playerId, time, JSON.stringify(r.sections), r.destroyChance,
       );
     this.count('spy_reports', res.changes > 0, `${r.playerName ?? '?'} ${r.coords.g}:${r.coords.s}:${r.coords.p}${r.planetType === 'moon' ? ' (M)' : ''}`);
+    if (!planet) return;
     if (res.changes > 0 && r.planetType === 'moon' && r.sections[0]) this.phalanxEvent(r, time, playerId);
     if ((r.planetType === 'planet' || r.planetType === 'moon') && this.newestAt(r.coords, time)) {
       this.upsertPlanet(r.coords.g, r.coords.s, r.coords.p, {

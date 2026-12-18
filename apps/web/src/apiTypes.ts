@@ -13,6 +13,7 @@ export type { ApiResponse, Schema } from '@pr0hub/api-types';
 
 export type Raids = Schema<'Raids'>;
 export type RaidReport = Schema<'RaidReport'>;
+export type PirateRaids = Schema<'PirateRaids'>;
 export type RaidsPerUser = Raids['perUser'][number];
 export type RecycleReport = Schema<'RecycleReport'>;
 export type MissileImpact = Schema<'MissileImpact'>;

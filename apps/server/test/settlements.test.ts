@@ -652,6 +652,46 @@ describe('battle reports in the raid statistics', () => {
   });
 });
 
+describe('pirate base raids', () => {
+  it('keeps fights and recycling at the pirate base position out of the raid statistics and lists them on their own', async () => {
+    // a player named like the base must not be taken for its owner
+    db.prepare('INSERT INTO players (group_id, name) VALUES (?, ?)').run(groupA, 'Piratenbasis');
+    const text = [
+      'Spionageberichte', 'Spionageabteilung', 'Spionagebericht', '21. Okt 2026, 12:00:00',
+      'Spionagebericht von Piratenbasis (Piratenbasis) [3:88:18] am 21. Okt 2026, 12:00:30',
+      'Rohstoffe', 'Metall\t1.000.000\tKristall\t500.000', 'Deuterium\t200.000\tEnergie\t0',
+      'Verteidigungsanlagen', 'Raketenwerfer\t500',
+      'Die Wahrscheinlichkeit der Zerstörung der Spionagesonde beträgt: 0 %',
+      'Kampfberichte', 'Flottenhauptquartier', 'Kampfbericht', '21. Okt 2026, 13:10:00',
+      'Kampfbericht [3:88:18] (Pb)', 'Verluste\tAngreifer: 4.000 Verteidiger: 1.000.000',
+      'Gewinn\tMetall: 1.000.000 Kristall: 500.000 Deuterium: 200.000', 'Trümmerfeld\tMetall: 300.000 Kristall: 100.000',
+    ].join('\n');
+    expect((await call('POST', '/ingest', as.erin, { text })).json().counts).toMatchObject({ spy_reports: { new: 1 }, battle_reports: { new: 1 } });
+    // the spy report is kept but maps no planet and no player
+    expect(db.prepare('SELECT player_id FROM spy_reports WHERE group_id = ? AND p = 18').pluck().get(groupA)).toBeNull();
+    expect(db.prepare('SELECT COUNT(*) FROM planets WHERE group_id = ? AND p = 18').pluck().get(groupA)).toBe(0);
+    db.prepare(
+      'INSERT INTO recycle_reports (group_id, user_id, dedupe_key, time, g, s, p, metal, crystal, total_metal, total_crystal) VALUES (?, ?, ?, ?, 3, 88, 18, 300000, 100000, 300000, 100000)',
+    ).run(groupA, ids.erin, 'pirate-rec', Math.floor(Date.UTC(2026, 9, 21, 12)) / 1000);
+
+    const range = '?from=1&to=4000000000';
+    const raids = (await call('GET', `/raids${range}`, as.dave)).json();
+    expect(raids.reports.filter((r: any) => r.p === 18)).toEqual([]);
+    expect(raids.recycling.filter((r: any) => r.p === 18)).toEqual([]);
+    expect(raids.perUser.find((u: any) => u.userId === ids.erin)).toBeUndefined();
+
+    const pirates = (await call('GET', `/pirate-raids${range}`, as.dave)).json();
+    expect(pirates.position).toBe(18);
+    expect(pirates.reports).toHaveLength(1);
+    expect(pirates.perUser).toEqual([
+      { userId: ids.erin, username: expect.any(String), raids: 1, wins: 0, metal: 1000000, crystal: 500000, deuterium: 200000, lost: 4000, destroyed: 1000000, debris: 400000 },
+    ]);
+    expect(pirates.recyclePerUser).toEqual([{ userId: ids.erin, username: expect.any(String), runs: 1, metal: 300000, crystal: 100000, left: 0 }]);
+    db.prepare('DELETE FROM battle_reports WHERE p = 18').run();
+    db.prepare('DELETE FROM recycle_reports WHERE p = 18').run();
+  });
+});
+
 describe('missile attacks in the raid statistics', () => {
   it('stores what an impact did, fills it into an impact synced without it and sums the attacks per member', async () => {
     db.prepare('DELETE FROM missile_impacts').run();

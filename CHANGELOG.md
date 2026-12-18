@@ -2,6 +2,19 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-18
+
+- Pirate bases (PvE: once a month every player gets a base of their own at position 18, the game's
+  `max_planets + 3`, only they see and raid it) are kept out of the PvP statistics:
+  - The raid statistics (`/raids`) leave out recycling behind the planet positions like they already did with
+    battles there; the member health's battles and loot count fights at planets only. The rank badge already
+    ignored them.
+  - Spy reports of a base (its name in place of the player) no longer map a planet or link a player of that
+    name. Migration 113 drops planets stored behind the planet positions and those player links.
+  - New tab "Pirate base" on the raid page with `GET /api/:uni/pirate-raids`: raids, wins, loot, own losses,
+    destroyed base defense and debris per member, the battle reports and the recycling of the bases' debris.
+    `pirateBasePosition` in `@pr0hub/core/universe` gives the position.
+
 ## 2026-12-17
 
 - In-game messages: a message the member sent that the game showed without recipient line was stored with the

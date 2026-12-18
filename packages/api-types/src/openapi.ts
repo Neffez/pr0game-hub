@@ -1806,8 +1806,25 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description Raid statistics of the members in the time range: battle reports (`perUser`, `reports` with the game's `report_id`, `archived` 1 when the full report is archived under `/combat-reports/{id}` and `target_player_name`, the owner of the target from the galaxy; lost attacks with a single espionage probe, flown to leave a debris field, are left out of both), recycling (`recyclePerUser`, `recycling`) and interplanetary missile impacts (`missilePerUser`: per member their attacks, missiles fired, intercepted of those with a known result (`known`) and destroyed units by id; `missiles`: the impacts with `result` hit/intercepted/noDefense or null, `intercepted`, `losses` {unit id: count}, `created_at` (when the copy was synced, for impacts without a time) and `defense` true when the member's planet was the target). */
+        /** @description Raid statistics of the members in the time range: battle reports (`perUser`, `reports` with the game's `report_id`, `archived` 1 when the full report is archived under `/combat-reports/{id}` and `target_player_name`, the owner of the target from the galaxy; lost attacks with a single espionage probe, flown to leave a debris field, are left out of both; fights and recycling behind the planet positions, such as at pirate bases, are in `/pirate-raids`), recycling (`recyclePerUser`, `recycling`) and interplanetary missile impacts (`missilePerUser`: per member their attacks, missiles fired, intercepted of those with a known result (`known`) and destroyed units by id; `missiles`: the impacts with `result` hit/intercepted/noDefense or null, `intercepted`, `losses` {unit id: count}, `created_at` (when the copy was synced, for impacts without a time) and `defense` true when the member's planet was the target). */
         get: operations["getRaids"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/{uni}/pirate-raids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pirate base raids of the members in the time range. Pirate bases are PvE targets at the position behind the expedition position and the trade zone (`position`, 18 with 15 planet positions); their fights and recycling are left out of `/raids` and the rank badge. `perUser` sums loot, own losses (`lost`), destroyed base defense (`destroyed`) and debris per member, `reports` lists the battle reports (`defense` always false), `recyclePerUser` and `recycling` the recycling of the bases' debris fields. */
+        get: operations["getPirateRaids"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6472,6 +6489,37 @@ export type components = {
                 };
             }[];
             missiles: components["schemas"]["MissileImpact"][];
+        };
+        PirateRaids: {
+            from: number;
+            to: number;
+            /** @description Position of the pirate bases in a system */
+            position: number;
+            perUser: {
+                userId: number | null;
+                username: string | null;
+                raids: number;
+                wins: number;
+                metal: number;
+                crystal: number;
+                deuterium: number;
+                /** @description Units the member lost */
+                lost: number;
+                /** @description Units of the base destroyed */
+                destroyed: number;
+                debris: number;
+            }[];
+            reports: components["schemas"]["RaidReport"][];
+            recyclePerUser: {
+                userId: number | null;
+                username: string | null;
+                runs: number;
+                metal: number;
+                crystal: number;
+                /** @description What the fields still held */
+                left: number;
+            }[];
+            recycling: components["schemas"]["RecycleReport"][];
         };
         /** @description An expedition result (`expeditions` row, found resources and ships parsed). */
         Expedition: {
@@ -12635,6 +12683,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Raids"];
+                };
+            };
+        };
+    };
+    getPirateRaids: {
+        parameters: {
+            query?: {
+                /** @description Alliance group id (alternative to `X-Hub-Group`, required for SSE) */
+                group?: components["parameters"]["HubGroupQuery"];
+                from?: number;
+                to?: number;
+            };
+            header?: {
+                /** @description Alliance group id (see `GET /api/auth/me`) */
+                "X-Hub-Group"?: components["parameters"]["HubGroupHeader"];
+            };
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PirateRaids"];
                 };
             };
         };

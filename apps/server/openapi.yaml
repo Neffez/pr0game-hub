@@ -3477,6 +3477,43 @@ components:
               known: { type: integer, description: Missiles of attacks with a known result }
               losses: { type: object, additionalProperties: { type: integer } }
         missiles: { type: array, maxItems: 500, items: { $ref: '#/components/schemas/MissileImpact' } }
+    PirateRaids:
+      type: object
+      required: [from, to, position, perUser, reports, recyclePerUser, recycling]
+      properties:
+        from: { type: integer }
+        to: { type: integer }
+        position: { type: integer, description: Position of the pirate bases in a system }
+        perUser:
+          type: array
+          items:
+            type: object
+            required: [userId, username, raids, wins, metal, crystal, deuterium, lost, destroyed, debris]
+            properties:
+              userId: { type: [integer, 'null'] }
+              username: { type: [string, 'null'] }
+              raids: { type: integer }
+              wins: { type: integer }
+              metal: { type: integer }
+              crystal: { type: integer }
+              deuterium: { type: integer }
+              lost: { type: integer, description: Units the member lost }
+              destroyed: { type: integer, description: Units of the base destroyed }
+              debris: { type: integer }
+        reports: { type: array, maxItems: 500, items: { $ref: '#/components/schemas/RaidReport' } }
+        recyclePerUser:
+          type: array
+          items:
+            type: object
+            required: [userId, username, runs, metal, crystal, left]
+            properties:
+              userId: { type: [integer, 'null'] }
+              username: { type: [string, 'null'] }
+              runs: { type: integer }
+              metal: { type: integer }
+              crystal: { type: integer }
+              left: { type: integer, description: What the fields still held }
+        recycling: { type: array, maxItems: 500, items: { $ref: '#/components/schemas/RecycleReport' } }
     Expedition:
       description: An expedition result (`expeditions` row, found resources and ships parsed).
       type: object
@@ -8207,7 +8244,8 @@ paths:
         Raid statistics of the members in the time range: battle reports (`perUser`, `reports` with the game's
         `report_id`, `archived` 1 when the full report is archived under `/combat-reports/{id}` and `target_player_name`, the
         owner of the target from the galaxy; lost attacks with a single espionage probe, flown to leave a debris field,
-        are left out of both), recycling
+        are left out of both; fights and recycling behind the planet positions, such as at pirate bases, are in
+        `/pirate-raids`), recycling
         (`recyclePerUser`, `recycling`) and interplanetary missile impacts (`missilePerUser`: per member their attacks,
         missiles fired, intercepted of those with a known result (`known`) and destroyed units by id; `missiles`: the
         impacts with `result` hit/intercepted/noDefense or null, `intercepted`, `losses` {unit id: count}, `created_at`
@@ -8228,6 +8266,31 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Raids' }
+  /api/{uni}/pirate-raids:
+    get:
+      tags: [Combat]
+      operationId: getPirateRaids
+      description: >-
+        Pirate base raids of the members in the time range. Pirate bases are PvE targets at the position behind the
+        expedition position and the trade zone (`position`, 18 with 15 planet positions); their fights and recycling
+        are left out of `/raids` and the rank badge. `perUser` sums loot, own losses (`lost`), destroyed base defense
+        (`destroyed`) and debris per member, `reports` lists the battle reports (`defense` always false), `recyclePerUser`
+        and `recycling` the recycling of the bases' debris fields.
+      parameters:
+        - { $ref: '#/components/parameters/Uni' }
+        - { $ref: '#/components/parameters/HubGroupHeader' }
+        - { $ref: '#/components/parameters/HubGroupQuery' }
+        - name: from
+          in: query
+          schema: { type: integer }
+        - name: to
+          in: query
+          schema: { type: integer }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PirateRaids' }
   /api/{uni}/expeditions:
     get:
       tags: [Combat]
