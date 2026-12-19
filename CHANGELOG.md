@@ -4,6 +4,12 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-19
 
+- Loot settlement:
+  - Later waves belong to the plan: a battle at the target counts as long as it follows the previous one within an
+    hour (at most 12 hours after the plan's window), up to the window of the next plan at the target.
+  - The helpers' recycler deuterium (when refunded) is paid in metal and crystal at the market rates
+    (`deficitMetalShare` in metal): the helper hands over less instead of getting a delivery of deuterium.
+
 - Loot settlement: the debris field is the sum of the debris of all battles. A battle report only shows the debris
   of its own fight, so the field of the main attack was missing when a later wave followed. A single espionage probe
   shot down before the attack (it only leaves debris for the recyclers) is no longer counted as a battle of the

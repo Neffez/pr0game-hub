@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Raid-Abrechnung: Weitere Wellen zählen mit, solange jede innerhalb einer Stunde nach dem vorigen Kampf kommt. Das erstattete Recycler-Deut der Helfer wird in Metall und Kristall umgerechnet, statt eine eigene Deut-Lieferung auszulösen.',
+        en: 'Raid settlement: further waves count as long as each comes within an hour of the previous fight. The helpers’ refunded recycler deuterium is converted into metal and crystal instead of causing a deuterium delivery of its own.',
+      },
+      {
+        kind: 'fix',
         de: 'Raid-Abrechnung: Das Trümmerfeld zählt jetzt die Trümmer aller Kämpfe zusammen, auch das des Hauptangriffs, wenn noch eine Welle folgte. Eine vorab abgeschossene Spionagesonde zählt nicht mehr als eigener Kampf.',
         en: 'Raid settlement: the debris field now adds up the debris of all fights, including the main attack when another wave followed. An espionage probe shot down beforehand no longer counts as a fight of its own.',
       },

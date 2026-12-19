@@ -14,8 +14,13 @@ import { DISPLAY, displayOf } from './sql.js';
 import { defendedMember, launchedOf, planDrives, type LaunchFleet, type PlanRow } from './plans.js';
 import { memberOfFleet } from './reportPlan.js';
 
-/** Battles count for a plan from an hour before its time until an hour after its (day/hour) window. */
+/**
+ * Battles count for a plan from an hour before its time until an hour after its (day/hour) window, and further waves
+ * each within an hour of the previous battle.
+ */
 const BATTLE_SLACK = 3600;
+/** Later waves count for a plan at most this long after its (day/hour) window. */
+const MAX_WAVES = 12 * 3600;
 /** Share a recycling helper keeps by default (%). */
 export const HELPER_KEEP = 20;
 
@@ -192,7 +197,16 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
   if (plan.g == null) return { state, sources };
   const window = plan.time_precision === 'day' ? 86400 : plan.time_precision === 'hour' ? 3600 : 0;
   const since = plan.target_time - BATTLE_SLACK;
-  const until = plan.target_time + window + BATTLE_SLACK;
+  // later waves belong to the plan as long as each follows the previous battle within the slack, up to the next plan
+  // at the target (its battles are its own)
+  const nextPlan = db
+    .prepare(
+      `SELECT MIN(target_time) FROM attack_plans WHERE group_id = ? AND g = ? AND s = ? AND p = ? AND planet_type = ? AND mission = ?
+         AND status <> 'cancelled' AND id <> ? AND target_time > ?`,
+    )
+    .pluck()
+    .get(ctx.groupId, plan.g, plan.s, plan.p, plan.planet_type, plan.mission, plan.id, plan.target_time) as number | null;
+  const until = Math.min(plan.target_time + window + MAX_WAVES, nextPlan == null ? Infinity : nextPlan - BATTLE_SLACK - 1);
   type BattleRow = {
     report_id: string | null; c_report_id: string | null; time: number | null; loot_metal: number; loot_crystal: number; loot_deuterium: number;
     fleets: string | null; c_metal: number | null; c_crystal: number | null; c_deuterium: number | null; debris_metal: number | null; debris_crystal: number | null;
@@ -228,6 +242,14 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     // a single espionage probe shot down before the attack (it only leaves debris for the recyclers) is no wave
     .filter((b) => hold || !isDebrisProbe(b, probeCost))
     .sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
+  // the waves: each battle within the slack of the previous one (or of the plan's window)
+  let lastWave = plan.target_time + window;
+  const waveEnd = battleRows.findIndex((b) => {
+    if ((b.time ?? 0) > lastWave + BATTLE_SLACK) return true;
+    lastWave = Math.max(lastWave, b.time ?? 0);
+    return false;
+  });
+  if (waveEnd >= 0) battleRows.length = waveEnd;
   // fleets of the battle reports on the settling side the plan does not know (e.g. the plan existed before the report
   // was pasted, or a member joined the ACS without a plan fleet): members by name or start planet, others as guests
   {

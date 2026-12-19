@@ -102,6 +102,23 @@ describe('raid settlements', () => {
     db.prepare("DELETE FROM battle_reports WHERE dedupe_key = 'probe'").run();
   });
 
+  it('takes later waves each within an hour of the previous battle', async () => {
+    const wave = db.prepare(
+      `INSERT INTO battle_reports (group_id, user_id, dedupe_key, report_id, time, g, s, p, planet_type, outcome, lost_attacker, lost_defender,
+         loot_metal, loot_crystal, loot_deuterium, debris_metal, debris_crystal) VALUES (?, ?, ?, ?, ?, 2, 100, 8, 'planet', 'win', 0, 1000, 1000, 0, 0, 0, 0)`,
+    );
+    wave.run(groupA, ids.carol, 'w-a', 'w-a', target + 3000);
+    wave.run(groupA, ids.carol, 'w-b', 'w-b', target + 6000); // more than an hour after the plan, but within one of w-a
+    wave.run(groupA, ids.carol, 'w-c', 'w-c', target + 6000 + 3601 + 60); // a gap of more than an hour: not part of it
+    const keys = async () => (await call('GET', `/plans/${planId}/settlement`, as.dave)).json().draft.state.battles.map((b: { key: string }) => b.key);
+    expect(await keys()).toEqual(['r1', 'w-a', 'w-b']);
+    // a later plan at the target keeps its own battles
+    const next = (await call('POST', '/plans', as.carol, { g: 2, s: 100, p: 8, type: 'planet', target_time: target + 7000 })).json().id;
+    expect(await keys()).toEqual(['r1', 'w-a']);
+    db.prepare('DELETE FROM attack_plans WHERE id = ?').run(next);
+    db.prepare("DELETE FROM battle_reports WHERE dedupe_key LIKE 'w-_'").run();
+  });
+
   it('saves corrections for participants only, keeps it within the group and marks deliveries once finalized', async () => {
     const draft = (await call('GET', `/plans/${planId}/settlement`, as.carol)).json().draft.state;
     expect((await call('PUT', `/plans/${planId}/settlement`, as.erin, { state: draft })).statusCode).toBe(403);

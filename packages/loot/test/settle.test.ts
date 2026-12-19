@@ -182,10 +182,15 @@ describe('settle', () => {
       battles: [{ loot: { m: 0, k: 0, d: 10_000 }, fleets: [{ participant: 'a', start: { 203: 1 }, end: { 203: 1 } }] }],
     });
     const r = settle({ ...input, settings: { ...settings, helperDeut: true } });
-    // the refund from the captured deuterium, the rest of it is profit
-    expect(person(r, 'h').entitled).toEqual({ m: 20_000, k: 10_000, d: 5_000 });
-    expect(person(r, 'a').entitled).toEqual({ m: 40_000, k: 20_000, d: 2_500 });
+    // the refund in crystal at the market rate (`deficitMetalShare` 0): the helper hands over less, no deuterium to them
+    expect(person(r, 'h').entitled).toEqual({ m: 20_000, k: 14_000, d: 0 });
+    expect(person(r, 'a').entitled).toEqual({ m: 40_000, k: 18_000, d: 5_000 });
+    expect(r.transfers.every((t) => t.from !== 'h' || t.res.d === 0)).toBe(true);
+    expect(r.transfers.some((t) => t.to === 'h')).toBe(false);
     expect(settled(r.people, r.transfers)).toBe(true);
+    // half in metal
+    const half = settle({ ...input, settings: { ...settings, deficitMetalShare: 0.5, helperDeut: true } });
+    expect(person(half, 'h').entitled).toEqual({ m: 27_000, k: 12_000, d: 0 });
   });
 
   it('stays a number when participants have no costs and the helpers claim more than the pot', () => {
