@@ -3674,10 +3674,10 @@ export type components = {
                 /** @description Flight time in seconds when it cannot be calculated (0 with ships) */
                 flight: number;
                 /**
-                 * @description Default `transport`. `colonize` to a planned planet founds it at the arrival: its steps start then, with the universe's start resources plus the cargo. It leaves only when astrophysics allows one more planet at the arrival (it waits for a running astrophysics research); when no astrophysics in the lists allows it, it is planned anyway and its result has `overLimit`
+                 * @description Default `transport`. `colonize` to a planned planet founds it at the arrival: its steps start then, with the universe's start resources plus the cargo. It leaves only when astrophysics allows one more planet at the arrival (it waits for a running astrophysics research); when no astrophysics in the lists allows it, it is planned anyway and its result has `overLimit`. `recycle` flies to the debris field at the target's position (the departure planet's own too): it carries no resources (`resources` and `all` are dropped), nothing lands on the target, and an own recycling flight there checks it off
                  * @enum {string}
                  */
-                mission?: "transport" | "deploy" | "colonize";
+                mission?: "transport" | "deploy" | "colonize" | "recycle";
                 /** @description Ship id -> amount, e.g. `{"202": 3}` */
                 ships?: {
                     [key: string]: number;

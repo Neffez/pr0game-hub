@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-19',
+    items: [
+      {
+        kind: 'new',
+        de: 'Bauliste: Transporte können jetzt auch recyceln. Die Recycler fliegen zum Trümmerfeld eines eigenen Planeten (auch des Startplaneten) und der Schritt wird abgehakt, sobald der Flug synchronisiert ist.',
+        en: 'Build order: transports can now recycle. The recyclers fly to the debris field of an own planet (also the departure planet) and the step is checked off once the flight is synced.',
+      },
+    ],
+  },
+  {
     date: '2026-12-18',
     items: [
       {

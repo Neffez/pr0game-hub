@@ -2,6 +2,13 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-19
+
+- Build order: transport steps have the mission "recycle": recyclers fly to the debris field at the target's
+  position (also the departure planet's own), without cargo. The timeline counts the fuel and lands nothing on the
+  target; an own recycling flight (mission 8) to that debris field checks the step off, also one synced without
+  cargo information.
+
 ## 2026-12-18
 
 - Pirate bases (PvE: once a month every player gets a base of their own at position 18, the game's

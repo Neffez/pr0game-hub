@@ -4,7 +4,7 @@ import { SPEED_PERCENTS } from '@pr0hub/flight';
 import { RESOURCES } from '@pr0hub/core/tech';
 import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { COLONY_SHIP, MISSIONS, SMALL_CARGO, type TransportDraft } from '../buildOrderTransport';
+import { COLONY_SHIP, MISSIONS, RECYCLER, SMALL_CARGO, type TransportDraft } from '../buildOrderTransport';
 import { name } from '../format';
 import { units } from '../units';
 import Hint from './Hint.vue';
@@ -13,14 +13,19 @@ import Icon from './Icon.vue';
 /**
  * Fields of a transport step of the build order (mission, target, speed, ships, cargo, time), for adding one and for
  * editing one. `noShips`: the step may fly without ships (imported from pr0plan with a flight time); `noTarget`: it may
- * keep no target; `autoSpeed`: the speed the automatic one of a colonization flies at (percent, below 100).
+ * keep no target; `autoSpeed`: the speed the automatic one of a colonization flies at (percent, below 100). `targets`
+ * fit the mission (recycling: the debris fields of the synced planets, the departure's own first).
  */
 const props = defineProps<{ targets: string[]; label: (key: string) => string; noShips?: boolean; noTarget?: boolean; autoSpeed?: number | null }>();
 const d = defineModel<TransportDraft>({ required: true });
 const { t } = useI18n();
 
-// a colonization flies with a colony ship, to a planned planet when there is one
+// a colonization flies with a colony ship, to a planned planet when there is one; recycling with recyclers
 watch([() => d.value, () => d.value.mission], ([draft, m], [before, old]) => {
+  if (m === 'recycle' && draft === before && old !== 'recycle') {
+    if (units.value.ships.includes(RECYCLER) && !d.value.ships.some((s) => s.id === RECYCLER)) d.value.ships = [{ id: RECYCLER, count: 1 }];
+    if (!props.targets.includes(d.value.target ?? '')) d.value.target = props.targets[0] ?? null;
+  }
   // only colonizations pick their speed themselves
   if (m !== 'colonize') {
     if (!d.value.speed) d.value.speed = 100;
@@ -51,7 +56,7 @@ watch([() => d.value, () => d.value.mission], ([draft, m], [before, old]) => {
         <option v-for="p in SPEED_PERCENTS" :key="p" :value="p">{{ p }} %</option>
       </select>
     </label>
-    <Hint>{{ t(d.mission === 'colonize' ? 'buildOrder.trColonizeHint' : 'buildOrder.trHint') }}</Hint>
+    <Hint>{{ t(d.mission === 'colonize' ? 'buildOrder.trColonizeHint' : d.mission === 'recycle' ? 'buildOrder.trRecycleHint' : 'buildOrder.trHint') }}</Hint>
   </div>
   <div class="row bo-add-row">
     <span class="muted">{{ t('buildOrder.trShips') }}</span>
@@ -65,12 +70,12 @@ watch([() => d.value, () => d.value.mission], ([draft, m], [before, old]) => {
     <button type="button" class="small" @click="d.ships.push({ id: units.ships[0] ?? SMALL_CARGO, count: 1 })"><Icon name="plus" :size="12" /> {{ t('buildOrder.trAddShip') }}</button>
     <label v-if="noShips && !d.ships.length">{{ t('buildOrder.trFlight') }} <input v-model.number="d.flight" type="number" min="0" step="1" class="bo-num-input" /></label>
   </div>
-  <div class="row bo-add-row">
+  <div v-if="d.mission !== 'recycle'" class="row bo-add-row">
     <span class="muted">{{ t('buildOrder.trAll') }}</span>
     <label v-for="r in RESOURCES" :key="r"><input v-model="d.all" type="checkbox" :value="r" /> {{ name(r) }}</label>
     <Hint>{{ t('buildOrder.trAllHint') }}</Hint>
   </div>
-  <div v-if="d.all.length < RESOURCES.length" class="row bo-add-row">
+  <div v-if="d.mission !== 'recycle' && d.all.length < RESOURCES.length" class="row bo-add-row">
     <template v-for="r in RESOURCES" :key="r">
       <label v-if="!d.all.includes(r)">{{ name(r) }} <input v-model.number="d.res[r]" type="number" min="0" step="1" class="bo-res-input" /></label>
     </template>

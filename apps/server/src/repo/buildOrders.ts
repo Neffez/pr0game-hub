@@ -86,8 +86,9 @@ function ownFleets(db: DB, groupId: number, userId: number, since: number): OwnF
   const key = (b: StoredFleet['from']) => `${b.coords.g}:${b.coords.s}:${b.coords.p}:${b.type ?? 'planet'}`;
   const list = [...(sharedFleets(db, groupId, userId, userId)?.data ?? []), ...fleetHistory(db, groupId, userId, userId, since)];
   return list
-    .filter((f) => f.owner === 'own' && f.phase === 'out' && f.to && f.resources)
-    .map((f) => ({ from: key(f.from), to: key(f.to!), mission: f.mission, resources: f.resources!, arrival: f.arrival }));
+    .filter((f) => f.owner === 'own' && f.phase === 'out' && f.to)
+    // a fleet without cargo info (an empty recycling flight) only fits steps that need no resources
+    .map((f) => ({ from: key(f.from), to: key(f.to!), mission: f.mission, resources: f.resources ?? {}, arrival: f.arrival }));
 }
 
 /**

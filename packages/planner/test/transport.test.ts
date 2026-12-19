@@ -391,3 +391,39 @@ describe('steps that stay done', () => {
     expect(sim.steps.map((s) => s.state)).toEqual(['done', 'done', 'planned']);
   });
 });
+
+describe('recycling', () => {
+  const recycle = (extra: Partial<NonNullable<Step['transport']>> = {}) => transport('rec', { target: COLONY, mission: 'recycle', ships: { 209: 2 }, ...extra });
+  const order = (steps: Step[], colony: Step[] = []): BuildOrder => ({ base: { planets: {}, research: {} }, planets: { [HOME]: steps, [COLONY]: colony } });
+
+  it('pays only the fuel, flies to the position and lands nothing on the target', () => {
+    const hub = hubOf([planet(HOME), planet(COLONY, {}, { 901: 0, 902: 0, 903: 0 })], { research: { 115: 2 } });
+    const f = flight({ 209: 2 }, { 115: 2 }, [1, 120, 4]);
+    const sim = run(order([recycle()], [{ id: 'm', kind: 'building', element: 14 }]), hub);
+    expect(sim.steps.find((s) => s.id === 'rec')).toMatchObject({ state: 'planned', start: NOW, end: NOW + f.seconds, cost: { 903: f.fuel } });
+    // the robot factory on the empty colony gets nothing from it
+    expect(sim.steps.find((s) => s.id === 'm')!.state).toBe('invalid');
+  });
+
+  it('can fly to the debris field above its own planet', () => {
+    const sim = run(order([recycle({ target: HOME })]), hubOf([planet(HOME), planet(COLONY)], { research: { 115: 2 } }));
+    expect(sim.steps.find((s) => s.id === 'rec')!.state).toBe('planned');
+  });
+
+  it('is checked off by an own recycling flight to the debris field there', () => {
+    const o = order([recycle()]);
+    const hub = hubOf([planet(HOME), planet(COLONY)]);
+    const fleet = { from: HOME, to: '1:120:4:debris', mission: 8, resources: {}, arrival: NOW + 50 };
+    expect(detectDone(o, hub, [fleet], NOW)).toEqual(['rec']);
+    expect(detectDone(o, hub, [{ ...fleet, to: COLONY, mission: 3 }], NOW)).toEqual([]);
+    expect(detectDone(o, hub, [{ ...fleet, to: '1:120:5:debris' }], NOW)).toEqual([]);
+  });
+
+  it('is valid without cargo and drops any', () => {
+    const res = validateBuildOrder({
+      base: { planets: {}, research: {} },
+      planets: { [HOME]: [{ id: 'rec', kind: 'transport', transport: { target: HOME, resources: { 901: 5 }, flight: 0, mission: 'recycle', ships: { 209: 3 }, all: true } }] },
+    });
+    expect('order' in res && res.order.planets[HOME][0].transport).toEqual({ target: HOME, resources: {}, flight: 0, mission: 'recycle', ships: { 209: 3 } });
+  });
+});
