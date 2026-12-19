@@ -4,12 +4,13 @@ import { cleanState, debrisSummary, type Battle } from '../src/index.js';
 const battle = (debris?: Battle['debris']): Battle => ({ time: 1, loot: { m: 0, k: 0, d: 0 }, fleets: [], ...(debris ? { debris } : {}) });
 
 describe('debris field of a settlement', () => {
-  it('shows how much of the last battle\'s field was recycled and what is left', () => {
+  it('adds up the debris of all battles and shows how much was recycled and what is left', () => {
+    // each report shows only the debris of its own fight: the main attack's field is not in the later wave's report
     const s = debrisSummary({
-      battles: [battle({ m: 50, k: 50 }), battle({ m: 1000, k: 600 })],
-      recycling: [{ by: 'a', m: 300, k: 100, field: { m: 1000, k: 600 } }, { by: 'b', m: 100, k: 100 }],
+      battles: [battle({ m: 1000, k: 600 }), battle(), battle({ m: 50, k: 50 })],
+      recycling: [{ by: 'a', m: 300, k: 100, field: { m: 1050, k: 650 } }, { by: 'b', m: 100, k: 100 }],
     });
-    expect(s).toEqual({ field: { m: 1000, k: 600 }, recycled: { m: 400, k: 200 }, share: 600 / 1600, left: { m: 700, k: 500 }, empty: false, taken: null });
+    expect(s).toEqual({ field: { m: 1050, k: 650 }, recycled: { m: 400, k: 200 }, share: 600 / 1700, left: { m: 750, k: 550 }, empty: false, taken: null });
   });
 
   it('counts what others took of an emptied field', () => {

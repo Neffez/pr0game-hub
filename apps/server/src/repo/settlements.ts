@@ -1,9 +1,10 @@
 import { distance, drivesFromResearch, fleetConsumption, flightDuration, slowestShip } from '@pr0hub/flight';
 import { adoptKeys, cleanState, debrisSummary, diffOverrides, emptyState, marketRates, settle, MAX_PARTICIPANTS, SHARE_WITHIN, type Battle, type BattleFleet, type LootState, type Overrides, type Ships } from '@pr0hub/loot';
-import { withUnits } from '@pr0hub/core/units';
+import { unitCost, withUnits } from '@pr0hub/core/units';
 import { catalogOf, type GroupContext } from '../context.js';
 import type { DB } from '../db.js';
 import { REPORT_SLACK } from '../store.js';
+import { isDebrisProbe } from './debris.js';
 import { fleetHistory, sameFleet, sharedFleets, type StoredFleet } from './fleets.js';
 import { shipsKey } from './hostile.js';
 import { latestMarketRate } from './market.js';
@@ -144,6 +145,7 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
   // flight deuterium of the plan fleets (as the game charges it at launch)
   const u = ctx.universe.settings;
   const cat = catalogOf(ctx.universe);
+  const probeCost = (unitCost(210, cat) ?? []).reduce((a, b) => a + b, 0);
   const drivesOf = planDrives(db, ctx);
   /**
    * per attack flight (a plan fleet, or a fleet of the battle report): what it costs, with the planned speed (100 % for
@@ -194,6 +196,7 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
   type BattleRow = {
     report_id: string | null; c_report_id: string | null; time: number | null; loot_metal: number; loot_crystal: number; loot_deuterium: number;
     fleets: string | null; c_metal: number | null; c_crystal: number | null; c_deuterium: number | null; debris_metal: number | null; debris_crystal: number | null;
+    outcome: string | null; lost_attacker: number; lost_defender: number;
   };
   // battle messages with their archived report (by id, or a report pasted as text at the same target and time)
   const sameReport = `c.group_id = b.group_id AND (c.report_id = b.report_id OR (c.g = b.g AND c.s = b.s AND c.p = b.p AND c.planet_type = b.planet_type
@@ -203,7 +206,8 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
       .prepare(
         `SELECT b.report_id, c.report_id AS c_report_id, b.time, b.loot_metal, b.loot_crystal, b.loot_deuterium, c.fleets,
            c.loot_metal AS c_metal, c.loot_crystal AS c_crystal, c.loot_deuterium AS c_deuterium,
-           COALESCE(c.debris_metal, b.debris_metal) AS debris_metal, COALESCE(c.debris_crystal, b.debris_crystal) AS debris_crystal
+           COALESCE(c.debris_metal, b.debris_metal) AS debris_metal, COALESCE(c.debris_crystal, b.debris_crystal) AS debris_crystal,
+           b.outcome, b.lost_attacker, b.lost_defender
          FROM battle_reports b LEFT JOIN combat_reports c ON ${sameReport}
          WHERE b.group_id = ? AND b.g = ? AND b.s = ? AND b.p = ? AND b.planet_type = ? AND b.time BETWEEN ? AND ?
          ORDER BY b.time, b.id, c.report_id = b.report_id DESC`,
@@ -213,13 +217,17 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     ...(db
       .prepare(
         `SELECT NULL AS report_id, c.report_id AS c_report_id, c.time, c.loot_metal, c.loot_crystal, c.loot_deuterium, c.fleets,
-           c.loot_metal AS c_metal, c.loot_crystal AS c_crystal, c.loot_deuterium AS c_deuterium, c.debris_metal, c.debris_crystal
+           c.loot_metal AS c_metal, c.loot_crystal AS c_crystal, c.loot_deuterium AS c_deuterium, c.debris_metal, c.debris_crystal,
+           CASE c.winner WHEN 'attacker' THEN 'win' WHEN 'defender' THEN 'lose' ELSE 'draw' END AS outcome, c.lost_attacker, c.lost_defender
          FROM combat_reports c
          WHERE c.group_id = ? AND c.g = ? AND c.s = ? AND c.p = ? AND c.planet_type = ? AND c.time BETWEEN ? AND ?
            AND NOT EXISTS (SELECT 1 FROM battle_reports b WHERE ${sameReport})`,
       )
       .all(ctx.groupId, plan.g, plan.s, plan.p, plan.planet_type, since, until) as BattleRow[]),
-  ].sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
+  ]
+    // a single espionage probe shot down before the attack (it only leaves debris for the recyclers) is no wave
+    .filter((b) => hold || !isDebrisProbe(b, probeCost))
+    .sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
   // fleets of the battle reports on the settling side the plan does not know (e.g. the plan existed before the report
   // was pasted, or a member joined the ACS without a plan fleet): members by name or start planet, others as guests
   {

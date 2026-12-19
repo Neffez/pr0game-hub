@@ -10,6 +10,13 @@ const DAY = 86400;
 /** Recycler */
 export const RECYCLER = 209;
 
+/**
+ * An attack with a single espionage probe that only leaves a debris field, so recyclers can start before the real
+ * attack hits (lost, the attacker lost one probe, the defender nothing): no raid of its own.
+ */
+export const isDebrisProbe = (r: { outcome: string | null; lost_attacker: number; lost_defender: number }, probeCost: number) =>
+  r.outcome === 'lose' && probeCost > 0 && r.lost_attacker === probeCost && r.lost_defender === 0;
+
 export interface DebrisBattle {
   time: number;
   metal: number;

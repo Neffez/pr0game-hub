@@ -92,6 +92,16 @@ describe('raid settlements', () => {
     expect((await call('GET', `/plans/${planId}/settlement`, as.erin)).json().can_edit).toBe(false);
   });
 
+  it('leaves out a single espionage probe shot down before the attack', async () => {
+    db.prepare(
+      `INSERT INTO battle_reports (group_id, user_id, dedupe_key, report_id, time, g, s, p, planet_type, outcome, lost_attacker, lost_defender,
+         loot_metal, loot_crystal, loot_deuterium, debris_metal, debris_crystal) VALUES (?, ?, 'probe', 'probe', ?, 2, 100, 8, 'planet', 'lose', 1000, 0, 0, 0, 0, 0, 300)`,
+    ).run(groupA, ids.carol, target - 1800);
+    const { state } = (await call('GET', `/plans/${planId}/settlement`, as.dave)).json().draft;
+    expect(state.battles.map((b: { key: string }) => b.key)).toEqual(['r1']);
+    db.prepare("DELETE FROM battle_reports WHERE dedupe_key = 'probe'").run();
+  });
+
   it('saves corrections for participants only, keeps it within the group and marks deliveries once finalized', async () => {
     const draft = (await call('GET', `/plans/${planId}/settlement`, as.carol)).json().draft.state;
     expect((await call('PUT', `/plans/${planId}/settlement`, as.erin, { state: draft })).statusCode).toBe(403);

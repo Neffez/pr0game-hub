@@ -3,6 +3,7 @@ import { pirateBasePosition } from '@pr0hub/core/universe';
 import type { FastifyInstance } from 'fastify';
 import { HttpError } from '../auth.js';
 import type { DB } from '../db.js';
+import { isDebrisProbe } from '../repo/debris.js';
 import { ownCoords } from '../repo/empire.js';
 import { fleetSavesBetween } from '../repo/fleetSave.js';
 import { memberPlayers } from '../repo/members.js';
@@ -174,9 +175,7 @@ export function reportsRoutes(app: FastifyInstance, db: DB) {
     // an attack with a single espionage probe only leaves a debris field, so recyclers can start before the real
     // attack hits: no raid, neither listed nor counted
     const probeCost = (unitCost(210, catalogOfGroup(db, ctx.groupId)) ?? []).reduce((a, b) => a + b, 0);
-    const debrisProbe = (r: any) =>
-      !r.defense && r.outcome === 'lose' && probeCost > 0 && r.lost_attacker === probeCost && r.lost_defender === 0;
-    const raids = battles.filter((r) => !debrisProbe(r));
+    const raids = battles.filter((r) => r.defense || !isDebrisProbe(r, probeCost));
 
     const perUser = new Map<number | null, any>();
     for (const r of raids.filter((x) => !x.defense)) {

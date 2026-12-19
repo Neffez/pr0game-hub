@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-19',
     items: [
       {
+        kind: 'fix',
+        de: 'Raid-Abrechnung: Das Trümmerfeld zählt jetzt die Trümmer aller Kämpfe zusammen, auch das des Hauptangriffs, wenn noch eine Welle folgte. Eine vorab abgeschossene Spionagesonde zählt nicht mehr als eigener Kampf.',
+        en: 'Raid settlement: the debris field now adds up the debris of all fights, including the main attack when another wave followed. An espionage probe shot down beforehand no longer counts as a fight of its own.',
+      },
+      {
         kind: 'new',
         de: 'Bauliste: Transporte können jetzt auch recyceln. Die Recycler fliegen zum Trümmerfeld eines eigenen Planeten (auch des Startplaneten) und der Schritt wird abgehakt, sobald der Flug synchronisiert ist.',
         en: 'Build order: transports can now recycle. The recyclers fly to the debris field of an own planet (also the departure planet) and the step is checked off once the flight is synced.',

@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-19
 
+- Loot settlement: the debris field is the sum of the debris of all battles. A battle report only shows the debris
+  of its own fight, so the field of the main attack was missing when a later wave followed. A single espionage probe
+  shot down before the attack (it only leaves debris for the recyclers) is no longer counted as a battle of the
+  settlement, as in the raid statistics.
+
 - Build order: transport steps have the mission "recycle": recyclers fly to the debris field at the target's
   position (also the departure planet's own), without cargo. The timeline counts the fuel and lands nothing on the
   target; an own recycling flight (mission 8) to that debris field checks the step off, also one synced without
