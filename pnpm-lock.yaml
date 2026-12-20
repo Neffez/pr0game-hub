@@ -96,6 +96,9 @@ importers:
         specifier: workspace:*
         version: link:../../packages/planner
     devDependencies:
+      '@pr0hub/api-types':
+        specifier: workspace:*
+        version: link:../../packages/api-types
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4

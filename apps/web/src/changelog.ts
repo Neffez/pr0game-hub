@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-20',
+    items: [
+      {
+        kind: 'new',
+        de: 'Neues Tool: Single Charts. Die größten Kämpfe aus der öffentlichen Battle Hall eines Universums, Top 3 als Siegertreppchen, Top 5 und Top 10 als Liste, für alle Zeiten oder die letzten 7 oder 30 Tage. Jeder Platz zeigt seinen Kampfbericht ohne Koordinaten und Forschungen, und die Charts lassen sich als Bild speichern, kopieren oder teilen.',
+        en: 'New tool: Single Charts. The biggest battles of a universe’s public battle hall, top 3 on a podium, top 5 and top 10 as a list, for all time or the last 7 or 30 days. Every place shows its battle report without coordinates and research, and the charts can be saved, copied or shared as an image.',
+      },
+    ],
+  },
+  {
     date: '2026-12-19',
     items: [
       {
