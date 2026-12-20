@@ -45,7 +45,7 @@ export function publicChartsRoutes(app: FastifyInstance, db: DB) {
     const chart = battleChart(db, universe.id, universe.settings.gameUrl, kind, period, top, draws);
     reply.header('Cache-Control', CACHE);
     return {
-      universe: { key: found.key, gameUni: found.gameUni, name: found.name, endedAt: found.endedAt },
+      universe: { key: found.key, gameUni: found.gameUni, server: found.server, name: found.name, endedAt: found.endedAt },
       kind,
       period,
       top,

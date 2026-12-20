@@ -50,7 +50,7 @@ const entry = (rank: number, extra: Partial<ChartEntry> = {}): ChartEntry => ({
 });
 
 const chartOf = (top: number, entries: ChartEntry[], period: Chart['period'] = 'all', kind: Chart['kind'] = 'single', draws = false): Chart => ({
-  universe: { key: '8', gameUni: 8, name: 'Universe 8', endedAt: null },
+  universe: { key: '8', gameUni: 8, server: null, name: 'Universe 8', endedAt: null },
   kind,
   period,
   top,
@@ -98,9 +98,12 @@ const opts = {
 describe('battle report charts state', () => {
   it('names a universe as the game does, else from its id in the page language', () => {
     const t = (key: string, vars?: Record<string, string | number>) => `${key}:${vars?.n}`;
-    expect(uniName({ key: '9', gameUni: 9, name: 'April Uni' }, t)).toBe('April Uni');
-    expect(uniName({ key: '8', gameUni: 8, name: null }, t)).toBe('uniN:8');
-    expect(uniName({ key: 'b8', gameUni: null, name: null }, t)).toBe('b8');
+    expect(uniName({ key: '9', gameUni: 9, server: null, name: 'April Uni' }, t)).toBe('April Uni');
+    expect(uniName({ key: '8', gameUni: 8, server: null, name: null }, t)).toBe('uniN:8');
+    expect(uniName({ key: 'b8', gameUni: null, server: null, name: null }, t)).toBe('b8');
+    // other game servers: the test system in the page language, any other as it is
+    expect(uniName({ key: 'test-1', gameUni: 1, server: 'test', name: 'Universum 1' }, t)).toBe('Universum 1 · testServer:undefined');
+    expect(uniName({ key: 'beta-8', gameUni: 8, server: 'beta', name: null }, t)).toBe('uniN:8 · beta');
   });
 
   it('keeps universe, places and period in the share link', () => {
@@ -188,7 +191,7 @@ describe('battle report charts page', () => {
     vi.stubGlobal('fetch', async (url: string) => {
       urls.push(url);
       const body = url.endsWith('/battle-charts')
-        ? { universes: [{ key: '9', gameUni: 9, name: 'April Uni', endedAt: null, battles: 7, updatedAt: 1 }, { key: '8', gameUni: 8, name: 'Universe 8', endedAt: null, battles: 120, updatedAt: 1798100000 }, { key: '7', gameUni: 7, name: null, endedAt: 1, battles: 3, updatedAt: 1 }] }
+        ? { universes: [{ key: '9', gameUni: 9, server: null, name: 'April Uni', endedAt: null, battles: 7, updatedAt: 1 }, { key: '8', gameUni: 8, server: null, name: 'Universe 8', endedAt: null, battles: 120, updatedAt: 1798100000 }, { key: 'test-1', gameUni: 1, server: 'test', name: 'Universum 1', endedAt: null, battles: 2, updatedAt: 1 }, { key: '7', gameUni: 7, server: null, name: null, endedAt: 1, battles: 3, updatedAt: 1 }] }
         : url.includes('kind=album')
           ? chartOf(5, [entry(1, { attackers: ['Kappa', 'Lambda'], defenders: ['My'] })], 'month', 'album', url.includes('draws=true'))
           : url.includes('top=3')
@@ -206,7 +209,7 @@ describe('battle report charts page', () => {
     expect((document.getElementById('drawsIn') as HTMLInputElement).checked).toBe(false);
     expect((document.getElementById('uniSel') as HTMLSelectElement).value).toBe('8');
     // the game's names; one the game has not shown yet named from its id in the page language
-    expect([...document.querySelectorAll('#uniSel option')].map((o) => o.textContent)).toEqual(['April Uni', 'Universe 8', 'Universe 7 (ended)']);
+    expect([...document.querySelectorAll('#uniSel option')].map((o) => o.textContent)).toEqual(['April Uni', 'Universe 8', 'Universum 1 · test system', 'Universe 7 (ended)']);
     expect([...document.querySelectorAll('.place')].map((p) => (p as HTMLElement).dataset.rank)).toEqual(['2', '1', '3']);
     const details = document.getElementById('details')?.textContent ?? '';
     expect(details).toContain('Large Cargo');
@@ -267,5 +270,6 @@ describe('battle report charts page', () => {
     expect(document.querySelector('#periodSeg [aria-pressed="true"]')?.textContent).toBe('Letzte 30 Tage');
     expect(document.querySelector('#kindSeg [aria-pressed="true"]')?.textContent).toBe('Album Charts');
     expect(document.getElementById('chart')?.textContent).toContain('9.999.999');
+    expect(document.getElementById('uniSel')?.textContent).toContain('Universum 1 · Test-System');
   });
 });

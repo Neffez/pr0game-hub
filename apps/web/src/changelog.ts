@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-20',
     items: [
       {
+        kind: 'fix',
+        de: 'Battle Report Charts: Universen des Test-Systems sind jetzt als solche gekennzeichnet, z. B. „Universum 1 · Test-System“.',
+        en: 'Battle Report Charts: universes of the test system are now marked as such, e.g. “Universum 1 · test system”.',
+      },
+      {
         kind: 'new',
         de: 'Battle Report Charts: Das Bild lässt sich jetzt auch ohne Quellenangabe unten speichern, kopieren oder teilen.',
         en: 'Battle Report Charts: the image can now also be saved, copied or shared without the source line at the bottom.',

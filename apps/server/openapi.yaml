@@ -4540,11 +4540,18 @@ components:
     BattleChartUniverseKey:
       type: string
       description: >-
-        Key of the universe in the public battle chart routes: the game's universe id (e.g. `8`), the hub's universe
-        slug only for a universe without one or whose id another universe shares
+        Key of the universe in the public battle chart routes: the game's universe id (e.g. `8`), on another game
+        server prefixed with it (`test-1` on the test system test.pr0game.com); the hub's universe slug only for a
+        universe without an id or whose key another universe shares
     BattleChartGameUni:
       type: [integer, 'null']
       description: The game's universe id (from the public battle hall or the game URL `/uniN/`), null when unknown
+    BattleChartGameServer:
+      type: [string, 'null']
+      description: >-
+        The game server when it is not the game's own host pr0game.com: the subdomain of pr0game.com (`test` for the
+        test system test.pr0game.com), else the whole host. Its universes have the same ids and names as the game's
+        own, so name them with it (e.g. `Universum 1 · test system`).
     BattleChartUniverseName:
       type: [string, 'null']
       description: >-
@@ -4558,13 +4565,15 @@ components:
           type: array
           description: >-
             Universes with entries in their public battle hall (farewell battles not counted); running ones first,
-            newer game universes before older ones. Named as the game names them, never with the hub's own name.
+            the game's own server first, newer game universes before older ones. Named as the game names them, never
+            with the hub's own name.
           items:
             type: object
-            required: [key, gameUni, name, endedAt, battles, updatedAt]
+            required: [key, gameUni, server, name, endedAt, battles, updatedAt]
             properties:
               key: { $ref: '#/components/schemas/BattleChartUniverseKey' }
               gameUni: { $ref: '#/components/schemas/BattleChartGameUni' }
+              server: { $ref: '#/components/schemas/BattleChartGameServer' }
               name: { $ref: '#/components/schemas/BattleChartUniverseName' }
               endedAt: { type: [integer, 'null'], description: End of the universe (epoch seconds), null while it runs }
               battles: { type: integer, description: Battles of the public hall archived for the universe }
@@ -4575,10 +4584,11 @@ components:
       properties:
         universe:
           type: object
-          required: [key, gameUni, name, endedAt]
+          required: [key, gameUni, server, name, endedAt]
           properties:
             key: { $ref: '#/components/schemas/BattleChartUniverseKey' }
             gameUni: { $ref: '#/components/schemas/BattleChartGameUni' }
+            server: { $ref: '#/components/schemas/BattleChartGameServer' }
             name: { $ref: '#/components/schemas/BattleChartUniverseName' }
             endedAt: { type: [integer, 'null'] }
         kind: { type: string, enum: [single, album] }

@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-20
 
+- Battle report charts: a universe of another game server than pr0game.com is told apart from the game's own: the
+  test system's "Universum 1" (test.pr0game.com) is `Universum 1 · test system` (translated), any other server shows
+  its subdomain or host. The public API answers the `server` (`test`, null on pr0game.com) and keys such a universe
+  with it (`/api/public/battle-charts/test-1`); the keys are now worked out from the game URLs, the hub's slug still
+  only when two universes would share one.
 - Battle report charts: the image dialog has a switch "With source" next to copy and save; switched off, the image
   ends without the footer below the divider (the tool's address and the source). The choice is remembered.
 - Battle report charts: universes are named as the game names them (the universe select of the public battle hall,
