@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Battle Report Charts · pr0game</title>
+<meta name="description" content="Battle report charts for pr0game: the biggest battles of the public battle hall as single charts (one player won alone) and album charts (ACS), top 3 podium or top 5 and top 10 list, all time or the last 7 or 30 days, with their battle reports and as an image to share. Die größten Kämpfe der Battle Hall als Single und Album Charts, als Siegertreppchen oder Liste, als Bild zum Teilen.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pr0game tools">
+<meta property="og:title" content="Battle Report Charts · pr0game">
+<meta property="og:description" content="The biggest battles of the pr0game battle hall as single and album charts: top 3 podium, top 5 and top 10, all time or the last 7 or 30 days, as an image to share.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d1117'/%3E%3Cpath d='M10 8h12v5a6 6 0 01-12 0zM14 19h4v4h3v2H11v-2h3z' fill='%23f2683c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tools.css">
+<style>
+/* Battle report charts: controls, podium, list and report details (base look in ../shared/tools.css) */
+.wrap { max-width: 1080px; }
+.kind-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; }
+.kind-bar .seg { flex: 0 1 auto; }
+.kind-bar .seg button { padding: 9px 18px; font-size: 14px; font-weight: 600; }
+.kind-bar .spacer { flex: 1; }
+.controls { display: grid; grid-template-columns: minmax(180px, 1fr) auto auto; gap: 14px; align-items: end; }
+.controls .seg { flex-wrap: nowrap; }
+.controls .label-row { margin-bottom: 5px; }
+.chart-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--faint); margin: 2px 2px 12px; }
+.chart-meta:empty { display: none; }
+
+.side.win { color: var(--ok); }
+.side.loss { color: var(--danger); }
+.amp, .vs { color: var(--faint); font-weight: 600; }
+.vs { font-size: 11px; letter-spacing: .08em; }
+
+/* podium: places 2, 1, 3 side by side, standing on pedestals of different heights */
+.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end; padding-top: 8px; }
+.place {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 0; border: 0; background: none;
+  color: inherit; text-align: center;
+}
+.place.solo { grid-column: 2; }
+.place-card {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 16px 14px 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.place:hover .place-card { border-color: var(--border-strong); transform: translateY(-2px); }
+.place[aria-pressed="true"] .place-card { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.place.r1 .place-card { border-color: #c8961e; }
+.place.r1[aria-pressed="true"] .place-card { border-color: var(--accent); }
+.place-names { font-weight: 600; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.place-units { margin-top: 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.place.r1 .place-units { color: #e5b33a; font-size: 25px; }
+.place-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.place-date { font-size: 12px; color: var(--faint); margin-top: 4px; font-family: var(--mono); }
+.pedestal {
+  display: grid; place-items: start center; padding-top: 10px; border-radius: 10px 10px 0 0;
+  font: 800 56px/1 var(--sans); color: rgba(13, 17, 23, .8);
+}
+.r1 .pedestal { height: 150px; font-size: 72px; background: linear-gradient(#f5cf63, #c8961e); }
+.r2 .pedestal { height: 110px; background: linear-gradient(#dfe5ec, #9aa6b4); }
+.r3 .pedestal { height: 80px; background: linear-gradient(#e3a26f, #a8642f); }
+
+/* list of 5 or 10 places: rows that open their report */
+.chart-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.row.open { border-color: var(--border-strong); }
+.row-head {
+  width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center;
+  padding: 12px 16px; border: 0; background: none; text-align: left;
+}
+.row-head:hover { background: var(--surface-2); }
+.badge {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 800 18px/1 var(--sans);
+  background: var(--surface-2); color: var(--text);
+}
+.badge.r1 { background: linear-gradient(#f5cf63, #c8961e); color: #0d1117; }
+.badge.r2 { background: linear-gradient(#dfe5ec, #9aa6b4); color: #0d1117; }
+.badge.r3 { background: linear-gradient(#e3a26f, #a8642f); color: #0d1117; }
+.row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.row-names { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.row-meta { font-size: 12px; color: var(--faint); font-family: var(--mono); }
+.row-units { text-align: right; font: 700 18px/1.2 var(--mono); }
+.row-units small { display: block; font: 500 11px/1.4 var(--sans); color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+.row.r1 .row-units { color: #e5b33a; }
+.row-body { padding: 4px 16px 16px; border-top: 1px solid var(--border); }
+
+/* report details */
+#detailsCard { margin-top: 16px; }
+.details .hero { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.details .kpi-value { white-space: normal; overflow-wrap: anywhere; }
+.details .kpi.text .kpi-value { font-family: var(--sans); font-size: 15px; }
+.det-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 12px 0; }
+.det-head .det-names { font-weight: 600; font-size: 15px; }
+.det-head .spacer { flex: 1; }
+.det-head a { font-size: 12.5px; color: var(--accent-text); }
+.fleets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.fleet-side h3 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+.fleet { margin-bottom: 10px; }
+.fleet-name { font-weight: 600; font-size: 13px; margin-bottom: 5px; }
+.fleet .table-wrap td, .fleet .table-wrap th { padding: 6px 9px; }
+.fleet td.name { white-space: normal; }
+.fleet .none { font-size: 12.5px; color: var(--faint); }
+
+/* image dialog */
+.img-dlg { width: min(860px, calc(100vw - 24px)); }
+.img-preview { display: grid; place-items: center; min-height: 160px; background: var(--surface-2); border-radius: var(--radius-sm); }
+.img-preview img { display: block; max-width: 100%; height: auto; border-radius: var(--radius-sm); }
+.img-actions { display: inline-flex; gap: 8px; }
+
+@media (max-width: 800px) {
+  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .controls .uni-field { grid-column: 1 / -1; }
+  .fleets { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .controls { grid-template-columns: minmax(0, 1fr); }
+  .controls .seg button, .kind-bar .seg button { flex: 1; }
+  .kind-bar .seg { flex: 1 1 100%; }
+  .podium { grid-template-columns: minmax(0, 1fr); }
+  .place, .place.solo { grid-column: auto; flex-direction: row; align-items: stretch; }
+  .place.r1 { order: 1; } .place.r2 { order: 2; } .place.r3 { order: 3; }
+  .place-card { flex: 1; min-width: 0; }
+  .pedestal, .r1 .pedestal, .r2 .pedestal, .r3 .pedestal {
+    order: -1; height: auto; width: 56px; flex: none; border-radius: var(--radius); place-items: center; padding: 0; font-size: 32px;
+  }
+  .row-head { grid-template-columns: 36px minmax(0, 1fr); }
+  .badge { width: 34px; height: 34px; font-size: 15px; }
+  .row-units { grid-column: 2; text-align: left; }
+  .row-units small { display: inline; margin-left: 6px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/" data-t-title="allTools">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
+      </div>
+      <div><strong data-t="title">Battle Report Charts</strong><span data-t="brandSub"></span></div>
+    </a>
+    <div class="top-actions">
+      <div class="seg small" id="langSeg" role="group" data-t-aria="language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="de">DE</button>
+      </div>
+      <button type="button" class="btn share-btn" id="shareBtn" data-t-title="shareTitle">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span class="lbl" data-t="share">Share link</span>
+      </button>
+      <button type="button" class="btn primary" id="imageBtn" data-t-title="imageTitle" disabled>
+        <span data-t="image">As image</span>
+      </button>
+    </div>
+  </header>
+
+  <p class="intro" data-t="intro"></p>
+
+  <main>
+    <section class="card">
+      <div class="kind-bar">
+        <div class="seg" id="kindSeg" role="group" data-t-aria="charts">
+          <button type="button" data-kind="single" data-t="kind_single">Single Charts</button>
+          <button type="button" data-kind="album" data-t="kind_album">Album Charts</button>
+        </div>
+        <button type="button" class="tip" data-t-aria="charts" aria-label="Info" data-t-tip="kindTip"></button>
+        <span class="spacer"></span>
+        <label class="switch"><input type="checkbox" id="drawsIn"><span class="track"></span><span data-t="draws">Count draws</span></label>
+        <button type="button" class="tip" data-t-aria="draws" aria-label="Info" data-t-tip="drawsTip"></button>
+      </div>
+      <div class="controls">
+        <div class="field uni-field"><label for="uniSel" data-t="universe">Universe</label><select id="uniSel" disabled></select></div>
+        <div>
+          <div class="label-row"><span class="field-label" data-t="places">Places</span></div>
+          <div class="seg" id="topSeg" role="group" data-t-aria="places">
+            <button type="button" data-top="3">Top 3</button>
+            <button type="button" data-top="5">Top 5</button>
+            <button type="button" data-top="10">Top 10</button>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="field-label" data-t="period">Period</span>
+            <button type="button" class="tip" data-t-aria="period" aria-label="Info" data-t-tip="periodTip"></button></div>
+          <div class="seg" id="periodSeg" role="group" data-t-aria="period">
+            <button type="button" data-period="all" data-t="period_all">All time</button>
+            <button type="button" data-period="week" data-t="period_week">Last 7 days</button>
+            <button type="button" data-period="month" data-t="period_month">Last 30 days</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="chartCard" style="margin-top: 16px" aria-live="polite">
+      <div class="chart-meta" id="chartMeta"></div>
+      <div class="notes" id="notes"></div>
+      <div id="chart"></div>
+    </section>
+
+    <section class="card" id="detailsCard" hidden>
+      <h2 class="card-title"><span data-t="details">Battle report</span></h2>
+      <div id="details" class="details"></div>
+    </section>
+  </main>
+
+  <p class="foot"><span data-t="foot"></span> · <a href="https://github.com/Neffez/pr0game-hub" target="_blank" rel="noopener" data-t="source">Source code</a></p>
+</div>
+
+<dialog id="imageDialog" class="img-dlg">
+  <div class="dlg">
+    <div class="dlg-head"><h2 data-t="imageDialog">Image to share</h2>
+      <button type="button" class="icon-btn" data-close data-t-aria="close" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body"><div class="img-preview" id="imagePreview"></div></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn ghost" data-close data-t="close">Close</button>
+      <div class="img-actions">
+        <button type="button" class="btn" id="copyImage" data-t="copyImage" hidden>Copy</button>
+        <button type="button" class="btn" id="shareImage" data-t="shareImage" hidden>Share</button>
+        <button type="button" class="btn primary" id="downloadImage" data-t="download">Save</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

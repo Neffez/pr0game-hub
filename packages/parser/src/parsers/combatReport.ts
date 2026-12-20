@@ -31,8 +31,42 @@ const END_RE = /(Der Angreifer hat die Schlacht gewonnen|Der Verteidiger hat die
 const SIM_NAME_RE = /^(?:Angreifer|Verteidiger|Attacker|Defender)\s+(?:Nr\.|No\.)\s*\d+$/;
 
 /** A battle simulation, not a battle: every fleet only numbered. Its time and coordinates mean nothing. */
-export function isCombatSimulation(r: CombatReportRecord): boolean {
+export function isCombatSimulation(r: Pick<CombatReportRecord, 'fleets'>): boolean {
   return r.fleets.length > 0 && r.fleets.every((f) => SIM_NAME_RE.test(f.name));
+}
+
+/**
+ * The attacked planet's fleet: the last defender of a battle report (the game lists the fleets holding there first,
+ * `$fleetDefend[0]` is added after them), the first one of a battle simulation (its planet is defender no. 1).
+ */
+export function attackedFleet(r: Pick<CombatReportRecord, 'fleets'>): CombatFleet | undefined {
+  const defenders = r.fleets.filter((f) => f.side === 'defender');
+  return isCombatSimulation(r) ? defenders[0] : defenders.at(-1);
+}
+
+/** Defence structures (rebuilt in part after a battle), not ships or missiles. */
+const isDefence = (id: number) => id >= 400 && id < 500;
+
+const REPAIR_RE = /(?:Die Verteidigungsanlangen konnten teilweise repariert werden|The defence installations could be partially repaired)/;
+
+/** Repair table below the battle: element id -> structures repaired ("L. Lasergeschütz  9 / 12  75.0  -3"). */
+function parseRepaired(tail: string): Record<number, number> {
+  const at = tail.search(REPAIR_RE);
+  if (at < 0) return {};
+  const tokens = tail
+    .slice(at)
+    .split(/[\n\t]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const out: Record<number, number> = {};
+  for (let i = 1; i < tokens.length; i++) {
+    const m = tokens[i].match(/^([\d.,]+)\s*\/\s*[\d.,]+$/);
+    if (!m) continue;
+    const id = idByShortName(tokens[i - 1]);
+    const n = parseNumber(m[1]);
+    if (id != null && isDefence(id) && n != null) out[id] = n;
+  }
+  return out;
 }
 
 export function isCombatReportText(text: string): boolean {
@@ -53,7 +87,6 @@ export function parseCombatReportText(text: string, reportId: string | null): Co
   type Block = { side: 'attacker' | 'defender'; name: string; from: CombatFleet['from']; research?: Record<number, number>; ships: Record<number, number> };
   const rounds: Block[][] = [[]];
   let cur: Block | null = null;
-  let target: CombatReportRecord['target'] = null;
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     const h = t.match(HEADER_RE);
@@ -61,8 +94,6 @@ export function parseCombatReportText(text: string, reportId: string | null): Co
       const side = /^(Angreifer|Attacker)$/.test(h[1]) ? 'attacker' : 'defender';
       const c = t.match(HEADER_COORDS_RE);
       const from: CombatFleet['from'] = c ? { coords: { g: Number(c[1]), s: Number(c[2]), p: Number(c[3]) }, type: c[4] ? 'moon' : 'planet' } : null;
-      // the first defender is the attacked planet
-      if (side === 'defender' && rounds.length === 1 && !target && from) target = from;
       const round = rounds.at(-1)!;
       if (side === 'attacker' && round.some((b) => b.side === 'defender')) rounds.push([]);
       cur = { side, name: h[2].trim(), from, ships: {} };
@@ -107,6 +138,19 @@ export function parseCombatReportText(text: string, reportId: string | null): Co
   });
 
   const tail = text.slice(end.index);
+  // the attacked planet (see `attackedFleet`) and the defence it got back after the battle: every defence type it had
+  // (0 when none was repaired)
+  const planet = attackedFleet({ fleets });
+  const target: CombatReportRecord['target'] = planet?.from ?? null;
+  if (planet) {
+    const repaired = parseRepaired(tail);
+    const defence = Object.keys(planet.start).map(Number).filter(isDefence);
+    if (defence.length) {
+      planet.repaired = Object.fromEntries(
+        defence.map((id) => [id, Math.min(repaired[id] ?? 0, Math.max(0, planet.start[id] - (planet.end[id] ?? 0)))]),
+      );
+    }
+  }
   const num = (re: RegExp) => parseNumber(tail.match(re)?.[1]) ?? 0;
   const winText = end[1];
   const loot = tail.match(LOOT_RE);

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { computeDeck, DEFAULT_DECK, estimateMarketRate, isPhalanxText, localToEpoch, nearestClock, parseFleetsText, parsePage, phalanxPosition, type DeckEvent } from '../src/index.js';
-import { isCombatSimulation, parseCombatReportText, parseRecycleReportsText } from '../src/combat.js';
+import { attackedFleet, isCombatSimulation, parseCombatReportText, parseRecycleReportsText } from '../src/combat.js';
 import { elementPoints, idByName, idByShortName, sectionPoints } from '../src/tech.js';
 import { _internal } from '../src/parsers/messages.js';
 import { unitCatalog } from '../src/units.js';
@@ -422,6 +422,24 @@ describe('combat report', () => {
     expect(r!.fleets.find((f) => f.side === 'defender')).toMatchObject({ name: 'Hustensaftdealer', from: { coords: { g: 3, s: 195, p: 5 }, type: 'moon' }, start: { 202: 136, 227: 303 }, end: { 202: 0, 227: 0 } });
     // pasted as text when syncing
     expect(parsePage({ text })).toMatchObject({ pageType: 'combatReport', records: [{ reportId: null, loot: { crystal: 1343846 } }] });
+  });
+
+  it('takes the last defender of a hold as the attacked planet, with the defence it repaired', () => {
+    const r = parseCombatReportText(fixture('combat-report-hold-de.txt'), null)!;
+    // the fleet holding there is listed first, the planet last
+    expect(r.target).toEqual({ coords: { g: 2, s: 82, p: 12 }, type: 'planet' });
+    expect(attackedFleet(r)?.name).toBe('Owner');
+    const [holder, owner] = r.fleets.filter((f) => f.side === 'defender');
+    expect(holder).toMatchObject({ name: 'Holder', from: { coords: { g: 2, s: 194, p: 11 } }, end: { 204: 79, 207: 107 } });
+    expect(holder.repaired).toBeUndefined();
+    expect(owner).toMatchObject({ start: { 212: 12, 401: 1, 402: 74, 404: 4, 412: 8 }, end: { 212: 12, 401: 1, 402: 62, 404: 4, 412: 7 } });
+    // every defence type, 0 where nothing was repaired
+    expect(owner.repaired).toEqual({ 401: 0, 402: 9, 404: 0, 412: 1 });
+    // without the repair table nothing counts as repaired
+    const plain = parseCombatReportText(fixture('combat-report-hold-de.txt').replace(/Die Verteidigungsanlangen[\s\S]*?Ehrenpunkte/, 'Ehrenpunkte'), null)!;
+    expect(attackedFleet(plain)?.repaired).toEqual({ 401: 0, 402: 0, 404: 0, 412: 0 });
+    // a simulation's planet is its first defender
+    expect(attackedFleet(parseCombatReportText(fixture('combat-sim-de.txt'), null)!)?.name).toBe('Verteidiger Nr.1');
   });
 
   it('reads a shared battle simulation with research levels from the percentages', () => {

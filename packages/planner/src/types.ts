@@ -18,8 +18,11 @@ export interface ProdSettings {
   wait: number;
 }
 
-/** What a transport step does at the target: unload and fly home, stay, or found the planned planet. */
-export type TransportMission = 'transport' | 'deploy' | 'colonize';
+/**
+ * What a transport step does at the target: unload and fly home, stay, found the planned planet, or collect the debris
+ * field at the target's position (no cargo, nothing lands on the target).
+ */
+export type TransportMission = 'transport' | 'deploy' | 'colonize' | 'recycle';
 
 /**
  * Transport step (pr0plan `TRANSPORT`, or added in the hub): resources leave the planet and land on the target after
@@ -34,7 +37,10 @@ export interface TransportSettings {
   resources: Record<string, number>;
   /** flight time in seconds when it cannot be calculated */
   flight: number;
-  /** default `transport`; `colonize` to a planned planet founds it at the arrival */
+  /**
+   * default `transport`; `colonize` to a planned planet founds it at the arrival; `recycle` flies to the debris field at
+   * the target's position (the departure planet's own too) and carries no resources
+   */
   mission?: TransportMission;
   /** ship id -> amount flying */
   ships?: Record<string, number>;

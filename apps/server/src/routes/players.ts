@@ -9,7 +9,7 @@ import { ACTIVITY_DAYS, activityScores, addActivity, playerActivity } from '../r
 import { latestEmpires } from '../repo/empire.js';
 import { playerFleet } from '../repo/playerFleet.js';
 import { memberPlayer, memberPlayers } from '../repo/members.js';
-import { latestScores, pointsStalls, stallSince, stallUnlessProven } from '../repo/stats.js';
+import { latestScores, pointsStalls, referenceScores, stallSince, stallUnlessProven, type ReferenceScore } from '../repo/stats.js';
 import { inactivities } from '../repo/inactivity.js';
 import { inactivityCheck } from '../repo/inactivityCheck.js';
 import { allianceHealth } from '../repo/health.js';
@@ -116,6 +116,90 @@ export function playersRoutes(app: FastifyInstance, db: DB) {
         delta: prev.has(r.id) ? r.points - prev.get(r.id).points : null,
         scores: points.get(r.id) ?? {},
         points_stall: stalls.get(r.id) ?? null,
+      })),
+    };
+  });
+
+  /**
+   * Change of one statistics category since a past update: the players (or alliances) of the newest stand with their
+   * score at the newest update at or before `since` (or `back` seconds before the newest stand, default a week). Who
+   * has no score then is compared with their first later one (`partial`). `updates`: the synced update times of the
+   * category, for the choice of `since`.
+   */
+  app.get<{ Params: { uni: string }; Querystring: Q }>('/api/:uni/stats/change', async (req) => {
+    const ctx = ctxOf(req);
+    const who = req.query.who === 'alliance' ? 'alliance' : 'player';
+    const type = [1, 2, 3, 4, 5, 6, 7].includes(Number(req.query.type)) ? Number(req.query.type) : 1;
+    const updates = db
+      .prepare('SELECT stat_time FROM stat_snapshots WHERE group_id = ? AND who = ? AND type = ? ORDER BY stat_time DESC')
+      .pluck()
+      .all(ctx.groupId, who, type) as number[];
+    if (!updates.length) return { who, type, statTime: null, since: null, updates, rows: [] };
+    const statTime = updates[0];
+    const snapId = db
+      .prepare('SELECT id FROM stat_snapshots WHERE group_id = ? AND who = ? AND type = ? AND stat_time = ?')
+      .pluck()
+      .get(ctx.groupId, who, type, statTime) as number;
+    const asked = Number(req.query.since);
+    const back = Number(req.query.back);
+    const since = Number.isFinite(asked) && asked > 0 ? Math.floor(asked) : statTime - (Number.isFinite(back) && back > 0 ? Math.floor(back) : 7 * 86400);
+
+    const members = memberPlayers(db, ctx);
+    const meId = members.get(ctx.user.id) ?? null;
+    const myAlly = meId ? (db.prepare('SELECT alliance_id FROM players WHERE id = ?').pluck().get(meId) as number | null) : null;
+    const change = (r: { id: number; points: number }, ref: Map<number, ReferenceScore>) => {
+      const old = ref.get(r.id);
+      return {
+        ref_points: old?.points ?? null,
+        ref_rank: old?.rank ?? null,
+        ref_time: old?.time ?? null,
+        partial: old?.partial ?? false,
+        delta: old ? r.points - old.points : null,
+      };
+    };
+
+    if (who === 'alliance') {
+      const rows = db
+        .prepare(
+          `SELECT s.rank, s.points, s.members, a.id, a.name, a.tag
+           FROM alliance_scores s JOIN alliances a ON a.id = s.alliance_id WHERE s.snapshot_id = ? ORDER BY s.rank`,
+        )
+        .all(snapId) as { rank: number; points: number; members: number | null; id: number; name: string; tag: string | null }[];
+      const ref = referenceScores(db, ctx.groupId, who, type, rows.map((r) => r.id), since, statTime);
+      return { who, type, statTime, since, updates, rows: rows.map((r) => ({ ...r, own: myAlly === r.id, ...change(r, ref) })) };
+    }
+
+    const rows = db
+      .prepare(
+        `SELECT ps.rank, ps.points, p.id, p.name, p.status, a.id AS ally_id, a.name AS ally_name, a.tag AS ally_tag
+         FROM player_scores ps JOIN players p ON p.id = ps.player_id LEFT JOIN alliances a ON a.id = p.alliance_id
+         WHERE ps.snapshot_id = ? ORDER BY ps.rank`,
+      )
+      .all(snapId) as {
+      rank: number;
+      points: number;
+      id: number;
+      name: string;
+      status: string | null;
+      ally_id: number | null;
+      ally_name: string | null;
+      ally_tag: string | null;
+    }[];
+    const ref = referenceScores(db, ctx.groupId, who, type, rows.map((r) => r.id), since, statTime);
+    const memberIds = new Set([...members.values()].filter((id) => id != null));
+    return {
+      who,
+      type,
+      statTime,
+      since,
+      updates,
+      rows: rows.map((r) => ({
+        ...r,
+        status: JSON.parse(r.status || '[]') as string[],
+        own: r.id === meId,
+        member: memberIds.has(r.id),
+        ownAlly: !!myAlly && r.ally_id === myAlly,
+        ...change(r, ref),
       })),
     };
   });

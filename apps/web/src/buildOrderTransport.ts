@@ -1,9 +1,19 @@
-import { allOf, type TransportMission, type TransportSettings } from '@pr0hub/planner';
+import { allOf, isPlannedKey, type TransportMission, type TransportSettings } from '@pr0hub/planner';
 import { fromLocalInput, toLocalInput } from './plans';
 
 export const SMALL_CARGO = 202;
 export const COLONY_SHIP = 208;
-export const MISSIONS: TransportMission[] = ['transport', 'deploy', 'colonize'];
+export const RECYCLER = 209;
+export const MISSIONS: TransportMission[] = ['transport', 'deploy', 'colonize', 'recycle'];
+
+/**
+ * Where a transport step of planet `from` can fly to (`keys`: the planets of the hub and the build order): another
+ * planet, a planned one included; recycling to the debris field of a synced planet, its own first.
+ */
+export function targetsFor(mission: TransportMission, from: string, keys: string[]): string[] {
+  if (mission !== 'recycle') return keys.filter((k) => k !== from);
+  return keys.filter((k) => !isPlannedKey(k)).sort((a, b) => Number(b === from) - Number(a === from));
+}
 
 /**
  * Form values of a transport step of the build order (adding one, or editing one). `flight` (minutes) counts when the
@@ -50,7 +60,7 @@ export const epochOf = (d: TransportDraft) => (d.timeMode === 'none' || !d.time 
 /** `allowNoTarget`: an edited transport that had no target may keep none (its resources just leave) */
 export function draftValid(d: TransportDraft, allowNoTarget = false): boolean {
   const ships = d.ships.every((s) => Number.isInteger(s.count) && s.count >= 1) && (d.ships.length > 0 || amount(d.flight) > 0);
-  // a colonization or deployment may fly without cargo (just the ships)
+  // a colonization or deployment may fly without cargo (just the ships), recycling carries none
   const load = d.all.length > 0 || d.mission !== 'transport' || [901, 902, 903].some((r) => amount(d.res[r]) > 0);
   return (!!d.target || allowNoTarget) && ships && load && (d.timeMode === 'none' || epochOf(d) != null);
 }
@@ -58,14 +68,15 @@ export function draftValid(d: TransportDraft, allowNoTarget = false): boolean {
 export function transportOf(d: TransportDraft): TransportSettings {
   const ships: Record<string, number> = {};
   for (const s of d.ships) ships[s.id] = (ships[s.id] ?? 0) + s.count;
+  const cargo = d.mission !== 'recycle';
   const resources: Record<string, number> = {};
-  for (const r of [901, 902, 903]) if (!d.all.includes(r) && amount(d.res[r])) resources[r] = amount(d.res[r]);
+  if (cargo) for (const r of [901, 902, 903]) if (!d.all.includes(r) && amount(d.res[r])) resources[r] = amount(d.res[r]);
   const tr: TransportSettings = { target: d.target, resources, flight: amount(d.flight) * 60 };
   if (d.ships.length) tr.ships = ships;
   if (d.mission !== 'transport') tr.mission = d.mission;
   // a colonization stores 100 % too: without a speed it picks one itself
   if (d.speed > 0 && (d.speed !== 100 || d.mission === 'colonize')) tr.speed = d.speed;
-  const all = [901, 902, 903].filter((r) => d.all.includes(r));
+  const all = cargo ? [901, 902, 903].filter((r) => d.all.includes(r)) : [];
   if (all.length) tr.all = all.length === 3 ? true : all;
   const at = epochOf(d);
   if (d.timeMode !== 'none' && at != null) tr[d.timeMode] = at;

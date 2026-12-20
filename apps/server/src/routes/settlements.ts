@@ -194,6 +194,17 @@ export function settlementRoutes(app: FastifyInstance, db: DB) {
     return { overrides: json, state: applyOverrides(draft, overrides) };
   }
   const isFinal = (planId: number) => !!db.prepare('SELECT 1 FROM raid_settlements WHERE plan_id = ? AND finalized_at IS NOT NULL').get(planId);
+  /**
+   * `base`: `corrected.updated_at` of the settlement the client edited (null: none saved yet). When someone saved
+   * since, saving would drop their corrections: 409, the client merges and saves again. Left out: no check.
+   */
+  function checkBase(planId: number, base: unknown) {
+    if (base === undefined) return;
+    const at = (db.prepare('SELECT updated_at FROM raid_settlements WHERE plan_id = ?').pluck().get(planId) as number | undefined) ?? null;
+    if (at !== (typeof base === 'number' ? base : null)) {
+      throw new HttpError(409, 'settlement_conflict', 'Someone saved the settlement in the meantime (load it and merge your corrections)');
+    }
+  }
 
   app.get<{ Params: { uni: string; id: string } }>('/api/:uni/plans/:id/settlement', async (req) => {
     const ctx = ctxOf(req);
@@ -201,11 +212,12 @@ export function settlementRoutes(app: FastifyInstance, db: DB) {
   });
 
   /** Saves the corrections made by hand (the client sends the edited settlement); not while it is finalized. */
-  app.put<{ Params: { uni: string; id: string }; Body: { state?: unknown } }>('/api/:uni/plans/:id/settlement', async (req) => {
+  app.put<{ Params: { uni: string; id: string }; Body: { state?: unknown; base?: unknown } }>('/api/:uni/plans/:id/settlement', async (req) => {
     const ctx = ctxOf(req);
     const plan = planOf(ctx, Number(req.params.id));
     editable(ctx, plan);
     if (isFinal(plan.id)) throw new HttpError(409, 'settlement_finalized', 'The settlement is finalized (reopen it to change it)');
+    checkBase(plan.id, req.body?.base);
     const { overrides, state } = correctionsFrom(ctx, plan, req.body?.state);
     db.prepare(
       `INSERT INTO raid_settlements (plan_id, group_id, data, overrides, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)
@@ -220,11 +232,12 @@ export function settlementRoutes(app: FastifyInstance, db: DB) {
    * Finalizes the settlement: its state is frozen, so the deliveries stay as they are while people send; with `state`
    * the corrections are saved first. Data synced later only shows as changes until it is reopened.
    */
-  app.post<{ Params: { uni: string; id: string }; Body: { state?: unknown } | undefined }>('/api/:uni/plans/:id/settlement/finalize', async (req) => {
+  app.post<{ Params: { uni: string; id: string }; Body: { state?: unknown; base?: unknown } | undefined }>('/api/:uni/plans/:id/settlement/finalize', async (req) => {
     const ctx = ctxOf(req);
     const plan = planOf(ctx, Number(req.params.id));
     editable(ctx, plan);
     if (isFinal(plan.id)) throw new HttpError(409, 'settlement_finalized', 'The settlement is finalized already');
+    if (req.body?.state != null) checkBase(plan.id, req.body.base);
     const t = now();
     const before = db.prepare('SELECT done_before FROM raid_settlements WHERE plan_id = ?').pluck().get(plan.id) as string | null | undefined;
     if (req.body?.state != null) {

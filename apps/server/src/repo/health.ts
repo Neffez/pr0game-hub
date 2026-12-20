@@ -91,11 +91,13 @@ export function allianceHealth(db: DB, ctx: GroupContext): { members: MemberHeal
   grouped('SELECT user_id, MAX(page_time) AS time FROM research_snapshots WHERE group_id = ? GROUP BY user_id', 'research');
   grouped('SELECT user_id, MAX(seen_at) AS time FROM galaxy_views WHERE group_id = ? GROUP BY user_id', 'galaxy');
 
-  const counts = (sql: string) =>
-    new Map((db.prepare(sql).all(ctx.groupId, since) as { user_id: number; n: number; loot?: number }[]).map((r) => [r.user_id, r]));
+  const counts = (sql: string, ...args: unknown[]) =>
+    new Map((db.prepare(sql).all(ctx.groupId, since, ...args) as { user_id: number; n: number; loot?: number }[]).map((r) => [r.user_id, r]));
+  // fights at the planets only (not at pirate bases or on expeditions behind them)
   const battles = counts(
     `SELECT user_id, COUNT(*) AS n, SUM(loot_metal + loot_crystal + loot_deuterium) AS loot FROM battle_reports
-     WHERE group_id = ? AND COALESCE(time, created_at) >= ? AND user_id IS NOT NULL GROUP BY user_id`,
+     WHERE group_id = ? AND COALESCE(time, created_at) >= ? AND user_id IS NOT NULL AND p <= ? GROUP BY user_id`,
+    ctx.universe.settings.positions,
   );
   const expeditions = counts('SELECT user_id, COUNT(*) AS n FROM expeditions WHERE group_id = ? AND COALESCE(time, created_at) >= ? AND user_id IS NOT NULL GROUP BY user_id');
 

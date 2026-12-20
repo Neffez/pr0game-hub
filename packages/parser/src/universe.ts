@@ -98,6 +98,12 @@ export interface UniverseSettings {
   flightCalculatorUrl?: string;
 }
 
+/**
+ * Position of the pirate bases (PvE: one per player, only that player sees and raids it), behind the expedition
+ * position and the trade zone like the game's `max_planets + 3`. Fights, loot and recycling there are not PvP.
+ */
+export const pirateBasePosition = (s: Pick<UniverseSettings, 'positions'>): number => s.positions + 3;
+
 export const UNIVERSE_DEFAULTS: UniverseSettings = {
   galaxies: 4,
   systems: 400,

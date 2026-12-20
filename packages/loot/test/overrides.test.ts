@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adoptKeys, applyOverrides, cleanState, marketRates, sameBattle, diffOverrides, emptyState, overriddenPaths, stateChanges, type LootState } from '../src/index.js';
+import { adoptKeys, applyOverrides, cleanState, marketRates, mergeOverrides, sameBattle, diffOverrides, emptyState, overriddenPaths, stateChanges, type LootState } from '../src/index.js';
 
 const person = (id: string, name: string, flightDeut = 0) => ({ id, name, flightDeut, recDeut: 0, missiles: 0 });
 
@@ -167,5 +167,39 @@ describe('corrections on top of the hub draft', () => {
     const o = diffOverrides(draft(), edited);
     expect(o.participants).toEqual({ u1: { sharePct: 0 } });
     expect(applyOverrides(draft(), o).participants[0].sharePct).toBe(0);
+  });
+});
+
+describe('merging corrections saved at the same time', () => {
+  it('keeps the recycling rows both pasted and the fields each changed', () => {
+    const base = diffOverrides(draft(), draft());
+    const mineState = draft();
+    mineState.recycling.push({ by: 'u1', m: 40, k: 10, time: 3000 });
+    mineState.participants[0].flightDeut = 900;
+    const theirsState = draft();
+    theirsState.recycling.push({ by: 'u2', m: 70, k: 20, time: 3100 });
+    theirsState.participants[1].flightDeut = 100;
+    theirsState.settings.mode = 'investment';
+    const merged = mergeOverrides(base, diffOverrides(draft(), mineState), diffOverrides(draft(), theirsState));
+    const state = applyOverrides(draft(), merged);
+    expect(state.recycling.filter((r) => !r.key).map((r) => r.by)).toEqual(['u2', 'u1']);
+    expect(state.participants.map((p) => p.flightDeut)).toEqual([900, 100]);
+    expect(state.settings.mode).toBe('investment');
+  });
+
+  it('drops what mine removed and lets mine win on the same field', () => {
+    const baseState = draft();
+    baseState.recycling.push({ by: 'u1', m: 40, k: 10, time: 3000 });
+    baseState.participants[0].flightDeut = 500;
+    const base = diffOverrides(draft(), baseState);
+    const mineState = applyOverrides(draft(), base);
+    mineState.recycling = mineState.recycling.filter((r) => r.time !== 3000);
+    mineState.participants[0].flightDeut = 700;
+    const theirsState = applyOverrides(draft(), base);
+    theirsState.participants[0].flightDeut = 600;
+    theirsState.participants[0].missiles = 2;
+    const state = applyOverrides(draft(), mergeOverrides(base, diffOverrides(draft(), mineState), diffOverrides(draft(), theirsState)));
+    expect(state.recycling.some((r) => r.time === 3000)).toBe(false);
+    expect(state.participants[0]).toMatchObject({ flightDeut: 700, missiles: 2 });
   });
 });

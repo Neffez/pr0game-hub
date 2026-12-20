@@ -12,6 +12,8 @@ import StatusBadges from '../components/StatusBadges.vue';
 import PointsStall from '../components/PointsStall.vue';
 import { computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import StatsChange from '../components/StatsChange.vue';
 import { uniApi } from '../api';
 import PageHeader from '../components/PageHeader.vue';
 import { useLoader, useMobile, useStored, useUni, vStack } from '../composables';
@@ -26,10 +28,32 @@ const who = useStored<'player' | 'alliance'>('stats.who', 'player');
 const type = useStored('stats.type', 1);
 /** Mobile: the categories as a select instead of a cloud of buttons. */
 const mobile = useMobile();
+/** The ranking like in the game, or the change of a category since a past update (link: ?tab=change). */
+const route = useRoute();
+const router = useRouter();
+const storedTab = useStored<'ranking' | 'change'>('stats.tab', 'ranking');
+const tab = computed<'ranking' | 'change'>({
+  get: () => {
+    const q = route.query.tab;
+    if (q === 'change' || q === 'ranking') return q;
+    return storedTab.value === 'change' ? 'change' : 'ranking';
+  },
+  set: (v) => {
+    storedTab.value = v;
+    // the change tab's own settings stay in the link only while it is open
+    router.replace({ query: v === 'change' ? { ...route.query, tab: v } : { tab: v } });
+  },
+});
+function showRanking(w: 'player' | 'alliance') {
+  who.value = w;
+  tab.value = 'ranking';
+}
+
 const { data, error, load } = useLoader(() => uniApi<Stats>(uni.value, `/stats?who=${who.value}&type=${type.value}`));
-onMounted(load);
-useLiveReload(load, tables('player_scores', 'alliance_scores', 'players'));
-watch([who, type], load);
+const loadRanking = () => (tab.value === 'ranking' ? load() : undefined);
+onMounted(loadRanking);
+useLiveReload(loadRanking, tables('player_scores', 'alliance_scores', 'players'));
+watch([who, type, tab], loadRanking);
 
 // ------------------------------------------------------------ sync overview
 const categoryOf = (cat: number) => data.value?.categories.find((c) => c.who === who.value && c.type === cat) ?? null;
@@ -80,7 +104,7 @@ function rankMove(r: Row): { n: number; game: boolean } | null {
 
 /** Score columns (stat type; header stats.col.<type>, full name as tooltip) */
 const SCORE_COLS = [4, 3, 2, 5] as const;
-useAutoTour('stats', () => !!data.value);
+useAutoTour('stats', () => tab.value === 'change' || !!data.value, tab);
 </script>
 
 <template>
@@ -92,17 +116,22 @@ useAutoTour('stats', () => !!data.value);
         <p>{{ t('stats.hint3') }}</p>
         <p>{{ t('stats.hint4') }}</p>
         <p>{{ t('stats.hint5') }}</p>
+        <p>{{ t('stats.hint6') }}</p>
       </Hint>
     </template>
     <CsvButton dataset="players" />
   </PageHeader>
 
+  <div class="seg tab-seg" data-tour="stats-who">
+    <button :class="{ active: tab === 'ranking' && who === 'player' }" @click="showRanking('player')">{{ t('stats.players') }}</button>
+    <button :class="{ active: tab === 'ranking' && who === 'alliance' }" @click="showRanking('alliance')">{{ t('stats.alliances') }}</button>
+    <button :class="{ active: tab === 'change' }" data-tour="stats-tab-change" @click="tab = 'change'">{{ t('stats.change.tab') }}</button>
+  </div>
+
+  <StatsChange v-if="tab === 'change'" />
+  <template v-else>
   <div class="card">
     <div class="row">
-      <div class="seg" data-tour="stats-who">
-        <button :class="{ active: who === 'player' }" @click="who = 'player'">{{ t('stats.players') }}</button>
-        <button :class="{ active: who === 'alliance' }" @click="who = 'alliance'">{{ t('stats.alliances') }}</button>
-      </div>
       <span class="grow" />
       <span v-if="data?.statTime" class="muted small">
         {{ t('stats.asOf', { time: dateTime(data.statTime) }) }} · {{ t('stats.rankCount', { n: data.rows.length }) }}
@@ -233,10 +262,12 @@ useAutoTour('stats', () => !!data.value);
       </tbody>
     </table>
   </div>
+  </template>
   <Contributors scope="stats" />
 </template>
 
 <style scoped>
+.tab-seg { margin-bottom: 14px; }
 .cat-select { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .cat-select select { flex: 1; min-width: 0; }
 

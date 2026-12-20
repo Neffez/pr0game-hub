@@ -248,7 +248,7 @@ function run(order: BuildOrder, hub: HubState, o: SimulateOptions): Simulation {
   for (const list of Object.values(order.planets))
     for (const s of list) {
       const target = s.transport?.target;
-      if (!target || s.deactivated) continue;
+      if (!target || s.deactivated || s.transport!.mission === 'recycle') continue;
       targeted.add(target);
       if (s.transport!.mission === 'colonize') (s.done ? flown : colonized).add(target);
       if (s.transport!.mission === 'colonize' && s.done) flownCargo.set(target, fixedOf(s.transport!));
@@ -318,7 +318,7 @@ function run(order: BuildOrder, hub: HubState, o: SimulateOptions): Simulation {
   const incoming = new Map<string, Record<number, number>>();
   const inboundOf = (p: Planet, s: Step) => {
     const tr = s.transport;
-    if (s.kind !== 'transport' || !tr?.target || tr.target === p.key || s.deactivated || tr.mission === 'colonize') return null;
+    if (s.kind !== 'transport' || !tr?.target || tr.target === p.key || s.deactivated || tr.mission === 'colonize' || tr.mission === 'recycle') return null;
     const fixed = fixedOf(tr);
     const all = allOf(tr);
     return { target: tr.target, res: RES.filter((r) => all.includes(r) || (fixed[r] ?? 0) > 0) };
@@ -672,7 +672,8 @@ function run(order: BuildOrder, hub: HubState, o: SimulateOptions): Simulation {
         const ships = shipsReady(p, tr);
         if (ships > t) return { ok: false, wait: 'shipyard', readyAt: ships };
         const target = tr.target ? byKey.get(tr.target) : undefined;
-        if (target && !target.active && tr.mission !== 'colonize') {
+        // recycling only needs the position, not the planet
+        if (target && !target.active && tr.mission !== 'colonize' && tr.mission !== 'recycle') {
           // a transport or deployment needs the planet to exist: it leaves once the colonization has landed
           const found = target.arrivals.find((a) => a.found);
           return { ok: false, wait: 'colony', ...(found ? { readyAt: Math.max(t + 1, found.at) } : {}) };
@@ -761,7 +762,8 @@ function run(order: BuildOrder, hub: HubState, o: SimulateOptions): Simulation {
         end = t + f.flight;
         const load: Record<number, number> = {};
         for (const r of RES) load[r] = Math.max(0, (cost[r] ?? 0) - (r === 903 ? fuel : 0));
-        const target = tr.target ? byKey.get(tr.target) : undefined;
+        // recycling lands nothing on the target (what it collects is not known ahead)
+        const target = tr.target && tr.mission !== 'recycle' ? byKey.get(tr.target) : undefined;
         if (target && defer) {
           target.founding = true;
           // no speed of its own: automatic, the slowest that still lands right after the astrophysics

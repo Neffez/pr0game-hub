@@ -2,6 +2,116 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-20
+
+- Dependencies: minor and patch updates (Vite 8.4.2, Vitest 5.1.2, Vue 3.5.47, vue-router 5.7, vue-i18n 11.4.29,
+  vue-tsc 3.4, @vitejs/plugin-vue 6.1, Chart.js 4.6.3, Fastify 5.12.9, @fastify/compress 9.3.1, fflate 0.8.4,
+  @types/node 24.19.5) with the matching lockfile, merged with the current main.
+- Battle report charts (`/battle-report-charts/` in the tools): the biggest battles of a universe's public battle
+  hall as single charts (one player won alone, attacking or defending, against one or more) and album charts (the
+  winning side had several players: a won ACS attack or ACS defense), top 3 on a podium, top 5 and top 10 as a list,
+  all time or the last 7 or 30 days, farewell battles left out. Draws have no winner and count only when switched on
+  (then 1 against 1 is a single, else an album). Every place opens
+  its battle report as the public report page shows it (fleets before and after, losses, debris, loot, moon chance;
+  no coordinates, no research) and links the report in the game. The chart can be exported as a PNG image to save,
+  copy or share. Share links keep universe, places and period.
+  - The hub keeps the public battle hall per universe (`public_battle_hall`, migration 115), independent of groups:
+    the hall poller fills it for every universe with a game URL, also ones without any group, and the report crawler
+    archives its reports once for the public hall and the groups' halls. `All time` is the hall as the latest poll
+    listed it; the periods take every battle of the hall ever seen in that time, also ones pushed out since.
+  - Public API without login: `GET /api/public/battle-charts` (universes with a public hall) and
+    `GET /api/public/battle-charts/{uni}?kind=single|album&top=&period=&draws=` (cached for 5 minutes). The public report leaves out the
+    number of rounds, which the public page does not show.
+  - The crawler no longer overwrites an archived report status of a group's hall when the same report is fetched
+    again for another hall.
+- Statistics: a new tab "Change" next to players and alliances compares one category (also units and honor points)
+  of the newest stand with an earlier update: 24 hours, 7 or 30 days back or an update picked by date, for players or
+  alliances, with points then and now, the change in points and percent and the move in rank, sortable. A player
+  whose ranks page was not synced at that update is compared with their next later one (marked). New endpoint
+  `GET /api/{uni}/stats/change` (`since` or `back`); an index on the alliance scores keeps the lookups fast.
+
+## 2026-12-19
+
+- Loot settlement:
+  - Later waves belong to the plan: a battle at the target counts as long as it follows the previous one within an
+    hour (at most 12 hours after the plan's window), up to the window of the next plan at the target.
+  - The helpers' recycler deuterium (when refunded) is paid in metal and crystal at the market rates
+    (`deficitMetalShare` in metal): the helper hands over less instead of getting a delivery of deuterium.
+
+- Loot settlement: the debris field is the sum of the debris of all battles. A battle report only shows the debris
+  of its own fight, so the field of the main attack was missing when a later wave followed. A single espionage probe
+  shot down before the attack (it only leaves debris for the recyclers) is no longer counted as a battle of the
+  settlement, as in the raid statistics.
+
+- Build order: transport steps have the mission "recycle": recyclers fly to the debris field at the target's
+  position (also the departure planet's own), without cargo. The timeline counts the fuel and lands nothing on the
+  target; an own recycling flight (mission 8) to that debris field checks the step off, also one synced without
+  cargo information.
+
+## 2026-12-18
+
+- Pirate bases (PvE: once a month every player gets a base of their own at position 18, the game's
+  `max_planets + 3`, only they see and raid it) are kept out of the PvP statistics:
+  - The raid statistics (`/raids`) leave out recycling behind the planet positions like they already did with
+    battles there; the member health's battles and loot count fights at planets only. The rank badge already
+    ignored them.
+  - Spy reports of a base (its name in place of the player) no longer map a planet or link a player of that
+    name. Migration 113 drops planets stored behind the planet positions and those player links.
+  - New tab "Pirate base" on the raid page with `GET /api/:uni/pirate-raids`: raids, wins, loot, own losses,
+    destroyed base defense and debris per member, the battle reports and the recycling of the bases' debris.
+    `pirateBasePosition` in `@pr0hub/core/universe` gives the position.
+
+## 2026-12-17
+
+- In-game messages: a message the member sent that the game showed without recipient line was stored with the
+  member as its recipient. It appeared twice (next to the copy with recipients) and its game thread pulled
+  conversations with different partners into one. Such a copy now takes the partner of its thread (or of the reply
+  link) as recipient and merges with the copy that has recipients; a message naming only one person joins its
+  conversation by its thread alone. Migration 112 removes the stored doubles and repairs the rest.
+- English texts say DSU (deuterium standard units) instead of DSE everywhere: the fleet value calculator, the
+  tools index, the expedition calculator's net and fleet value (the unit was written into the code) and the hub's
+  expedition planner.
+- Fleet value calculator reads page sources too: the empire page (with the ships in flight), the marketplace
+  (its exact reference rate instead of the estimate from the offers) and battle reports pasted as source no longer end
+  in "nothing found". The page parser is a small entry point of the parser package (`@pr0hub/core/fleetPages` on
+  `cheerio/slim`), loaded only when a page source is pasted.
+- Fleet value calculator (`/fleet-value/` in the tools): the value of fleets in DSU at a market rate (metal and
+  crystal per deuterium, the rate the other tools use too), per unit with metal, crystal and deuterium, several
+  fleets with totals per side. Pasting fills it in: a battle report gives every fleet with its value before and after
+  the battle and its losses (repaired defense is not lost), the fleet blocks of a report or of the game's battle
+  simulation without the rest of the page work too, an empire page gives one fleet per planet and moon plus the
+  ships in flight, the marketplace an estimated rate, and plain lines like "Schlachtkreuzer 130" a fleet. Defense
+  and missiles count only when switched on. Share links carry the fleets and the rate.
+
+## 2026-12-16
+
+- Fights of a fleet holding at someone else's planet count as defence: the rank badge (units destroyed and lost, win
+  streak, loot, players attacked) and the raid statistics took the side of a battle only from whether it was at one of
+  the member's own planets, so a hold at an ally's planet counted the attacker's losses as the member's own. The
+  member's side in the stored combat report decides now (`memberSide`, `defended` in `repo/rank.ts`); without a
+  report it is still the own planet.
+- Recycler deuterium in the loot settlement from the fleet lists: synced fleet lists keep each own recycling flight
+  home (debris field, home planet, arrival, exact ships, cargo) in `recycle_flights`, beyond the 12 hours of the lists.
+  A recycling report takes the matching flight (same cargo first, else the next arrival) for its deuterium with the
+  exact ships; the estimate from the recyclers' return message and the cargo remains the fallback.
+
+## 2026-12-15
+
+- Battle reports with fleets holding at the attacked planet: the attacked planet is the last defender (the game lists
+  the holding fleets first), not the first. The target of pasted and synced reports, the attacked member and the fleets
+  of a plan made from a report, and the target taken over from a report into a raid plan's simulation follow it, so a
+  hold's settlement finds its battle, the recycling at the target and the hold fleets' flight deuterium. A migration
+  moves the target of archived reports that took a holding fleet's start planet.
+- Defence lost in a hold counts in the settlement: the report parser reads the repair table below the battle
+  ("Die Verteidigungsanlangen konnten teilweise repariert werden"), archived reports keep the repaired structures as a
+  4th value of the attacked planet's defence, and the settlement (hub draft, pasted report, loot calculator) counts the
+  destroyed structures that were not repaired as the attacked member's losses. Reports archived before keep leaving
+  defence out until they are synced or pasted again.
+- Settlement corrections are no longer overwritten by someone saving an older state: `PUT /plans/{id}/settlement` and
+  `POST …/settlement/finalize` take `base` (the `corrected.updated_at` edited) and answer 409 `settlement_conflict`
+  when someone saved since; the settlement page then puts its own corrections on top of the newer ones
+  (`mergeOverrides` in `@pr0hub/loot`: what each changed wins, rows added by hand are joined) and saves again.
+
 ## 2026-12-13
 
 - Player status history: weak (`n`) and strong (`s`) are no longer recorded. They depend on the points of the member

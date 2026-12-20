@@ -92,6 +92,33 @@ describe('raid settlements', () => {
     expect((await call('GET', `/plans/${planId}/settlement`, as.erin)).json().can_edit).toBe(false);
   });
 
+  it('leaves out a single espionage probe shot down before the attack', async () => {
+    db.prepare(
+      `INSERT INTO battle_reports (group_id, user_id, dedupe_key, report_id, time, g, s, p, planet_type, outcome, lost_attacker, lost_defender,
+         loot_metal, loot_crystal, loot_deuterium, debris_metal, debris_crystal) VALUES (?, ?, 'probe', 'probe', ?, 2, 100, 8, 'planet', 'lose', 1000, 0, 0, 0, 0, 0, 300)`,
+    ).run(groupA, ids.carol, target - 1800);
+    const { state } = (await call('GET', `/plans/${planId}/settlement`, as.dave)).json().draft;
+    expect(state.battles.map((b: { key: string }) => b.key)).toEqual(['r1']);
+    db.prepare("DELETE FROM battle_reports WHERE dedupe_key = 'probe'").run();
+  });
+
+  it('takes later waves each within an hour of the previous battle', async () => {
+    const wave = db.prepare(
+      `INSERT INTO battle_reports (group_id, user_id, dedupe_key, report_id, time, g, s, p, planet_type, outcome, lost_attacker, lost_defender,
+         loot_metal, loot_crystal, loot_deuterium, debris_metal, debris_crystal) VALUES (?, ?, ?, ?, ?, 2, 100, 8, 'planet', 'win', 0, 1000, 1000, 0, 0, 0, 0)`,
+    );
+    wave.run(groupA, ids.carol, 'w-a', 'w-a', target + 3000);
+    wave.run(groupA, ids.carol, 'w-b', 'w-b', target + 6000); // more than an hour after the plan, but within one of w-a
+    wave.run(groupA, ids.carol, 'w-c', 'w-c', target + 6000 + 3601 + 60); // a gap of more than an hour: not part of it
+    const keys = async () => (await call('GET', `/plans/${planId}/settlement`, as.dave)).json().draft.state.battles.map((b: { key: string }) => b.key);
+    expect(await keys()).toEqual(['r1', 'w-a', 'w-b']);
+    // a later plan at the target keeps its own battles
+    const next = (await call('POST', '/plans', as.carol, { g: 2, s: 100, p: 8, type: 'planet', target_time: target + 7000 })).json().id;
+    expect(await keys()).toEqual(['r1', 'w-a']);
+    db.prepare('DELETE FROM attack_plans WHERE id = ?').run(next);
+    db.prepare("DELETE FROM battle_reports WHERE dedupe_key LIKE 'w-_'").run();
+  });
+
   it('saves corrections for participants only, keeps it within the group and marks deliveries once finalized', async () => {
     const draft = (await call('GET', `/plans/${planId}/settlement`, as.carol)).json().draft.state;
     expect((await call('PUT', `/plans/${planId}/settlement`, as.erin, { state: draft })).statusCode).toBe(403);
@@ -212,6 +239,16 @@ describe('raid settlements', () => {
     expect(state.participants[0].missiles).toBe(12);
     expect(sources.recDeut[`u${ids.carol}`]).toBeGreaterThan(0);
     expect(state.participants[0].recDeut).toBe(sources.recDeut[`u${ids.carol}`]);
+    // her fleet list shows the recyclers flying home: their exact ships (more than the cargo needs) win over the
+    // estimate and stay after the fleet list is gone
+    const recLine = '1h 50m 0s Eine deiner Flotten (40 Recycler) kehrt vom Trümmerfeld [2:100:8] zurück zum Planet Heim [2:90:4]. Mission: Abbauen';
+    await call('POST', '/ingest', as.carol, { text: recLine });
+    await call('POST', '/ingest', as.carol, { text: recLine });
+    expect(db.prepare('SELECT ships FROM recycle_flights WHERE group_id = ? AND user_id = ?').pluck().all(groupA, ids.carol)).toEqual(['{"209":40}']);
+    db.prepare('DELETE FROM fleet_snapshots WHERE group_id = ? AND user_id = ?').run(groupA, ids.carol);
+    const exact = (await call('GET', url, as.carol)).json().draft.sources.recDeut[`u${ids.carol}`];
+    expect(exact).toBeGreaterThan(sources.recDeut[`u${ids.carol}`]);
+    db.prepare('DELETE FROM recycle_flights').run();
     expect(sources.flightDeutFrom).toEqual({ [`u${ids.carol}`]: 'plan', [`u${ids.dave}`]: 'fleet' });
     expect(state.participants[1].flightDeut).not.toBe(planned.draft.state.participants[1].flightDeut);
     expect(state.participants[0].flightDeut).toBe(planned.draft.state.participants[0].flightDeut);
@@ -487,7 +524,12 @@ describe('raid settlements', () => {
       },
     ]);
     // the attacked member may save it (participant of the hold)
-    expect((await call('PUT', `/plans/${id}/settlement`, as.erin, { state })).statusCode).toBe(200);
+    expect((await call('PUT', `/plans/${id}/settlement`, as.erin, { state, base: null })).statusCode).toBe(200);
+    // saving on top of an older state than the one saved since: refused, so the corrections saved are not lost
+    const saved = (await call('GET', `/plans/${id}/settlement`, as.dave)).json();
+    expect((await call('PUT', `/plans/${id}/settlement`, as.dave, { state, base: null })).json().code).toBe('settlement_conflict');
+    expect((await call('POST', `/plans/${id}/settlement/finalize`, as.dave, { state, base: saved.corrected.updated_at - 1 })).json().code).toBe('settlement_conflict');
+    expect((await call('PUT', `/plans/${id}/settlement`, as.dave, { state, base: saved.corrected.updated_at })).statusCode).toBe(200);
   });
 
   it('lists the attacks and holds to settle with their state', async () => {
@@ -531,7 +573,7 @@ describe('raid settlements', () => {
   });
 
   it('makes a done plan from a pasted battle report, or takes the plan there', async () => {
-    // [name, coords, ships before, ships after] per fleet; the first defender is the target
+    // [name, coords, ships before, ships after] per fleet; the last defender is the target (fleets holding there come first)
     type F = [string, string, string, number, number];
     // the battle of yesterday: plans are listed for a week after their time
     const day = new Date(Date.now() - 86400_000);
@@ -583,8 +625,8 @@ describe('raid settlements', () => {
     const stored = db.prepare('SELECT fleets FROM combat_reports WHERE group_id = ? AND g = 2 AND s = 90').pluck().get(groupA) as string;
     expect(JSON.parse(stored).map((f: unknown[]) => f[3] ?? null)).toEqual([[2, 10, 3, 0], [2, 20, 4, 0], [2, 30, 5, 0], [2, 90, 8, 0]]);
 
-    // members defended: a hold, the first defender is the attacked member
-    const hold = report([['Feind', '[6:1:1]', 'Schlachtschiff', 10, 10]], [['Hustensaftdealer', '[6:50:5]', 'Kl. Transporter', 5, 0], ['Rudolf', '[6:60:1]', 'Schlachtschiff', 3, 1]]);
+    // members defended: a hold, the last defender is the attacked member
+    const hold = report([['Feind', '[6:1:1]', 'Schlachtschiff', 10, 10]], [['Rudolf', '[6:60:1]', 'Schlachtschiff', 3, 1], ['Hustensaftdealer', '[6:50:5]', 'Kl. Transporter', 5, 0]]);
     expect((await call('POST', '/settlements/from-report', as.carol, { text: hold, mission: 'attack' })).json().code).toBe('report_no_member');
     const h = (await call('POST', '/settlements/from-report', as.carol, { text: hold })).json();
     expect(h).toMatchObject({ existing: false, mission: 'hold' });
@@ -592,11 +634,31 @@ describe('raid settlements', () => {
     const holdState = (await call('GET', `/plans/${h.id}/settlement`, as.erin)).json().draft.state;
     expect(holdState.participants.map((p: { id: string }) => p.id)).toEqual([`u${ids.dave}`, `u${ids.erin}`]);
     expect(holdState.battles[0]).toMatchObject({ loot: { m: 0, k: 0, d: 0 } });
+    expect(db.prepare('SELECT g, s, p FROM attack_plans WHERE id = ?').get(h.id)).toEqual({ g: 6, s: 50, p: 5 });
+    // the hold fleet flew there: its deuterium from the report's start planet
+    expect(holdState.participants[0].flightDeut).toBeGreaterThan(0);
+
+    // a real hold report with defence on the attacked planet: the defence lost (destroyed, not repaired) counts
+    const real = readFileSync(new URL('../../../packages/parser/test/fixtures/combat-report-hold-de.txt', import.meta.url), 'utf8')
+      .replaceAll('Holder', 'Rudolf').replaceAll('Owner', 'Hustensaftdealer');
+    const r = (await call('POST', '/settlements/from-report', as.carol, { text: real })).json();
+    expect(r).toMatchObject({ existing: false, mission: 'hold' });
+    expect(db.prepare('SELECT g, s, p FROM attack_plans WHERE id = ?').get(r.id)).toEqual({ g: 2, s: 82, p: 12 });
+    expect(db.prepare('SELECT member_id FROM attack_plan_enemy WHERE plan_id = ?').pluck().get(r.id)).toBe(ids.erin);
+    const realState = (await call('GET', `/plans/${r.id}/settlement`, as.erin)).json().draft.state;
+    expect(realState.participants.map((p: { id: string }) => p.id)).toEqual([`u${ids.dave}`, `u${ids.erin}`]);
+    expect(realState.participants[0].flightDeut).toBeGreaterThan(0);
+    expect(realState.battles[0].fleets.find((f: { participant: string }) => f.participant === `u${ids.erin}`)).toEqual({
+      participant: `u${ids.erin}`, start: { 212: 12, 401: 1, 402: 74, 404: 4, 412: 8 }, end: { 212: 12, 401: 1, 402: 71, 404: 4, 412: 8 },
+    });
 
     expect((await call('POST', '/settlements/from-report', as.carol, { text: report([['A', '[7:1:1]', 'Schlachtschiff', 1, 1]], [['B', '[7:2:2]', 'Kl. Transporter', 1, 0]]) })).json().code).toBe('report_no_member');
     expect((await call('POST', '/settlements/from-report', as.carol, { text: 'nothing' })).json().code).toBe('report_invalid');
     // archived like a sync
     expect(db.prepare('SELECT COUNT(*) FROM combat_reports WHERE group_id = ? AND g IN (5, 6)').pluck().get(groupA)).toBe(2);
+    // the attacked planet's defence with what was repaired
+    const realFleets = JSON.parse(db.prepare('SELECT fleets FROM combat_reports WHERE group_id = ? AND g = 2 AND s = 82').pluck().get(groupA) as string);
+    expect(realFleets.at(-1)[2]).toEqual([[212, 12, 12], [401, 1, 1, 0], [402, 74, 62, 9], [404, 4, 4, 0], [412, 8, 7, 1]]);
   });
 });
 
@@ -614,6 +676,46 @@ describe('battle reports in the raid statistics', () => {
     expect(body.reports.map((r: any) => r.dedupe_key).sort()).toEqual(['bigger', 'damage', 'won']);
     expect(body.perUser).toMatchObject([{ raids: 3, lost: 6000 }]);
     db.prepare('DELETE FROM battle_reports WHERE g = 3 AND s = 77').run();
+  });
+});
+
+describe('pirate base raids', () => {
+  it('keeps fights and recycling at the pirate base position out of the raid statistics and lists them on their own', async () => {
+    // a player named like the base must not be taken for its owner
+    db.prepare('INSERT INTO players (group_id, name) VALUES (?, ?)').run(groupA, 'Piratenbasis');
+    const text = [
+      'Spionageberichte', 'Spionageabteilung', 'Spionagebericht', '21. Okt 2026, 12:00:00',
+      'Spionagebericht von Piratenbasis (Piratenbasis) [3:88:18] am 21. Okt 2026, 12:00:30',
+      'Rohstoffe', 'Metall\t1.000.000\tKristall\t500.000', 'Deuterium\t200.000\tEnergie\t0',
+      'Verteidigungsanlagen', 'Raketenwerfer\t500',
+      'Die Wahrscheinlichkeit der Zerstörung der Spionagesonde beträgt: 0 %',
+      'Kampfberichte', 'Flottenhauptquartier', 'Kampfbericht', '21. Okt 2026, 13:10:00',
+      'Kampfbericht [3:88:18] (Pb)', 'Verluste\tAngreifer: 4.000 Verteidiger: 1.000.000',
+      'Gewinn\tMetall: 1.000.000 Kristall: 500.000 Deuterium: 200.000', 'Trümmerfeld\tMetall: 300.000 Kristall: 100.000',
+    ].join('\n');
+    expect((await call('POST', '/ingest', as.erin, { text })).json().counts).toMatchObject({ spy_reports: { new: 1 }, battle_reports: { new: 1 } });
+    // the spy report is kept but maps no planet and no player
+    expect(db.prepare('SELECT player_id FROM spy_reports WHERE group_id = ? AND p = 18').pluck().get(groupA)).toBeNull();
+    expect(db.prepare('SELECT COUNT(*) FROM planets WHERE group_id = ? AND p = 18').pluck().get(groupA)).toBe(0);
+    db.prepare(
+      'INSERT INTO recycle_reports (group_id, user_id, dedupe_key, time, g, s, p, metal, crystal, total_metal, total_crystal) VALUES (?, ?, ?, ?, 3, 88, 18, 300000, 100000, 300000, 100000)',
+    ).run(groupA, ids.erin, 'pirate-rec', Math.floor(Date.UTC(2026, 9, 21, 12)) / 1000);
+
+    const range = '?from=1&to=4000000000';
+    const raids = (await call('GET', `/raids${range}`, as.dave)).json();
+    expect(raids.reports.filter((r: any) => r.p === 18)).toEqual([]);
+    expect(raids.recycling.filter((r: any) => r.p === 18)).toEqual([]);
+    expect(raids.perUser.find((u: any) => u.userId === ids.erin)).toBeUndefined();
+
+    const pirates = (await call('GET', `/pirate-raids${range}`, as.dave)).json();
+    expect(pirates.position).toBe(18);
+    expect(pirates.reports).toHaveLength(1);
+    expect(pirates.perUser).toEqual([
+      { userId: ids.erin, username: expect.any(String), raids: 1, wins: 0, metal: 1000000, crystal: 500000, deuterium: 200000, lost: 4000, destroyed: 1000000, debris: 400000 },
+    ]);
+    expect(pirates.recyclePerUser).toEqual([{ userId: ids.erin, username: expect.any(String), runs: 1, metal: 300000, crystal: 100000, left: 0 }]);
+    db.prepare('DELETE FROM battle_reports WHERE p = 18').run();
+    db.prepare('DELETE FROM recycle_reports WHERE p = 18').run();
   });
 });
 

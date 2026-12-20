@@ -67,6 +67,14 @@ export function catalogOfGroup(db: DB, groupId: number): UnitCatalog {
   return catalogOf({ units: units ? JSON.parse(units) : {} });
 }
 
+/** Planet positions per system in the universe a group plays in (behind them: expeditions, trade zone, pirate bases). */
+export function positionsOfGroup(db: DB, groupId: number): number {
+  const settings = db.prepare('SELECT u.settings FROM groups g JOIN universes u ON u.id = g.universe_id WHERE g.id = ?').pluck().get(groupId) as
+    | string
+    | undefined;
+  return ({ ...UNIVERSE_DEFAULTS, ...JSON.parse(settings || '{}') } as UniverseSettings).positions;
+}
+
 /** The time of a universe: now, or the end of an ended universe. */
 export const universeNow = (u: Pick<Universe, 'endedAt'>, t = now()) => (u.endedAt != null ? Math.min(t, u.endedAt) : t);
 

@@ -1,4 +1,4 @@
-import type { CombatFleet, CombatReportRecord } from '@pr0hub/core/combat';
+import { attackedFleet, type CombatFleet, type CombatReportRecord } from '@pr0hub/core/combat';
 import type { GroupContext } from '../context.js';
 import { now, type DB } from '../db.js';
 import { shipsKey, type Body } from './hostile.js';
@@ -9,7 +9,7 @@ const COMBAT_TECHS = [109, 110, 111];
 
 /**
  * Battle simulation taken over into an attack plan (`attack_plans.sim`): the target's ships, defense and combat
- * research (the first defender), the combat research of guest fleets by their start (`bodyKey`) and of members by
+ * research (the attacked planet: first defender of a simulation, last of a report), the combat research of guest fleets by their start (`bodyKey`) and of members by
  * their user id (research is the player's: one recognised fleet gives it to all of theirs).
  */
 export interface PlanSim {
@@ -44,7 +44,7 @@ export interface SimResult {
 
 /**
  * Takes a battle simulation (or report) over into an attack plan. Simulations carry dummy coordinates, so nothing is
- * read from them: the first defender becomes the target's ships, defense and combat research for the simulators
+ * read from them: the attacked planet (first defender of a simulation, last of a report) becomes the target's ships, defense and combat research for the simulators
  * (`PlanSim.values`). Attacker fleets only change the plan where they are recognised: by the name of a member or guest,
  * else by the slot (the hub's simulator links fill the slots in the plan's order) with the same ship types, else as the
  * only open fleet with those ship types. A recognised member fleet takes the ships and gives its member the combat
@@ -118,7 +118,7 @@ export function applySimulation(db: DB, ctx: GroupContext, planId: number, repor
     if ((shipsChanged && !plan.attack_key) || research) updated++;
   });
 
-  const target = report.fleets.find((f) => f.side === 'defender');
+  const target = attackedFleet(report);
   const values = target
     ? { ...Object.fromEntries(Object.entries(target.start).filter(([, n]) => n > 0)), ...Object.fromEntries(COMBAT_TECHS.map((id) => [id, target.research?.[id] ?? 0])) }
     : (prev?.values ?? null);

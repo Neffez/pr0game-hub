@@ -139,9 +139,11 @@ function validateStep(raw: unknown): Step | null {
       }
       const out: TransportSettings = { target: tr.target as string | null, resources, flight: Math.floor(tr.flight as number) };
       if (tr.mission != null) {
-        if (tr.mission !== 'transport' && tr.mission !== 'deploy' && tr.mission !== 'colonize') return null;
+        if (tr.mission !== 'transport' && tr.mission !== 'deploy' && tr.mission !== 'colonize' && tr.mission !== 'recycle') return null;
         if (tr.mission !== 'transport') out.mission = tr.mission;
       }
+      // a recycling flight carries nothing
+      if (out.mission === 'recycle') out.resources = {};
       if (tr.ships != null) {
         if (!isObject(tr.ships)) return null;
         const ships: Record<string, number> = {};
@@ -158,7 +160,9 @@ function validateStep(raw: unknown): Step | null {
         if (tr.speed !== 100 || out.mission === 'colonize') out.speed = tr.speed;
       }
       // `true` or some of 901-903 (all three is stored as `true`, none as nothing)
-      if (tr.all === true) out.all = true;
+      if (out.mission === 'recycle') {
+        // no cargo
+      } else if (tr.all === true) out.all = true;
       else if (Array.isArray(tr.all)) {
         if (!tr.all.every((r) => r === 901 || r === 902 || r === 903)) return null;
         const all = [901, 902, 903].filter((r) => (tr.all as unknown[]).includes(r));

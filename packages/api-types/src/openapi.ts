@@ -17,6 +17,52 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/public/battle-charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Universes with a public battle hall in the hub (no login): the hub reads the game's public battle hall
+         *     (`index.php?page=battleHall`) of every universe with a game URL every few hours and archives the reports from
+         *     their public pages. Cached for 5 minutes.
+         */
+        get: operations["battleChartUniverses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/battle-charts/{uni}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The biggest battles of a universe's public battle hall (no login), farewell battles left out, with their
+         *     reports as the game's public report page shows them: no coordinates, no research. `single`: one player won
+         *     alone (attacking or defending, against one or more); `album`: the winning side had several players (ACS attack
+         *     or ACS defense). Draws only with `draws=true`: then a draw is a single when one player stood on each side,
+         *     else an album. `all`: the hall as the latest poll
+         *     listed it; `week` / `month`: every battle of the last 7 / 30 days the hall ever listed (also ones pushed out of
+         *     it since). Cached for 5 minutes.
+         */
+        get: operations["battleChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/openapi.json": {
         parameters: {
             query?: never;
@@ -879,6 +925,23 @@ export type paths = {
         };
         /** @description Latest synced statistics page of a category; player `rows` carry `points_stall` (see `PointsStall`). */
         get: operations["getStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/{uni}/stats/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Change of one statistics category since a past update: the players (or alliances) of the newest synced stand, each compared with their score at the newest update at or before `since` (up to 15 minutes later still counts). Who has no score then is compared with their first later one before the newest stand (`partial`); who has none at all has `delta` null. */
+        get: operations["getStatsChange"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1806,8 +1869,25 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description Raid statistics of the members in the time range: battle reports (`perUser`, `reports` with the game's `report_id`, `archived` 1 when the full report is archived under `/combat-reports/{id}` and `target_player_name`, the owner of the target from the galaxy; lost attacks with a single espionage probe, flown to leave a debris field, are left out of both), recycling (`recyclePerUser`, `recycling`) and interplanetary missile impacts (`missilePerUser`: per member their attacks, missiles fired, intercepted of those with a known result (`known`) and destroyed units by id; `missiles`: the impacts with `result` hit/intercepted/noDefense or null, `intercepted`, `losses` {unit id: count}, `created_at` (when the copy was synced, for impacts without a time) and `defense` true when the member's planet was the target). */
+        /** @description Raid statistics of the members in the time range: battle reports (`perUser`, `reports` with the game's `report_id`, `archived` 1 when the full report is archived under `/combat-reports/{id}` and `target_player_name`, the owner of the target from the galaxy; lost attacks with a single espionage probe, flown to leave a debris field, are left out of both; fights and recycling behind the planet positions, such as at pirate bases, are in `/pirate-raids`), recycling (`recyclePerUser`, `recycling`) and interplanetary missile impacts (`missilePerUser`: per member their attacks, missiles fired, intercepted of those with a known result (`known`) and destroyed units by id; `missiles`: the impacts with `result` hit/intercepted/noDefense or null, `intercepted`, `losses` {unit id: count}, `created_at` (when the copy was synced, for impacts without a time) and `defense` true when the member's planet was the target). */
         get: operations["getRaids"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/{uni}/pirate-raids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pirate base raids of the members in the time range. Pirate bases are PvE targets at the position behind the expedition position and the trade zone (`position`, 18 with 15 planet positions); their fights and recycling are left out of `/raids` and the rank badge. `perUser` sums loot, own losses (`lost`), destroyed base defense (`destroyed`) and debris per member, `reports` lists the battle reports (`defense` always false), `recyclePerUser` and `recycling` the recycling of the bases' debris fields. */
+        get: operations["getPirateRaids"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1938,7 +2018,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** @description Takes a pasted battle simulation (or battle report) over into an attack plan; creator, admins and participants. Coordinates in the text are ignored (simulations show placeholders). The first defender becomes the target's ships, defense and combat research (109-111 from the percentages) for the simulators. Attacker fleets only change the plan when recognised: by the name of a member or guest, else by the slot (plan fleets that are not withdrawn, then guests) with the same ship types, else as the only remaining fleet with those ship types. Recognised member fleets take the ships and their combat research (returned as the fleet's `sim_research` in `getPlans`, only the levels the member's own research lacks), guests their combat research and, unless the plan follows a running attack, the ships. Replaces an earlier simulation of the plan. */
+        /** @description Takes a pasted battle simulation (or battle report) over into an attack plan; creator, admins and participants. Coordinates in the text are ignored (simulations show placeholders). The attacked planet (first defender of a simulation, last defender of a report: holding fleets come first) becomes the target's ships, defense and combat research (109-111 from the percentages) for the simulators. Attacker fleets only change the plan when recognised: by the name of a member or guest, else by the slot (plan fleets that are not withdrawn, then guests) with the same ship types, else as the only remaining fleet with those ship types. Recognised member fleets take the ships and their combat research (returned as the fleet's `sim_research` in `getPlans`, only the levels the member's own research lacks), guests their combat research and, unless the plan follows a running attack, the ships. Replaces an earlier simulation of the plan. */
         post: operations["updatePlanFromSim"];
         /** @description Drops the taken-over simulation; the target's spy report and the guests' spy research count again. */
         delete: operations["removePlanSim"];
@@ -1973,7 +2053,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** @description Plan to settle a battle after the fact, from a pasted battle report (copied while logged in, with coordinates). The report is archived like a sync. When members attacked it is an attack, when members defended a hold; `mission` decides when set. A plan at the same target around the report's time with that mission is returned instead of a new one (`existing`). A new plan is done: members' fleets launched from their start planets with the ships before the battle (speed 100 %), non-members as guests; a hold keeps the first defender as the attacked member and the attackers as the enemy. Open its settlement with GET /plans/{id}/settlement. */
+        /** @description Plan to settle a battle after the fact, from a pasted battle report (copied while logged in, with coordinates). The report is archived like a sync. When members attacked it is an attack, when members defended a hold; `mission` decides when set. A plan at the same target around the report's time with that mission is returned instead of a new one (`existing`). A new plan is done: members' fleets launched from their start planets with the ships before the battle (speed 100 %), non-members as guests; a hold keeps the attacked planet (the last defender; holding fleets come first) as the attacked member and the attackers as the enemy. Open its settlement with GET /plans/{id}/settlement. */
         post: operations["settlementFromReport"];
         delete?: never;
         options?: never;
@@ -2001,7 +2081,7 @@ export type paths = {
         };
         /** @description ACS loot settlement of an attack or hold plan. `draft` is prefilled from the hub's data: participants from the plan's fleets (members as `u<user id>`, then guest fleets, then the fleets of the battle reports the plan does not know: members by name or start planet, others as guests), battles at the target around the plan's time (fleets and losses from the archived battle report, else the planned ships; `key` the report id, else `t<time>`), loot by cargo space unless a member's fleet return messages (one per fleet in the report, the first after the battle) or else their flights home in the overview (first per fleet with its surviving ships) tell what each fleet brought home (`sources.returnLoot`, `sources.returnSource`; together at most the battle's loot), recycling reports at the target within 24 hours (`key` `r<id>`, members outside the plan as helpers keeping 20 %), the deuterium of the attack flights (with the flight time of their return flight in the overview when seen and the drive levels are known, else the planned speed; participants without a plan fleet with a start planet, guests too, from the start planets in the battle report at 100 % speed: `sources.flightDeutFrom`), the deuterium of the recycler flights estimated from the recyclers' return messages (`sources.recDeut`) and the interplanetary missiles of the members' missile impact messages on the target (`sources.missiles`). `sources` tells where the draft's values come from. `overrides` are the corrections made by hand on top of the draft (`Overrides` of `@pr0hub/loot`, null if none), `corrected` when they were last saved. `state` is the settlement everyone sees: the draft with the corrections (so data synced later flows in), or, once `finalized`, the state frozen then; `finalized.live` is what it would be now and `finalized.changes` counts the differences per kind. `result` is computed from `state` by `@pr0hub/loot`, `done` lists the deliveries marked done, `delivered` what the members' transport messages show delivered per delivery of a finalized settlement and `auto_done` the deliveries delivered in full by them (a transport counts from the finalizing on for three days and for one settlement only, the one finalized first), `me` is the caller's id in a settlement. A hold is settled like an ACS: participants are the hold fleets and the attacked member, the battle report's defenders (ships only) and no loot, so the debris covers their losses. */
         get: operations["getSettlement"];
-        /** @description Saves the corrections of the settlement for the group (participants of the plan, for a hold also the attacked member, its creator or a group admin): `state` is the edited settlement, cleaned like a share link (known fields only, numbers clamped, at most 5 participants); only what differs from the current draft is stored. Not while the settlement is finalized. */
+        /** @description Saves the corrections of the settlement for the group (participants of the plan, for a hold also the attacked member, its creator or a group admin): `state` is the edited settlement, cleaned like a share link (known fields only, numbers clamped, at most 5 participants); only what differs from the current draft is stored. Not while the settlement is finalized. With `base`, saving on top of corrections someone else saved in the meantime is refused (409 `settlement_conflict`): load the settlement, merge and save again. */
         put: operations["saveSettlement"];
         post?: never;
         /** @description Deletes the stored settlement: corrections, finalized state and deliveries marked done (participants of the plan, its creator or a group admin). It then follows the hub's data again without corrections. */
@@ -2031,7 +2111,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** @description Finalizes the settlement (participants, creator or admin): its current state is frozen, so the deliveries stay as they are while people send; data synced later only shows in `finalized.changes`. With `state`, the corrections are saved first (as PUT). */
+        /** @description Finalizes the settlement (participants, creator or admin): its current state is frozen, so the deliveries stay as they are while people send; data synced later only shows in `finalized.changes`. With `state`, the corrections are saved first (as PUT, `base` included). */
         post: operations["finalizeSettlement"];
         /** @description Reopens a finalized settlement (participants, creator or admin): it follows the hub's data again with its corrections (a settlement saved before corrections existed is turned into corrections of its whole state). The deliveries done (by hand or transport report) are remembered with their amounts: finalizing it again keeps those whose amounts did not change. */
         delete: operations["reopenSettlement"];
@@ -3657,10 +3737,10 @@ export type components = {
                 /** @description Flight time in seconds when it cannot be calculated (0 with ships) */
                 flight: number;
                 /**
-                 * @description Default `transport`. `colonize` to a planned planet founds it at the arrival: its steps start then, with the universe's start resources plus the cargo. It leaves only when astrophysics allows one more planet at the arrival (it waits for a running astrophysics research); when no astrophysics in the lists allows it, it is planned anyway and its result has `overLimit`
+                 * @description Default `transport`. `colonize` to a planned planet founds it at the arrival: its steps start then, with the universe's start resources plus the cargo. It leaves only when astrophysics allows one more planet at the arrival (it waits for a running astrophysics research); when no astrophysics in the lists allows it, it is planned anyway and its result has `overLimit`. `recycle` flies to the debris field at the target's position (the departure planet's own too): it carries no resources (`resources` and `all` are dropped), nothing lands on the target, and an own recycling flight there checks it off
                  * @enum {string}
                  */
-                mission?: "transport" | "deploy" | "colonize";
+                mission?: "transport" | "deploy" | "colonize" | "recycle";
                 /** @description Ship id -> amount, e.g. `{"202": 3}` */
                 ships?: {
                     [key: string]: number;
@@ -6473,6 +6553,37 @@ export type components = {
             }[];
             missiles: components["schemas"]["MissileImpact"][];
         };
+        PirateRaids: {
+            from: number;
+            to: number;
+            /** @description Position of the pirate bases in a system */
+            position: number;
+            perUser: {
+                userId: number | null;
+                username: string | null;
+                raids: number;
+                wins: number;
+                metal: number;
+                crystal: number;
+                deuterium: number;
+                /** @description Units the member lost */
+                lost: number;
+                /** @description Units of the base destroyed */
+                destroyed: number;
+                debris: number;
+            }[];
+            reports: components["schemas"]["RaidReport"][];
+            recyclePerUser: {
+                userId: number | null;
+                username: string | null;
+                runs: number;
+                metal: number;
+                crystal: number;
+                /** @description What the fields still held */
+                left: number;
+            }[];
+            recycling: components["schemas"]["RecycleReport"][];
+        };
         /** @description An expedition result (`expeditions` row, found resources and ships parsed). */
         Expedition: {
             id: number;
@@ -7092,6 +7203,51 @@ export type components = {
                 tag?: string | null;
             }[];
         };
+        StatsChange: {
+            /** @enum {string} */
+            who: "player" | "alliance";
+            type: number;
+            /** @description Newest synced update of the category */
+            statTime: number | null;
+            /** @description The time compared with (null without any update) */
+            since: number | null;
+            /** @description Synced update times of the category */
+            updates: number[];
+            /** @description Players (`who=player`) or alliances (`who=alliance`) of the newest stand, by rank */
+            rows: {
+                rank: number;
+                points: number;
+                id: number;
+                name: string;
+                /** @description The caller's player or alliance */
+                own: boolean;
+                /** @description Points at the compared update */
+                ref_points: number | null;
+                ref_rank: number | null;
+                /** @description The update compared with */
+                ref_time: number | null;
+                /** @description No score at or before `since` */
+                partial: boolean;
+                /** @description Points since the compared update */
+                delta: number | null;
+                /** @description Players only */
+                status?: string[];
+                /** @description Players only */
+                ally_id?: number | null;
+                /** @description Players only */
+                ally_name?: string | null;
+                /** @description Players only */
+                ally_tag?: string | null;
+                /** @description Players only: a member's player */
+                member?: boolean;
+                /** @description Players only: in the caller's alliance */
+                ownAlly?: boolean;
+                /** @description Alliances only */
+                members?: number | null;
+                /** @description Alliances only */
+                tag?: string | null;
+            }[];
+        };
         /** @description The caller's bash limit (null when the universe has none), in a player's details for that player and their planets, in a solar system for its planets and their owners: their attacks whose impact lies less than `hours` back, from the battle messages they synced themselves (other members have their own limits), not counting battles at their own planets or where they defended, and, like the game, not counting a solo attack with nothing but espionage probes (from the archived report, else from the battle message). An attack stops counting at its entry in `resets` (impact + `hours`); a limit is reached when as many entries as the limit are still in the future. */
         BashLimits: {
             /** @description Hours an attack counts from its impact */
@@ -7434,6 +7590,102 @@ export type components = {
             /** @description Fleets of the member's older lists that arrived in the last 12 hours, as far as they share them */
             fleetHistory: components["schemas"]["FleetMovement"][];
         };
+        BattleChartUniverses: {
+            /** @description Universes with entries in their public battle hall (farewell battles not counted); running ones first, the default first among them */
+            universes: {
+                slug: string;
+                name: string;
+                /** @description End of the universe (epoch seconds) */
+                endedAt: number | null;
+                /** @description Battles of the public hall archived for the universe */
+                battles: number;
+                /** @description Last poll of the public hall (epoch seconds) */
+                updatedAt: number;
+            }[];
+        };
+        BattleChart: {
+            universe: {
+                slug: string;
+                name: string;
+                endedAt: number | null;
+            };
+            /** @enum {string} */
+            kind: "single" | "album";
+            /** @enum {string} */
+            period: "all" | "week" | "month";
+            top: number;
+            /** @description Draws are counted */
+            draws: boolean;
+            /** @description Last poll of the public hall (epoch seconds) */
+            updatedAt: number | null;
+            entries: components["schemas"]["BattleChartEntry"][];
+            /** @description German and English names of the units in the reports, by unit id (the universe's own units included) */
+            unitNames: {
+                [key: string]: {
+                    de: string;
+                    en: string;
+                };
+            };
+        };
+        BattleChartEntry: {
+            rank: number;
+            reportId: string;
+            /** @description Time of the battle (epoch seconds) */
+            time: number | null;
+            attackers: string[];
+            defenders: string[];
+            /** @enum {string|null} */
+            winner: "attacker" | "defender" | "draw" | null;
+            /** @description Units of the battle as the battle hall counts them */
+            units: number;
+            /** @description The report's public page in the game; null without a game URL of the universe */
+            url: string | null;
+            /** @description The report as its public page shows it, without coordinates and research; null until archived or when the game shows none */
+            report: components["schemas"]["BattleChartReport"] | null;
+            /**
+             * @description gone: deleted in the game before it was archived; lost: the attackers were shot down in the first round (the game shows no report)
+             * @enum {string|null}
+             */
+            reportStatus: "archived" | "gone" | "lost" | null;
+        };
+        /** @description The public page shows the first and the last round only (no number of rounds) */
+        BattleChartReport: {
+            lost: {
+                attacker: number;
+                defender: number;
+            };
+            debris: {
+                metal: number;
+                crystal: number;
+            };
+            loot: {
+                metal: number;
+                crystal: number;
+                deuterium: number;
+            };
+            /** @description Moon chance in percent */
+            moonChance: number | null;
+            moonCreated: boolean;
+            /** @description A moon destruction (Death Stars against a moon) */
+            moonDestruction: boolean;
+            fleets: {
+                /** @enum {string} */
+                side: "attacker" | "defender";
+                name: string;
+                /** @description Units before the battle by unit id */
+                start: {
+                    [key: string]: number;
+                };
+                /** @description Units after the last round by unit id */
+                end: {
+                    [key: string]: number;
+                };
+                /** @description Defense of the attacked planet repaired after the battle by unit id */
+                repaired?: {
+                    [key: string]: number;
+                };
+            }[];
+        };
     };
     responses: {
         /** @description `If-Match` does not match the stored revision, `If-None-Match: *` found a build order, or a revision was sent for a build order that is gone (`build_order_conflict`). Nothing was changed; `buildOrder` is the current one (as the GET returns it, null when none): merge your change onto it and retry with its `revision`. */
@@ -7500,6 +7752,74 @@ export interface operations {
                         /** @constant */
                         ok?: true;
                     };
+                };
+            };
+        };
+    };
+    battleChartUniverses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleChartUniverses"];
+                };
+            };
+        };
+    };
+    battleChart: {
+        parameters: {
+            query?: {
+                kind?: "single" | "album";
+                period?: "all" | "week" | "month";
+                /** @description Places (out of range values are clamped) */
+                top?: number;
+                /** @description Count draws (`true` or `1`) */
+                draws?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleChart"];
+                };
+            };
+            /** @description Unknown kind (`invalid_kind`) or period (`invalid_period`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown universe (`universe_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
@@ -9820,6 +10140,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Stats"];
+                };
+            };
+        };
+    };
+    getStatsChange: {
+        parameters: {
+            query?: {
+                /** @description Alliance group id (alternative to `X-Hub-Group`, required for SSE) */
+                group?: components["parameters"]["HubGroupQuery"];
+                who?: "player" | "alliance";
+                /** @description Statistics category (1 total … 5 defense, 6 honor, 7 units) */
+                type?: number;
+                /** @description Unix seconds to compare with; without it `back` seconds before the newest stand (default a week) */
+                since?: number;
+                /** @description Seconds before the newest stand to compare with, when `since` is not given */
+                back?: number;
+            };
+            header?: {
+                /** @description Alliance group id (see `GET /api/auth/me`) */
+                "X-Hub-Group"?: components["parameters"]["HubGroupHeader"];
+            };
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsChange"];
                 };
             };
         };
@@ -12639,6 +12994,36 @@ export interface operations {
             };
         };
     };
+    getPirateRaids: {
+        parameters: {
+            query?: {
+                /** @description Alliance group id (alternative to `X-Hub-Group`, required for SSE) */
+                group?: components["parameters"]["HubGroupQuery"];
+                from?: number;
+                to?: number;
+            };
+            header?: {
+                /** @description Alliance group id (see `GET /api/auth/me`) */
+                "X-Hub-Group"?: components["parameters"]["HubGroupHeader"];
+            };
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PirateRaids"];
+                };
+            };
+        };
+    };
     getExpeditions: {
         parameters: {
             query?: {
@@ -13167,6 +13552,8 @@ export interface operations {
             content: {
                 "application/json": {
                     state: components["schemas"]["LootState"];
+                    /** @description `corrected.updated_at` of the settlement the client edited (null when no corrections were saved); when someone saved since, the answer is 409 `settlement_conflict` instead of dropping their corrections. Leave it out to skip the check. */
+                    base?: number | null;
                 };
             };
         };
@@ -13198,7 +13585,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description The settlement is finalized (`settlement_finalized`) */
+            /** @description The settlement is finalized (`settlement_finalized`), or someone saved since `base` (`settlement_conflict`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13272,6 +13659,8 @@ export interface operations {
             content: {
                 "application/json": {
                     state?: components["schemas"]["LootState"];
+                    /** @description `corrected.updated_at` of the settlement the client edited (null when no corrections were saved); when someone saved since, the answer is 409 `settlement_conflict` instead of dropping their corrections. Leave it out to skip the check. */
+                    base?: number | null;
                 };
             };
         };
@@ -13294,7 +13683,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Finalized already (`settlement_finalized`) */
+            /** @description Finalized already (`settlement_finalized`), or someone saved since `base` (`settlement_conflict`) */
             409: {
                 headers: {
                     [name: string]: unknown;

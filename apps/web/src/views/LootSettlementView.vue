@@ -10,10 +10,11 @@ import { useRoute } from 'vue-router';
 import { localToEpoch, parseCombatReportText, parseRecycleReportsText } from '@pr0hub/core/combat';
 import { units } from '../units';
 import {
-  adoptKeys, battleFromReport, cleanState, debrisSummary, decodeShare, diffOverrides, lootShares, marketRates, MAX_HELPER_KEEP, overriddenPaths, profitPercents,
-  settle, type Battle, type Participant, type LootState, type Res, type SettlementResult, type TransferInput,
+  adoptKeys, applyOverrides, battleFromReport, cleanState, debrisSummary, decodeShare, diffOverrides, lootShares, marketRates, MAX_HELPER_KEEP,
+  mergeOverrides, overriddenPaths, profitPercents, settle, type Battle, type Overrides, type Participant, type LootState, type Res,
+  type SettlementResult, type TransferInput,
 } from '@pr0hub/loot';
-import { readError, uniApi } from '../api';
+import { ApiError, readError, uniApi } from '../api';
 import type { Settlement, SettlementDone, SettlementSources } from '../apiTypes';
 import CommentThread from '../components/CommentThread.vue';
 import LootSankey from '../components/LootSankey.vue';
@@ -159,10 +160,32 @@ async function run(fn: () => Promise<unknown>) {
 }
 
 const url = () => `/plans/${planId.value}/settlement`;
+/**
+ * Sends the edited settlement with the corrections it is based on (`base`). When someone else saved in the meantime
+ * (`settlement_conflict`), their settlement is loaded, the own corrections (what changed against the loaded one) are
+ * put on top of theirs and it is sent again, so both keep their corrections.
+ */
+async function sendState(path: string, method: 'PUT' | 'POST'): Promise<Settlement> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await uniApi<Settlement>(uni.value, path, { method, body: { state: state.value, base: data.value?.corrected?.updated_at ?? null } });
+    } catch (e) {
+      const loaded = data.value;
+      const edited = state.value;
+      if (attempt >= 2 || !(e instanceof ApiError) || e.code !== 'settlement_conflict' || !loaded || !edited) throw e;
+      const mine = diffOverrides(loaded.draft.state, edited);
+      const latest = await uniApi<Settlement>(uni.value, url());
+      const merged = mergeOverrides(loaded.overrides as Overrides | null, mine, latest.overrides as Overrides | null);
+      show(latest);
+      if (latest.finalized) throw e;
+      fill(applyOverrides(latest.draft.state, merged), true);
+    }
+  }
+}
 /** Saves the corrections (only what differs from the hub's data is stored). */
 const save = () =>
   run(async () => {
-    show(await uniApi<Settlement>(uni.value, url(), { method: 'PUT', body: { state: state.value } }));
+    show(await sendState(url(), 'PUT'));
     notice.value = t('loot.saved');
   });
 const discard = () => load(true);
@@ -171,7 +194,7 @@ const discard = () => load(true);
 const finalize = () =>
   confirm(t('loot.finalizeConfirm')) &&
   run(async () => {
-    show(await uniApi<Settlement>(uni.value, `${url()}/finalize`, { method: 'POST', body: dirty.value ? { state: state.value } : {} }));
+    show(dirty.value ? await sendState(`${url()}/finalize`, 'POST') : await uniApi<Settlement>(uni.value, `${url()}/finalize`, { method: 'POST', body: {} }));
   });
 const reopen = () =>
   confirm(t('loot.reopenConfirm')) &&

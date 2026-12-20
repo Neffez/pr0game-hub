@@ -13,6 +13,7 @@ export type { ApiResponse, Schema } from '@pr0hub/api-types';
 
 export type Raids = Schema<'Raids'>;
 export type RaidReport = Schema<'RaidReport'>;
+export type PirateRaids = Schema<'PirateRaids'>;
 export type RaidsPerUser = Raids['perUser'][number];
 export type RecycleReport = Schema<'RecycleReport'>;
 export type MissileImpact = Schema<'MissileImpact'>;
@@ -51,6 +52,7 @@ export type OwnSyncTimes = SyncHints['times'];
 export type IngestSummary = Schema<'IngestSummary'>;
 export type Contributors = ApiResponse<'/api/{uni}/contributors'>;
 export type Stats = ApiResponse<'/api/{uni}/stats'>;
+export type StatsChange = ApiResponse<'/api/{uni}/stats/change'>;
 export type Freshness = Schema<'Freshness'>;
 export type Activity = ApiResponse<'/api/{uni}/activity'>;
 export type HubActivity = ApiResponse<'/api/{uni}/hub-activity'>;

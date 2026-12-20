@@ -32,7 +32,7 @@ export interface Participant {
 
 /**
  * Recycles for the participants without being one: keeps `keepPct` % of what they recycled (game rule: at most 20 %);
- * the recycler deuterium is refunded on top only with `Settings.helperDeut`.
+ * the recycler deuterium is refunded on top only with `Settings.helperDeut`, in metal and crystal at the market rates.
  */
 export interface Helper {
   id: string;

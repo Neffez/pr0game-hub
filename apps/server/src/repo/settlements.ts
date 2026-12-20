@@ -1,9 +1,10 @@
 import { distance, drivesFromResearch, fleetConsumption, flightDuration, slowestShip } from '@pr0hub/flight';
 import { adoptKeys, cleanState, debrisSummary, diffOverrides, emptyState, marketRates, settle, MAX_PARTICIPANTS, SHARE_WITHIN, type Battle, type BattleFleet, type LootState, type Overrides, type Ships } from '@pr0hub/loot';
-import { withUnits } from '@pr0hub/core/units';
+import { unitCost, withUnits } from '@pr0hub/core/units';
 import { catalogOf, type GroupContext } from '../context.js';
 import type { DB } from '../db.js';
 import { REPORT_SLACK } from '../store.js';
+import { isDebrisProbe } from './debris.js';
 import { fleetHistory, sameFleet, sharedFleets, type StoredFleet } from './fleets.js';
 import { shipsKey } from './hostile.js';
 import { latestMarketRate } from './market.js';
@@ -13,8 +14,13 @@ import { DISPLAY, displayOf } from './sql.js';
 import { defendedMember, launchedOf, planDrives, type LaunchFleet, type PlanRow } from './plans.js';
 import { memberOfFleet } from './reportPlan.js';
 
-/** Battles count for a plan from an hour before its time until an hour after its (day/hour) window. */
+/**
+ * Battles count for a plan from an hour before its time until an hour after its (day/hour) window, and further waves
+ * each within an hour of the previous battle.
+ */
 const BATTLE_SLACK = 3600;
+/** Later waves count for a plan at most this long after its (day/hour) window. */
+const MAX_WAVES = 12 * 3600;
 /** Share a recycling helper keeps by default (%). */
 export const HELPER_KEEP = 20;
 
@@ -144,6 +150,7 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
   // flight deuterium of the plan fleets (as the game charges it at launch)
   const u = ctx.universe.settings;
   const cat = catalogOf(ctx.universe);
+  const probeCost = (unitCost(210, cat) ?? []).reduce((a, b) => a + b, 0);
   const drivesOf = planDrives(db, ctx);
   /**
    * per attack flight (a plan fleet, or a fleet of the battle report): what it costs, with the planned speed (100 % for
@@ -190,10 +197,20 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
   if (plan.g == null) return { state, sources };
   const window = plan.time_precision === 'day' ? 86400 : plan.time_precision === 'hour' ? 3600 : 0;
   const since = plan.target_time - BATTLE_SLACK;
-  const until = plan.target_time + window + BATTLE_SLACK;
+  // later waves belong to the plan as long as each follows the previous battle within the slack, up to the next plan
+  // at the target (its battles are its own)
+  const nextPlan = db
+    .prepare(
+      `SELECT MIN(target_time) FROM attack_plans WHERE group_id = ? AND g = ? AND s = ? AND p = ? AND planet_type = ? AND mission = ?
+         AND status <> 'cancelled' AND id <> ? AND target_time > ?`,
+    )
+    .pluck()
+    .get(ctx.groupId, plan.g, plan.s, plan.p, plan.planet_type, plan.mission, plan.id, plan.target_time) as number | null;
+  const until = Math.min(plan.target_time + window + MAX_WAVES, nextPlan == null ? Infinity : nextPlan - BATTLE_SLACK - 1);
   type BattleRow = {
     report_id: string | null; c_report_id: string | null; time: number | null; loot_metal: number; loot_crystal: number; loot_deuterium: number;
     fleets: string | null; c_metal: number | null; c_crystal: number | null; c_deuterium: number | null; debris_metal: number | null; debris_crystal: number | null;
+    outcome: string | null; lost_attacker: number; lost_defender: number;
   };
   // battle messages with their archived report (by id, or a report pasted as text at the same target and time)
   const sameReport = `c.group_id = b.group_id AND (c.report_id = b.report_id OR (c.g = b.g AND c.s = b.s AND c.p = b.p AND c.planet_type = b.planet_type
@@ -203,7 +220,8 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
       .prepare(
         `SELECT b.report_id, c.report_id AS c_report_id, b.time, b.loot_metal, b.loot_crystal, b.loot_deuterium, c.fleets,
            c.loot_metal AS c_metal, c.loot_crystal AS c_crystal, c.loot_deuterium AS c_deuterium,
-           COALESCE(c.debris_metal, b.debris_metal) AS debris_metal, COALESCE(c.debris_crystal, b.debris_crystal) AS debris_crystal
+           COALESCE(c.debris_metal, b.debris_metal) AS debris_metal, COALESCE(c.debris_crystal, b.debris_crystal) AS debris_crystal,
+           b.outcome, b.lost_attacker, b.lost_defender
          FROM battle_reports b LEFT JOIN combat_reports c ON ${sameReport}
          WHERE b.group_id = ? AND b.g = ? AND b.s = ? AND b.p = ? AND b.planet_type = ? AND b.time BETWEEN ? AND ?
          ORDER BY b.time, b.id, c.report_id = b.report_id DESC`,
@@ -213,13 +231,25 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     ...(db
       .prepare(
         `SELECT NULL AS report_id, c.report_id AS c_report_id, c.time, c.loot_metal, c.loot_crystal, c.loot_deuterium, c.fleets,
-           c.loot_metal AS c_metal, c.loot_crystal AS c_crystal, c.loot_deuterium AS c_deuterium, c.debris_metal, c.debris_crystal
+           c.loot_metal AS c_metal, c.loot_crystal AS c_crystal, c.loot_deuterium AS c_deuterium, c.debris_metal, c.debris_crystal,
+           CASE c.winner WHEN 'attacker' THEN 'win' WHEN 'defender' THEN 'lose' ELSE 'draw' END AS outcome, c.lost_attacker, c.lost_defender
          FROM combat_reports c
          WHERE c.group_id = ? AND c.g = ? AND c.s = ? AND c.p = ? AND c.planet_type = ? AND c.time BETWEEN ? AND ?
            AND NOT EXISTS (SELECT 1 FROM battle_reports b WHERE ${sameReport})`,
       )
       .all(ctx.groupId, plan.g, plan.s, plan.p, plan.planet_type, since, until) as BattleRow[]),
-  ].sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
+  ]
+    // a single espionage probe shot down before the attack (it only leaves debris for the recyclers) is no wave
+    .filter((b) => hold || !isDebrisProbe(b, probeCost))
+    .sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
+  // the waves: each battle within the slack of the previous one (or of the plan's window)
+  let lastWave = plan.target_time + window;
+  const waveEnd = battleRows.findIndex((b) => {
+    if ((b.time ?? 0) > lastWave + BATTLE_SLACK) return true;
+    lastWave = Math.max(lastWave, b.time ?? 0);
+    return false;
+  });
+  if (waveEnd >= 0) battleRows.length = waveEnd;
   // fleets of the battle reports on the settling side the plan does not know (e.g. the plan existed before the report
   // was pasted, or a member joined the ACS without a plan fleet): members by name or start planet, others as guests
   {
@@ -272,10 +302,15 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     };
     const left = new Map<string, string[]>();
     if (b.fleets) {
-      // attackers, or the defenders of a hold (ships only: defence is rebuilt)
-      for (const [side, name, all, from] of JSON.parse(b.fleets) as [number, string, [number, number, number][], ReportFrom?][]) {
+      // attackers, or the defenders of a hold: their ships and the attacked planet's defence as far as it was not
+      // repaired (only known from reports archived with the repair table: the 4th value)
+      for (const [side, name, all, from] of JSON.parse(b.fleets) as [number, string, [number, number, number, number?][], ReportFrom?][]) {
         const participant = side === (hold ? 1 : 0) ? names.get(lower(name)) : undefined;
-        const ships = hold ? all.filter(([id]) => id >= 200 && id < 300) : all;
+        const ships = hold
+          ? all
+              .filter(([id, , , repaired]) => (id >= 200 && id < 300) || (id >= 400 && id < 500 && repaired != null))
+              .map(([id, before, after, repaired]): [number, number, number] => [id, before, Math.min(before, after + (repaired ?? 0))])
+          : all;
         if (!participant) continue;
         // a flight to the target (not the attacked planet of a hold, which stands there)
         const flying = Object.fromEntries(all.filter(([id, before]) => id >= 200 && id < 300 && before > 0).map(([id, before]) => [id, before]));
@@ -467,19 +502,33 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     sources.recycling.push({ by: id, time: r.time });
   }
 
-  // deuterium of the recycler flights (estimate): each recycling report with the recyclers' return message carrying
-  // that cargo home; the flight took as long as from the report to the return, the recyclers needed for the cargo
+  // deuterium of the recycler flights: each recycling report with the recyclers' flight home in the member's fleet
+  // lists (exact ships; the same cargo first, else the next arrival), else (estimate) with the recyclers' return
+  // message carrying that cargo home and the recyclers needed for the cargo; the flight took as long as from the report
+  // to the return
+  const recyclerFlights = db.prepare(
+    `SELECT id, home_g, home_s, home_p, arrival AS time, ships FROM recycle_flights
+     WHERE group_id = ? AND user_id = ? AND g = ? AND s = ? AND p = ? AND arrival > ? AND arrival <= ?
+     ORDER BY (metal IS ? AND crystal IS ?) DESC, arrival`,
+  );
+  const usedFlights = new Set<number>();
   const recyclerReturns = db.prepare(
     `SELECT home_g, home_s, home_p, time FROM recycle_returns WHERE group_id = ? AND user_id = ? AND metal = ? AND crystal = ? AND time > ? AND time <= ?
      ORDER BY time LIMIT 1`,
   );
   for (const r of recycled) {
     if (r.time == null) continue;
-    const back = recyclerReturns.get(ctx.groupId, r.user_id, r.metal, r.crystal, r.time, r.time + 7 * 86400) as
-      | { home_g: number; home_s: number; home_p: number; time: number }
-      | undefined;
+    type Back = { home_g: number; home_s: number; home_p: number; time: number };
+    const flight = (
+      recyclerFlights.all(ctx.groupId, r.user_id, plan.g, plan.s, plan.p, r.time, r.time + 7 * 86400, r.metal, r.crystal) as (Back & { id: number; ships: string })[]
+    ).find((f) => !usedFlights.has(f.id));
+    if (flight) usedFlights.add(flight.id);
+    const back: Back | undefined =
+      flight ?? (recyclerReturns.get(ctx.groupId, r.user_id, r.metal, r.crystal, r.time, r.time + 7 * 86400) as Back | undefined);
     if (!back) continue;
-    const ships = { 209: Math.max(1, Math.ceil((r.metal + r.crystal) / (cat.capacity[209] ?? 20000))) };
+    const ships: Ships = flight
+      ? (JSON.parse(flight.ships) as Ships)
+      : { 209: Math.max(1, Math.ceil((r.metal + r.crystal) / (cat.capacity[209] ?? 20000))) };
     const drives = drivesFromResearch(drivesOf({ user_id: r.user_id, manual: null, drives_time: null })?.research ?? {});
     const dist = distance(u, [back.home_g, back.home_s, back.home_p], [plan.g, plan.s!, plan.p!]);
     const id = memberKey(r.user_id);

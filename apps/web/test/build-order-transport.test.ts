@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftOf, draftValid, transportOf } from '../src/buildOrderTransport';
+import { draftOf, draftValid, targetsFor, transportOf } from '../src/buildOrderTransport';
 import { toLocalInput } from '../src/plans';
 
 describe('build order transport draft', () => {
@@ -37,5 +37,14 @@ describe('build order transport draft', () => {
     expect(transportOf(d)).toEqual({ target: 'x', resources: { 901: 100 }, flight: 0, ships: { 202: 1 }, all: [902] });
     expect(transportOf({ ...d, all: [903, 901, 902] }).all).toBe(true);
     expect(draftOf({ target: 'x', resources: {}, flight: 0, all: true }).all).toEqual([901, 902, 903]);
+  });
+
+  it('recycles without cargo, to the debris field of a synced planet, the own one first', () => {
+    const d = { ...draftOf(), mission: 'recycle' as const, target: '1:2:3:planet', ships: [{ id: 209, count: 2 }], all: [901], res: { 901: 5, 902: 0, 903: 0 } };
+    expect(draftValid(d)).toBe(true);
+    expect(transportOf(d)).toEqual({ target: '1:2:3:planet', resources: {}, flight: 0, ships: { 209: 2 }, mission: 'recycle' });
+    const keys = ['1:2:3:planet', '1:2:4:planet', '0:0:1:planet'];
+    expect(targetsFor('recycle', '1:2:4:planet', keys)).toEqual(['1:2:4:planet', '1:2:3:planet']);
+    expect(targetsFor('transport', '1:2:4:planet', keys)).toEqual(['1:2:3:planet', '0:0:1:planet']);
   });
 });
