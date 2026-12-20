@@ -1204,6 +1204,41 @@ describe('review fixes', () => {
     ]);
   });
 
+  it('compares a statistics category with a past update', async () => {
+    const groupX = (await app.inject({ method: 'POST', url: '/hub/api/admin/groups', headers: admin, payload: { universe: 'u8', name: 'Change' } })).json().id;
+    const headers = { ...admin, 'x-hub-group': String(groupX) };
+    const ingest = async (html: string) => (await app.inject({ method: 'POST', url: '/hub/api/u8/ingest', headers, payload: { html } })).json();
+    const change = async (q: string) => (await app.inject({ method: 'GET', url: `/hub/api/u8/stats/change?${q}`, headers })).json();
+    await app.inject({ method: 'PUT', url: `/hub/api/admin/groups/${groupX}/members/1`, headers: admin, payload: { ingameName: 'Gottkaiser' } });
+
+    expect(await change('who=player&type=1')).toEqual({ who: 'player', type: 1, statTime: null, since: null, updates: [], rows: [] });
+
+    // three updates; Virus is missing in the oldest one (its page was not synced then)
+    const en = fixture('stats-en-testserver.html');
+    await ingest(en.replace('22:55:25', '10:55:25').replace('449.037.461.141.982', '449.037.461.000.000').replace(/<tr>(?:(?!<tr>)[\s\S])*?Virus[\s\S]*?<\/tr>/, ''));
+    await ingest(en.replace('22:55:25', '16:55:25').replace('449.037.461.141.982', '449.037.461.100.000'));
+    await ingest(en);
+    const [newest, middle, oldest] = (await change('who=player&type=1')).updates;
+    expect(newest - oldest).toBe(12 * 3600);
+
+    const since = await change(`who=player&type=1&since=${oldest}`);
+    expect(since).toMatchObject({ statTime: newest, since: oldest });
+    const gk = since.rows.find((r: any) => r.name === 'Gottkaiser');
+    expect(gk).toMatchObject({ delta: 141982, ref_points: 449037461000000, ref_rank: 2, ref_time: oldest, partial: false, own: true, member: true });
+    expect(since.rows.find((r: any) => r.name === 'Virus')).toMatchObject({ ref_time: middle, partial: true, delta: 0 });
+    // a time between two updates compares with the one before it
+    expect((await change(`who=player&type=1&since=${middle + 3600}`)).rows.find((r: any) => r.name === 'Gottkaiser')).toMatchObject({ delta: 41982, ref_time: middle });
+    expect((await change('who=player&type=1&back=21600')).since).toBe(newest - 21600);
+    // no older score at all: no change
+    expect((await change(`who=player&type=1&since=${newest}`)).rows.find((r: any) => r.name === 'Gottkaiser')).toMatchObject({ delta: 0, ref_time: newest });
+
+    await ingest(fixture('stats-alliance.html'));
+    const allys = await change('who=alliance&type=1');
+    // a single stand: nothing older or later to compare with
+    expect(allys.rows[0]).toMatchObject({ name: 'F1337erB0yz', own: true, delta: null, ref_time: null, partial: false });
+    expect((await change(`who=alliance&type=1&since=${allys.statTime}`)).rows[0]).toMatchObject({ delta: 0, ref_rank: 1 });
+  });
+
   it('puts the Δ columns on the 6 h statistics grid, a missed update leaves its column empty', async () => {
     const groupX = (await app.inject({ method: 'POST', url: '/hub/api/admin/groups', headers: admin, payload: { universe: 'u8', name: 'Grid' } })).json().id;
     const headers = { ...admin, 'x-hub-group': String(groupX) };

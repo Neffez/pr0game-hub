@@ -2,6 +2,14 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-20
+
+- Statistics: a new tab "Change" next to players and alliances compares one category (also units and honor points)
+  of the newest stand with an earlier update: 24 hours, 7 or 30 days back or an update picked by date, for players or
+  alliances, with points then and now, the change in points and percent and the move in rank, sortable. A player
+  whose ranks page was not synced at that update is compared with their next later one (marked). New endpoint
+  `GET /api/{uni}/stats/change` (`since` or `back`); an index on the alliance scores keeps the lookups fast.
+
 ## 2026-12-19
 
 - Loot settlement:

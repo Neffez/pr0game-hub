@@ -887,6 +887,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/{uni}/stats/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Change of one statistics category since a past update: the players (or alliances) of the newest synced stand, each compared with their score at the newest update at or before `since` (up to 15 minutes later still counts). Who has no score then is compared with their first later one before the newest stand (`partial`); who has none at all has `delta` null. */
+        get: operations["getStatsChange"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/{uni}/players": {
         parameters: {
             query?: never;
@@ -7140,6 +7157,51 @@ export type components = {
                 tag?: string | null;
             }[];
         };
+        StatsChange: {
+            /** @enum {string} */
+            who: "player" | "alliance";
+            type: number;
+            /** @description Newest synced update of the category */
+            statTime: number | null;
+            /** @description The time compared with (null without any update) */
+            since: number | null;
+            /** @description Synced update times of the category */
+            updates: number[];
+            /** @description Players (`who=player`) or alliances (`who=alliance`) of the newest stand, by rank */
+            rows: {
+                rank: number;
+                points: number;
+                id: number;
+                name: string;
+                /** @description The caller's player or alliance */
+                own: boolean;
+                /** @description Points at the compared update */
+                ref_points: number | null;
+                ref_rank: number | null;
+                /** @description The update compared with */
+                ref_time: number | null;
+                /** @description No score at or before `since` */
+                partial: boolean;
+                /** @description Points since the compared update */
+                delta: number | null;
+                /** @description Players only */
+                status?: string[];
+                /** @description Players only */
+                ally_id?: number | null;
+                /** @description Players only */
+                ally_name?: string | null;
+                /** @description Players only */
+                ally_tag?: string | null;
+                /** @description Players only: a member's player */
+                member?: boolean;
+                /** @description Players only: in the caller's alliance */
+                ownAlly?: boolean;
+                /** @description Alliances only */
+                members?: number | null;
+                /** @description Alliances only */
+                tag?: string | null;
+            }[];
+        };
         /** @description The caller's bash limit (null when the universe has none), in a player's details for that player and their planets, in a solar system for its planets and their owners: their attacks whose impact lies less than `hours` back, from the battle messages they synced themselves (other members have their own limits), not counting battles at their own planets or where they defended, and, like the game, not counting a solo attack with nothing but espionage probes (from the archived report, else from the battle message). An attack stops counting at its entry in `resets` (impact + `hours`); a limit is reached when as many entries as the limit are still in the future. */
         BashLimits: {
             /** @description Hours an attack counts from its impact */
@@ -9868,6 +9930,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Stats"];
+                };
+            };
+        };
+    };
+    getStatsChange: {
+        parameters: {
+            query?: {
+                /** @description Alliance group id (alternative to `X-Hub-Group`, required for SSE) */
+                group?: components["parameters"]["HubGroupQuery"];
+                who?: "player" | "alliance";
+                /** @description Statistics category (1 total … 5 defense, 6 honor, 7 units) */
+                type?: number;
+                /** @description Unix seconds to compare with; without it `back` seconds before the newest stand (default a week) */
+                since?: number;
+                /** @description Seconds before the newest stand to compare with, when `since` is not given */
+                back?: number;
+            };
+            header?: {
+                /** @description Alliance group id (see `GET /api/auth/me`) */
+                "X-Hub-Group"?: components["parameters"]["HubGroupHeader"];
+            };
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsChange"];
                 };
             };
         };

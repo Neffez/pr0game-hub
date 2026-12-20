@@ -4135,6 +4135,40 @@ components:
               points_stall: { $ref: '#/components/schemas/PointsStall' }
               members: { type: [integer, 'null'], description: Alliances only }
               tag: { type: [string, 'null'], description: Alliances only }
+    StatsChange:
+      type: object
+      required: [who, type, statTime, since, updates, rows]
+      properties:
+        who: { type: string, enum: [player, alliance] }
+        type: { type: integer, minimum: 1, maximum: 7 }
+        statTime: { type: [integer, 'null'], description: Newest synced update of the category }
+        since: { type: [integer, 'null'], description: The time compared with (null without any update) }
+        updates: { type: array, items: { type: integer }, description: Synced update times of the category, newest first }
+        rows:
+          type: array
+          description: Players (`who=player`) or alliances (`who=alliance`) of the newest stand, by rank
+          items:
+            type: object
+            required: [rank, points, id, name, own, ref_points, ref_rank, ref_time, partial, delta]
+            properties:
+              rank: { type: integer }
+              points: { type: number }
+              id: { type: integer }
+              name: { type: string }
+              own: { type: boolean, description: "The caller's player or alliance" }
+              ref_points: { type: [number, 'null'], description: Points at the compared update }
+              ref_rank: { type: [integer, 'null'] }
+              ref_time: { type: [integer, 'null'], description: The update compared with }
+              partial: { type: boolean, description: No score at or before `since`, compared with the first later one }
+              delta: { type: [number, 'null'], description: Points since the compared update }
+              status: { type: array, items: { type: string }, description: Players only }
+              ally_id: { type: [integer, 'null'], description: Players only }
+              ally_name: { type: [string, 'null'], description: Players only }
+              ally_tag: { type: [string, 'null'], description: Players only }
+              member: { type: boolean, description: "Players only: a member's player" }
+              ownAlly: { type: boolean, description: "Players only: in the caller's alliance" }
+              members: { type: [integer, 'null'], description: Alliances only }
+              tag: { type: [string, 'null'], description: Alliances only }
     BashLimits:
       type: [object, 'null']
       description: >-
@@ -6148,6 +6182,39 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Stats' }
+  /api/{uni}/stats/change:
+    get:
+      tags: [Universe]
+      operationId: getStatsChange
+      description: >-
+        Change of one statistics category since a past update: the players (or alliances) of the newest synced stand,
+        each compared with their score at the newest update at or before `since` (up to 15 minutes later still counts).
+        Who has no score then is compared with their first later one before the newest stand (`partial`); who has
+        none at all has `delta` null.
+      parameters:
+        - { $ref: '#/components/parameters/Uni' }
+        - { $ref: '#/components/parameters/HubGroupHeader' }
+        - { $ref: '#/components/parameters/HubGroupQuery' }
+        - name: who
+          in: query
+          schema: { type: string, enum: [player, alliance] }
+        - name: type
+          in: query
+          description: Statistics category (1 total … 5 defense, 6 honor, 7 units)
+          schema: { type: integer }
+        - name: since
+          in: query
+          description: Unix seconds to compare with; without it `back` seconds before the newest stand (default a week)
+          schema: { type: integer }
+        - name: back
+          in: query
+          description: Seconds before the newest stand to compare with, when `since` is not given
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatsChange' }
   /api/{uni}/players:
     get:
       tags: [Universe]

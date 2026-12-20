@@ -131,8 +131,11 @@ export const TOURS = {
     steps: [
       { key: 'intro' },
       { key: 'who', el: 'stats-who', side: 'bottom' },
+      { key: 'change', el: 'stats-tab-change', side: 'bottom', head: 'change' },
       { key: 'cats', el: 'stats-cats', side: 'bottom' },
       { key: 'table', el: 'stats-table', side: 'top' },
+      { key: 'changeSince', el: 'stats-change-since', side: 'bottom', tabs: ['change'] },
+      { key: 'changeTable', el: 'stats-change-table', side: 'top', tabs: ['change'] },
     ],
   },
   imperium: {

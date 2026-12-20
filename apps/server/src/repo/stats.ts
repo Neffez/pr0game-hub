@@ -144,3 +144,49 @@ export function catchUpLeader(db: DB, groupId: number) {
     | { name: string; buildings: number | null; research: number | null; fleet: number | null; weighted: number; time: number; types: number }
     | undefined;
 }
+
+/** Score of a player or alliance at a past statistics update; `partial`: none at or before the asked time, the first after it. */
+export type ReferenceScore = { points: number; rank: number; time: number; partial: boolean };
+
+/**
+ * Reference scores of one category for a comparison "since `since`": per player (or alliance) the newest score at or
+ * before `since` (a few minutes later still count, page times differ), else the oldest one before `until` (the
+ * current stand), marked partial: the page of the ranks the player was on was not synced at that time.
+ */
+export function referenceScores(
+  db: DB,
+  groupId: number,
+  who: 'player' | 'alliance',
+  type: number,
+  ids: number[],
+  since: number,
+  until: number,
+): Map<number, ReferenceScore> {
+  const out = new Map<number, ReferenceScore>();
+  if (!ids.length) return out;
+  const at = since + SAME_UPDATE;
+  // one index lookup per player (migration 055) or alliance (migration 114), not an aggregate over the whole history
+  const lookup = (cond: string, order: 'ASC' | 'DESC') =>
+    who === 'player'
+      ? `SELECT p.id, ps.points, ps.rank, ps.stat_time AS time
+         FROM json_each(?) id JOIN players p ON p.id = id.value AND p.group_id = ?
+         JOIN player_scores ps ON ps.rowid = (
+           SELECT rowid FROM player_scores WHERE player_id = p.id AND type = ? AND ${cond} ORDER BY stat_time ${order} LIMIT 1)`
+      : `SELECT a.id, s.points, s.rank, st.stat_time AS time
+         FROM json_each(?) id JOIN alliances a ON a.id = id.value AND a.group_id = ?
+         JOIN alliance_scores s ON s.rowid = (
+           SELECT s2.rowid FROM alliance_scores s2 JOIN stat_snapshots st2 ON st2.id = s2.snapshot_id
+           WHERE s2.alliance_id = a.id AND st2.who = 'alliance' AND st2.type = ? AND ${cond.replaceAll('stat_time', 'st2.stat_time')}
+           ORDER BY st2.stat_time ${order} LIMIT 1)
+         JOIN stat_snapshots st ON st.id = s.snapshot_id`;
+  type Row = { id: number; points: number; rank: number; time: number };
+  for (const r of db.prepare(lookup('stat_time <= ?', 'DESC')).all(JSON.stringify(ids), groupId, type, at) as Row[]) {
+    out.set(r.id, { points: r.points, rank: r.rank, time: r.time, partial: false });
+  }
+  const missing = ids.filter((id) => !out.has(id));
+  if (missing.length) {
+    const later = db.prepare(lookup('stat_time > ? AND stat_time < ?', 'ASC')).all(JSON.stringify(missing), groupId, type, at, until) as Row[];
+    for (const r of later) out.set(r.id, { points: r.points, rank: r.rank, time: r.time, partial: true });
+  }
+  return out;
+}

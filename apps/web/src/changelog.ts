@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-20',
+    items: [
+      {
+        kind: 'new',
+        de: 'Statistik: Neuer Tab „Veränderung“. Er zeigt, wie sich eine Kategorie seit einem früheren Stand verändert hat, z. B. die Units aller Spieler seit dem 13.12. – mit Punkten damals und jetzt, Differenz, Prozent und Auf- oder Abstieg, sortierbar. Auch für Allianzen.',
+        en: 'Statistics: new tab “Change”. It shows how a category changed since an earlier update, e.g. the units of all players since December 13, with points then and now, the difference, percent and the move in rank, sortable. Also for alliances.',
+      },
+    ],
+  },
+  {
     date: '2026-12-19',
     items: [
       {
