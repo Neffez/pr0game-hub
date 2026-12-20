@@ -17,6 +17,52 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/public/battle-charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Universes with a public battle hall in the hub (no login): the hub reads the game's public battle hall
+         *     (`index.php?page=battleHall`) of every universe with a game URL every few hours and archives the reports from
+         *     their public pages. Cached for 5 minutes.
+         */
+        get: operations["battleChartUniverses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/battle-charts/{uni}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The biggest battles of a universe's public battle hall (no login), farewell battles left out, with their
+         *     reports as the game's public report page shows them: no coordinates, no research. `single`: one player won
+         *     alone (attacking or defending, against one or more); `album`: the winning side had several players (ACS attack
+         *     or ACS defense). Draws only with `draws=true`: then a draw is a single when one player stood on each side,
+         *     else an album. `all`: the hall as the latest poll
+         *     listed it; `week` / `month`: every battle of the last 7 / 30 days the hall ever listed (also ones pushed out of
+         *     it since). Cached for 5 minutes.
+         */
+        get: operations["battleChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/openapi.json": {
         parameters: {
             query?: never;
@@ -7544,6 +7590,102 @@ export type components = {
             /** @description Fleets of the member's older lists that arrived in the last 12 hours, as far as they share them */
             fleetHistory: components["schemas"]["FleetMovement"][];
         };
+        BattleChartUniverses: {
+            /** @description Universes with entries in their public battle hall (farewell battles not counted); running ones first, the default first among them */
+            universes: {
+                slug: string;
+                name: string;
+                /** @description End of the universe (epoch seconds) */
+                endedAt: number | null;
+                /** @description Battles of the public hall archived for the universe */
+                battles: number;
+                /** @description Last poll of the public hall (epoch seconds) */
+                updatedAt: number;
+            }[];
+        };
+        BattleChart: {
+            universe: {
+                slug: string;
+                name: string;
+                endedAt: number | null;
+            };
+            /** @enum {string} */
+            kind: "single" | "album";
+            /** @enum {string} */
+            period: "all" | "week" | "month";
+            top: number;
+            /** @description Draws are counted */
+            draws: boolean;
+            /** @description Last poll of the public hall (epoch seconds) */
+            updatedAt: number | null;
+            entries: components["schemas"]["BattleChartEntry"][];
+            /** @description German and English names of the units in the reports, by unit id (the universe's own units included) */
+            unitNames: {
+                [key: string]: {
+                    de: string;
+                    en: string;
+                };
+            };
+        };
+        BattleChartEntry: {
+            rank: number;
+            reportId: string;
+            /** @description Time of the battle (epoch seconds) */
+            time: number | null;
+            attackers: string[];
+            defenders: string[];
+            /** @enum {string|null} */
+            winner: "attacker" | "defender" | "draw" | null;
+            /** @description Units of the battle as the battle hall counts them */
+            units: number;
+            /** @description The report's public page in the game; null without a game URL of the universe */
+            url: string | null;
+            /** @description The report as its public page shows it, without coordinates and research; null until archived or when the game shows none */
+            report: components["schemas"]["BattleChartReport"] | null;
+            /**
+             * @description gone: deleted in the game before it was archived; lost: the attackers were shot down in the first round (the game shows no report)
+             * @enum {string|null}
+             */
+            reportStatus: "archived" | "gone" | "lost" | null;
+        };
+        /** @description The public page shows the first and the last round only (no number of rounds) */
+        BattleChartReport: {
+            lost: {
+                attacker: number;
+                defender: number;
+            };
+            debris: {
+                metal: number;
+                crystal: number;
+            };
+            loot: {
+                metal: number;
+                crystal: number;
+                deuterium: number;
+            };
+            /** @description Moon chance in percent */
+            moonChance: number | null;
+            moonCreated: boolean;
+            /** @description A moon destruction (Death Stars against a moon) */
+            moonDestruction: boolean;
+            fleets: {
+                /** @enum {string} */
+                side: "attacker" | "defender";
+                name: string;
+                /** @description Units before the battle by unit id */
+                start: {
+                    [key: string]: number;
+                };
+                /** @description Units after the last round by unit id */
+                end: {
+                    [key: string]: number;
+                };
+                /** @description Defense of the attacked planet repaired after the battle by unit id */
+                repaired?: {
+                    [key: string]: number;
+                };
+            }[];
+        };
     };
     responses: {
         /** @description `If-Match` does not match the stored revision, `If-None-Match: *` found a build order, or a revision was sent for a build order that is gone (`build_order_conflict`). Nothing was changed; `buildOrder` is the current one (as the GET returns it, null when none): merge your change onto it and retry with its `revision`. */
@@ -7610,6 +7752,74 @@ export interface operations {
                         /** @constant */
                         ok?: true;
                     };
+                };
+            };
+        };
+    };
+    battleChartUniverses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleChartUniverses"];
+                };
+            };
+        };
+    };
+    battleChart: {
+        parameters: {
+            query?: {
+                kind?: "single" | "album";
+                period?: "all" | "week" | "month";
+                /** @description Places (out of range values are clamped) */
+                top?: number;
+                /** @description Count draws (`true` or `1`) */
+                draws?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Universe slug (e.g. `u8`) */
+                uni: components["parameters"]["Uni"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleChart"];
+                };
+            };
+            /** @description Unknown kind (`invalid_kind`) or period (`invalid_period`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown universe (`universe_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

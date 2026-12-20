@@ -30,6 +30,9 @@ info:
     order (`/api/{uni}/build-order` and `/api/{uni}/build-order/assign`) can also be changed before the start, but not
     after the end.
 
+    **Public routes:** The routes tagged `Public` (`/api/public/…`) need no login and show only what the game shows
+    anyone without login.
+
     **Group scope:** For universe routes, send `X-Hub-Group` with the alliance group id, or `group` as a query parameter.
     If omitted, the first group you belong to in that universe is used.
 
@@ -49,6 +52,8 @@ tags:
   - name: Combat
   - name: Social
   - name: Admin
+  - name: Public
+    description: Public data without login (the battle charts of the tools)
 components:
   securitySchemes:
     bearerAuth:
@@ -4532,6 +4537,104 @@ components:
         data: { $ref: '#/components/schemas/AllianceEmpire' }
         fleets: { $ref: '#/components/schemas/SharedFleets' }
         fleetHistory: { type: array, items: { $ref: '#/components/schemas/FleetMovement' }, description: 'Fleets of the member''s older lists that arrived in the last 12 hours, as far as they share them' }
+    BattleChartUniverses:
+      type: object
+      required: [universes]
+      properties:
+        universes:
+          type: array
+          description: Universes with entries in their public battle hall (farewell battles not counted); running ones first, the default first among them
+          items:
+            type: object
+            required: [slug, name, endedAt, battles, updatedAt]
+            properties:
+              slug: { type: string }
+              name: { type: string }
+              endedAt: { type: [integer, 'null'], description: End of the universe (epoch seconds), null while it runs }
+              battles: { type: integer, description: Battles of the public hall archived for the universe }
+              updatedAt: { type: integer, description: Last poll of the public hall (epoch seconds) }
+    BattleChart:
+      type: object
+      required: [universe, kind, period, top, draws, updatedAt, entries, unitNames]
+      properties:
+        universe:
+          type: object
+          required: [slug, name, endedAt]
+          properties:
+            slug: { type: string }
+            name: { type: string }
+            endedAt: { type: [integer, 'null'] }
+        kind: { type: string, enum: [single, album] }
+        period: { type: string, enum: [all, week, month] }
+        top: { type: integer, minimum: 1, maximum: 10 }
+        draws: { type: boolean, description: Draws are counted }
+        updatedAt: { type: [integer, 'null'], description: Last poll of the public hall (epoch seconds), null when it was never read }
+        entries: { type: array, items: { $ref: '#/components/schemas/BattleChartEntry' } }
+        unitNames:
+          type: object
+          description: German and English names of the units in the reports, by unit id (the universe's own units included)
+          additionalProperties:
+            type: object
+            required: [de, en]
+            properties:
+              de: { type: string }
+              en: { type: string }
+    BattleChartEntry:
+      type: object
+      required: [rank, reportId, time, attackers, defenders, winner, units, url, report, reportStatus]
+      properties:
+        rank: { type: integer, minimum: 1 }
+        reportId: { type: string }
+        time: { type: [integer, 'null'], description: Time of the battle (epoch seconds) }
+        attackers: { type: array, items: { type: string } }
+        defenders: { type: array, items: { type: string } }
+        winner: { type: [string, 'null'], enum: [attacker, defender, draw, null] }
+        units: { type: integer, description: Units of the battle as the battle hall counts them }
+        url: { type: [string, 'null'], description: The report's public page in the game; null without a game URL of the universe }
+        report:
+          description: The report as its public page shows it, without coordinates and research; null until archived or when the game shows none
+          oneOf:
+            - { $ref: '#/components/schemas/BattleChartReport' }
+            - { type: 'null' }
+        reportStatus: { type: [string, 'null'], enum: [archived, gone, lost, null], description: 'gone: deleted in the game before it was archived; lost: the attackers were shot down in the first round (the game shows no report)' }
+    BattleChartReport:
+      type: object
+      required: [lost, debris, loot, moonChance, moonCreated, moonDestruction, fleets]
+      description: The public page shows the first and the last round only (no number of rounds)
+      properties:
+        lost:
+          type: object
+          required: [attacker, defender]
+          properties:
+            attacker: { type: integer }
+            defender: { type: integer }
+        debris:
+          type: object
+          required: [metal, crystal]
+          properties:
+            metal: { type: integer }
+            crystal: { type: integer }
+        loot:
+          type: object
+          required: [metal, crystal, deuterium]
+          properties:
+            metal: { type: integer }
+            crystal: { type: integer }
+            deuterium: { type: integer }
+        moonChance: { type: [number, 'null'], description: Moon chance in percent, null when the report shows none }
+        moonCreated: { type: boolean }
+        moonDestruction: { type: boolean, description: A moon destruction (Death Stars against a moon) }
+        fleets:
+          type: array
+          items:
+            type: object
+            required: [side, name, start, end]
+            properties:
+              side: { type: string, enum: [attacker, defender] }
+              name: { type: string }
+              start: { type: object, additionalProperties: { type: integer }, description: Units before the battle by unit id }
+              end: { type: object, additionalProperties: { type: integer }, description: Units after the last round by unit id }
+              repaired: { type: object, additionalProperties: { type: integer }, description: Defense of the attacked planet repaired after the battle by unit id }
 paths:
   /api/health:
     get:
@@ -4547,6 +4650,56 @@ paths:
                 type: object
                 properties:
                   ok: { type: boolean, const: true }
+  /api/public/battle-charts:
+    get:
+      tags: [Public]
+      operationId: battleChartUniverses
+      security: []
+      description: |
+        Universes with a public battle hall in the hub (no login): the hub reads the game's public battle hall
+        (`index.php?page=battleHall`) of every universe with a game URL every few hours and archives the reports from
+        their public pages. Cached for 5 minutes.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BattleChartUniverses' }
+  /api/public/battle-charts/{uni}:
+    get:
+      tags: [Public]
+      operationId: battleChart
+      security: []
+      description: |
+        The biggest battles of a universe's public battle hall (no login), farewell battles left out, with their
+        reports as the game's public report page shows them: no coordinates, no research. `single`: one player won
+        alone (attacking or defending, against one or more); `album`: the winning side had several players (ACS attack
+        or ACS defense). Draws only with `draws=true`: then a draw is a single when one player stood on each side,
+        else an album. `all`: the hall as the latest poll
+        listed it; `week` / `month`: every battle of the last 7 / 30 days the hall ever listed (also ones pushed out of
+        it since). Cached for 5 minutes.
+      parameters:
+        - { $ref: '#/components/parameters/Uni' }
+        - { name: kind, in: query, schema: { type: string, enum: [single, album], default: single } }
+        - { name: period, in: query, schema: { type: string, enum: [all, week, month], default: all } }
+        - { name: top, in: query, schema: { type: integer, minimum: 1, maximum: 10, default: 3 }, description: Places (out of range values are clamped) }
+        - { name: draws, in: query, schema: { type: boolean, default: false }, description: Count draws (`true` or `1`) }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BattleChart' }
+        '400':
+          description: Unknown kind (`invalid_kind`) or period (`invalid_period`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Unknown universe (`universe_not_found`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/openapi.json:
     get:
       tags: [Meta]

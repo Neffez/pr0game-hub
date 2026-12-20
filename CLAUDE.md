@@ -86,7 +86,7 @@ pnpm build
   (`src/openapi.ts`, checked in; `pnpm --filter @pr0hub/api-types gen` after changing the spec, a test fails while
   it is stale), helpers `Schema<'Name'>` and `ApiResponse<'/api/…', method>`. The web app names its answers in
   `apiTypes.ts` from them; `api<T>` / `uniApi<T>` default to `unknown`, so a used answer needs its type.
-- `apps/server`: Fastify + SQLite; migrations in `migrations/` (numbered SQL files); every game-data query goes through `groupContext` so data stays within its group (`test/groupScope.test.ts` fails on SQL on a group table without `group_id` or a key); OpenAPI spec in `openapi.yaml`. The battle simulator API (`src/battle.ts`, `src/routes/battle.ts`) and the expedition plan API (`src/routes/expeditionPlan.ts`) run `battle-worker.mjs` (plain JS next to `src/` and `dist/`) in a worker thread; they are the only POSTs allowed with read-only tokens (route config `allowToken`). The inactivity signals of a group are precomputed (`repo/inactivityCache.ts`, table `inactivity_signals`): SQLite triggers mark them dirty on writes to every table `groupSignals` reads, so a query there on a further table (or column of an `UPDATE OF` trigger) needs its triggers in a migration, and a change of the signals' shape or meaning raises `VERSION`.
+- `apps/server`: Fastify + SQLite; migrations in `migrations/` (numbered SQL files); every game-data query goes through `groupContext` so data stays within its group (`test/groupScope.test.ts` fails on SQL on a group table without `group_id` or a key); OpenAPI spec in `openapi.yaml`. The battle simulator API (`src/battle.ts`, `src/routes/battle.ts`) and the expedition plan API (`src/routes/expeditionPlan.ts`) run `battle-worker.mjs` (plain JS next to `src/` and `dist/`) in a worker thread; they are the only POSTs allowed with read-only tokens (route config `allowToken`). The public battle charts (`src/routes/publicCharts.ts`, `repo/publicBattleHall.ts`, table `public_battle_hall` per universe) are the only routes without login: only what the game shows anyone, never coordinates or research. The inactivity signals of a group are precomputed (`repo/inactivityCache.ts`, table `inactivity_signals`): SQLite triggers mark them dirty on writes to every table `groupSignals` reads, so a query there on a further table (or column of an `UPDATE OF` trigger) needs its triggers in a migration, and a change of the signals' shape or meaning raises `VERSION`.
 - `apps/tools`: static tools (Vite, no framework): `index.html`, `flight-calculator/` (UI in `main.js`, calculation
   in `src/core.ts` on top of `@pr0hub/flight`), `acs-loot/` (glue in `src/loot.ts` on top of `@pr0hub/loot`) and
   `ipm-calculator/` (glue in `src/missile.ts` on top of `@pr0hub/flight`) and `battle-simulator/` (glue in
@@ -96,7 +96,10 @@ pnpm build
   buildings/research pages via `@pr0hub/core/planetPages`) and `expedition-calculator/` (glue in `src/expedition.ts`
   on top of `@pr0hub/expedition`, battles and the optimizer in a Web Worker `worker.js`, pasted empire page via
   `@pr0hub/core/messages`) and `fleet-value/` (values in DSU, pasted battle report, empire page and marketplace in
-  `src/fleetValue.ts`, page sources via `@pr0hub/core/fleetPages` loaded on demand); each tool has its UI in `main.js`
+  `src/fleetValue.ts`, page sources via `@pr0hub/core/fleetPages` loaded on demand) and `battle-report-charts/`
+  (single and album charts: the biggest battles of the public battle hall from the hub's public API
+  `/hub/api/public/battle-charts`, same origin; state, numbers and the canvas image in `src/battleCharts.ts`, answer
+  types from `@pr0hub/api-types`); each tool has its UI in `main.js`
   and its texts DE/EN in `i18n.js`. All pages share `shared/tools.css` and `shared/shell.js` (header with language
   switch and share link, texts via `data-t*`, toast, tooltips); tabs of independent calculations (flight calculator,
   battle simulator, loot calculator) are `shared/tabs.js`; the universe settings dialog (fields, hash keys,
