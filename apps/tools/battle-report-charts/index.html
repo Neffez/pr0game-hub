@@ -109,7 +109,8 @@
 .img-dlg { width: min(860px, calc(100vw - 24px)); }
 .img-preview { display: grid; place-items: center; min-height: 160px; background: var(--surface-2); border-radius: var(--radius-sm); }
 .img-preview img { display: block; max-width: 100%; height: auto; border-radius: var(--radius-sm); }
-.img-actions { display: inline-flex; gap: 8px; }
+.img-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.img-actions .switch { margin-right: 6px; }
 
 @media (max-width: 800px) {
   .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -220,6 +221,7 @@
     <div class="dlg-foot">
       <button type="button" class="btn ghost" data-close data-t="close">Close</button>
       <div class="img-actions">
+        <label class="switch" data-t-title="imageSourceTip"><input type="checkbox" id="imageSourceIn" checked><span class="track"></span><span data-t="imageSource">With source</span></label>
         <button type="button" class="btn" id="copyImage" data-t="copyImage" hidden>Copy</button>
         <button type="button" class="btn" id="shareImage" data-t="shareImage" hidden>Share</button>
         <button type="button" class="btn primary" id="downloadImage" data-t="download">Save</button>

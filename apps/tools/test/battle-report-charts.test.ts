@@ -154,6 +154,15 @@ describe('battle report charts image', () => {
     expect(podium.texts).toContain('IMGKICKER{"UNI":"UNIVERSE 8"}');
     expect(podium.texts).toContain('9999999');
     expect(podium.texts).toContain('example.org/battle-report-charts/');
+    expect(podium.texts).toContain('imgSource');
+
+    // without the footer: no address, no source, a shorter image
+    const bare = fakeCtx();
+    const hBare = drawChart(bare, chartOf(3, [entry(1), entry(2), entry(3)]), { ...opts, source: false });
+    expect(hBare).toBeLessThan(h3);
+    expect(bare.texts).not.toContain('example.org/battle-report-charts/');
+    expect(bare.texts).not.toContain('imgSource');
+    expect(bare.texts).toContain('9999999');
 
     const list = fakeCtx();
     const entries = Array.from({ length: 10 }, (_, i) => entry(i + 1, i === 0 ? { report } : {}));
@@ -236,6 +245,21 @@ describe('battle report charts page', () => {
     draws.dispatchEvent(new Event('change', { bubbles: true }));
     await vi.waitFor(() => expect(urls.at(-1)).toBe('/hub/api/public/battle-charts/8?kind=album&top=5&period=month&draws=true'));
     expect(JSON.parse(localStorage.getItem('pr0kbcharts.state.v1')!)).toMatchObject({ kind: 'album', draws: true });
+  });
+
+  it('leaves the source out of the image on request and remembers it', async () => {
+    (document.getElementById('imageBtn') as HTMLButtonElement).click();
+    const source = document.getElementById('imageSourceIn') as HTMLInputElement;
+    expect(source.checked).toBe(true);
+    source.checked = false;
+    source.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(localStorage.getItem('pr0kbcharts.imageSource.v1')).toBe('false');
+    // jsdom has no canvas: the dialog reports it, the switch stays as chosen
+    await vi.waitFor(() => expect(document.getElementById('imagePreview')?.textContent).toBe('The image could not be created.'));
+    (document.querySelector('#imageDialog [data-close]') as HTMLButtonElement).click();
+    (document.getElementById('imageBtn') as HTMLButtonElement).click();
+    expect(source.checked).toBe(false);
+    (document.querySelector('#imageDialog [data-close]') as HTMLButtonElement).click();
   });
 
   it('switches to German', () => {

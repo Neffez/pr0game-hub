@@ -22,6 +22,9 @@ import { TEXTS } from './i18n.js';
 import { $, $$, applyTexts, bindLang, bindShare, bindTips, clearHash, esc, fmtNum, initTexts, lang, load, store, t, toast } from '../shared/shell.js';
 
 var LS_STATE = 'pr0kbcharts.state.v1';
+/* the image with its footer (address and source): the last choice, default on */
+var LS_IMAGE_SOURCE = 'pr0kbcharts.imageSource.v1';
+var imageSource = true;
 
 var S = emptyState();
 /* universes of the hub with a public battle hall; null while loading */
@@ -253,7 +256,7 @@ function buildImage() {
     var canvas = document.createElement('canvas');
     var ctx = canvas.getContext && canvas.getContext('2d');
     if (!ctx) throw new Error('canvas');
-    var opts = {t: t, num: num, date: dateText, site: location.host + location.pathname};
+    var opts = {t: t, num: num, date: dateText, site: location.host + location.pathname, source: imageSource};
     var height = Math.ceil(drawChart(ctx, chart, opts, false));
     canvas.width = IMAGE_WIDTH * 2;
     canvas.height = height * 2;
@@ -269,11 +272,24 @@ function buildImage() {
 function openImage() {
   if (!chart || !chart.entries.length) return;
   var dlg = $('#imageDialog');
+  $('#imageSourceIn').checked = imageSource;
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  renderImage();
+}
+
+/* (Re)creates the image of the dialog; an older build that ends later is dropped. */
+var imageBuild = 0;
+function renderImage() {
   var preview = $('#imagePreview');
+  var id = ++imageBuild;
   preview.innerHTML = '<p class="hint">' + esc(t('imageBusy')) + '</p>';
   $('#downloadImage').disabled = true;
-  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  $('#copyImage').disabled = true;
+  $('#shareImage').disabled = true;
   buildImage().then(function (blob) {
+    if (id !== imageBuild) return;
+    $('#copyImage').disabled = false;
+    $('#shareImage').disabled = false;
     if (image) URL.revokeObjectURL(image.url);
     image = {blob: blob, url: URL.createObjectURL(blob), name: imageName()};
     preview.innerHTML = '<img alt="" src="' + image.url + '">';
@@ -282,6 +298,7 @@ function openImage() {
     $('#shareImage').hidden = !(navigator.canShare && navigator.canShare({files: [file]}));
     $('#copyImage').hidden = !(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
   }, function () {
+    if (id !== imageBuild) return;
     preview.innerHTML = '<p class="hint err">' + esc(t('imageFailed')) + '</p>';
   });
 }
@@ -360,6 +377,11 @@ function bind() {
     if (e.target.id === 'retryBtn') { if (universes && universes.length) loadChart(); else loadUniverses(); }
   });
   $('#imageBtn').addEventListener('click', openImage);
+  $('#imageSourceIn').addEventListener('change', function (e) {
+    imageSource = e.target.checked;
+    store(LS_IMAGE_SOURCE, imageSource);
+    renderImage();
+  });
   $('#downloadImage').addEventListener('click', downloadImage);
   $('#copyImage').addEventListener('click', copyImage);
   $('#shareImage').addEventListener('click', shareImage);
@@ -400,6 +422,7 @@ function init() {
   initTexts(TEXTS);
   applyTexts();
   S = cleanState(load(LS_STATE));
+  imageSource = load(LS_IMAGE_SOURCE) !== false;
   var fromLink = loadHash();
   bind();
   bindTips();

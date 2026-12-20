@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-20',
     items: [
       {
+        kind: 'new',
+        de: 'Battle Report Charts: Das Bild lässt sich jetzt auch ohne Quellenangabe unten speichern, kopieren oder teilen.',
+        en: 'Battle Report Charts: the image can now also be saved, copied or shared without the source line at the bottom.',
+      },
+      {
         kind: 'fix',
         de: 'Battle Report Charts: Universen heißen jetzt so wie im Spiel, z. B. „Universe 8“ oder die April Uni.',
         en: 'Battle Report Charts: universes are now named as in the game, e.g. “Universe 8” or the April Uni.',
