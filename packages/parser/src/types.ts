@@ -470,6 +470,11 @@ export interface BattleHallRecord {
    * 2 only (every entry is a farewell); null when the page has no filter (text copy, older pages).
    */
   memorial: number | null;
+  /**
+   * The universe the page shows, from its universe select (the game's id and its configured name, e.g. 8 and
+   * "Universe 8"); only on pages with that select (the public page of a game with several universes).
+   */
+  universe?: { id: number; name: string };
   entries: BattleHallEntry[];
 }
 

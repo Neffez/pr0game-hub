@@ -4,6 +4,14 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-20
 
+- Battle report charts: universes are named as the game names them (the universe select of the public battle hall,
+  e.g. `Universe 8` or a speed universe's own name; else `Universe N` in the page language from the game's id), no
+  longer with the hub's own (internal) name and slug.
+  - The hall poller keeps the game's universe id and name (`universes.game_uni`, `game_uni_name`, migration 116; the
+    id else from the game URL `/uniN/`); the battle hall parser reads them from the page's universe select.
+  - Public API: a universe's key in `/api/public/battle-charts/{uni}` is the game's universe id (the hub's slug only
+    without a unique one, e.g. two game servers with the same id); the answers carry the key, the game's id and the
+    game's name instead of the hub's slug and name.
 - Dependencies: `@fastify/static` 10 → 11 in the server. Its new default no longer serves dotfiles; the web app's
   build has none, so nothing changes.
 - Dependencies: minor and patch updates (Vite 8.4.4, Vitest 5.1.2, Vue 3.5.47, vue-router 5.7, vue-i18n 11.5,

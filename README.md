@@ -169,8 +169,10 @@ German and English, keep their input locally in the browser and put it into shar
   all time (the hall as it stands) or the last 7 or 30 days (every battle of that time the hall ever listed), farewell
   battles left out, draws only when switched on (then 1 against 1 is a single, else an album). Each place opens its battle report as the game's public report page
   shows it (no coordinates, no research) and links it in the game; the chart is exported as a PNG to save, copy or
-  share. The data comes from the hub's public API (`/hub/api/public/battle-charts`, no login, same origin as the
-  tools; the dev server proxies `/hub/api` to `HUB_URL`, default `http://localhost:3000`).
+  share. Universes are named as the game names them (the universe select of its public battle hall, e.g. `Universe 8`
+  or a speed universe's own name), never with the hub's own name or slug. The data comes from the hub's public API
+  (`/hub/api/public/battle-charts`, no login, same origin as the tools; the dev server proxies `/hub/api` to
+  `HUB_URL`, default `http://localhost:3000`).
 - **Auto plan** (`/auto-plan/`): the build order that reaches target levels of buildings, research, ships and defense
   on one planet fastest, with all requirements and the mines, power plants and storages that make it faster (the
   hub's auto plan, `@pr0hub/planner`, searched in several Web Workers). A new planet starts at 0; the pasted buildings

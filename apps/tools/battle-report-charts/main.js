@@ -16,6 +16,7 @@ import {
   lootTotal,
   podiumOrder,
   sideTone,
+  uniName,
 } from '../src/battleCharts.ts';
 import { TEXTS } from './i18n.js';
 import { $, $$, applyTexts, bindLang, bindShare, bindTips, clearHash, esc, fmtNum, initTexts, lang, load, store, t, toast } from '../shared/shell.js';
@@ -67,8 +68,8 @@ function persist() { store(LS_STATE, S); }
 
 function selectedUni() {
   if (!universes || !universes.length) return '';
-  var found = universes.filter(function (u) { return u.slug === S.uni; })[0];
-  return (found || universes[0]).slug;
+  var found = universes.filter(function (u) { return u.key === S.uni; })[0];
+  return (found || universes[0]).key;
 }
 
 /* ---------- loading ---------- */
@@ -119,7 +120,7 @@ function buildUniverses() {
   var sel = $('#uniSel');
   var list = universes || [];
   sel.innerHTML = list.map(function (u) {
-    return '<option value="' + esc(u.slug) + '">' + esc(u.name + (u.endedAt ? ' (' + t('ended') + ')' : '')) + '</option>';
+    return '<option value="' + esc(u.key) + '">' + esc(uniName(u, t) + (u.endedAt ? ' (' + t('ended') + ')' : '')) + '</option>';
   }).join('');
   sel.value = selectedUni();
   sel.disabled = list.length < 2;
@@ -146,7 +147,7 @@ function render() {
   }).join('');
 
   var ready = status === 'ready' && chart && chart.entries.length > 0;
-  var uni = universes && universes.filter(function (u) { return u.slug === selectedUni(); })[0];
+  var uni = universes && universes.filter(function (u) { return u.key === selectedUni(); })[0];
   $('#chartMeta').innerHTML = chart && status !== 'error' ? [
     chart.updatedAt ? esc(t('asOf', {date: dateText(chart.updatedAt)})) : '',
     uni ? esc(t('battles', {n: num(uni.battles)})) : '',
@@ -242,7 +243,7 @@ function fleetHtml(f) {
 /* ---------- image ---------- */
 
 function imageName() {
-  return chart.kind + '-charts-' + chart.universe.slug + '-top' + chart.top + '-' + chart.period + '.png';
+  return chart.kind + '-charts-' + chart.universe.key + '-top' + chart.top + '-' + chart.period + '.png';
 }
 
 /* The chart drawn at twice the size for sharp text; resolves with the PNG. */

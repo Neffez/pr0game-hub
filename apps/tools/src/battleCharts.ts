@@ -23,7 +23,7 @@ export type Period = (typeof PERIODS)[number];
 export const API_BASE = '/hub/api/public/battle-charts';
 
 export interface ChartsState {
-  /** universe slug, '' = the hub's first */
+  /** universe key (the game's universe id), '' = the first of the list */
   uni: string;
   kind: Kind;
   top: Top;
@@ -161,6 +161,14 @@ export interface ImageOptions {
 }
 
 export const IMAGE_WIDTH = 1200;
+
+/**
+ * A universe as the game names it: its configured name (not translated by the game, e.g. "Universe 8" or a speed
+ * universe's own name), else "Universe N" in the page language from the game's id, else its key.
+ */
+export function uniName(u: Pick<ChartUniverse, 'key' | 'gameUni' | 'name'>, t: ImageOptions['t']): string {
+  return u.name || (u.gameUni != null ? t('uniN', { n: u.gameUni }) : u.key);
+}
 const PAD = 56;
 const SANS = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
@@ -234,7 +242,7 @@ export function drawChart(ctx: Ctx2D, chart: Chart, o: ImageOptions, draw = true
   /* header */
   let y = PAD + 22;
   ctx.font = font(700, 20);
-  text(ellipsize(ctx, o.t('imgKicker', { uni: chart.universe.name }).toUpperCase(), inner), PAD, y, font(700, 20), C.accent);
+  text(ellipsize(ctx, o.t('imgKicker', { uni: uniName(chart.universe, o.t) }).toUpperCase(), inner), PAD, y, font(700, 20), C.accent);
   y += 56;
   ctx.font = font(700, 46);
   text(ellipsize(ctx, o.t('imgTitle', { n: chart.top, kind: o.t('kind_' + chart.kind) }), inner), PAD, y, font(700, 46), C.text);

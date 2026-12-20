@@ -7590,11 +7590,18 @@ export type components = {
             /** @description Fleets of the member's older lists that arrived in the last 12 hours, as far as they share them */
             fleetHistory: components["schemas"]["FleetMovement"][];
         };
+        /** @description Key of the universe in the public battle chart routes: the game's universe id (e.g. `8`), the hub's universe slug only for a universe without one or whose id another universe shares */
+        BattleChartUniverseKey: string;
+        /** @description The game's universe id (from the public battle hall or the game URL `/uniN/`), null when unknown */
+        BattleChartGameUni: number | null;
+        /** @description The universe's name as the game configures it (e.g. `Universe 8` or a speed universe's own name; the game does not translate it), null until the public battle hall showed it (then name it from `gameUni`) */
+        BattleChartUniverseName: string | null;
         BattleChartUniverses: {
-            /** @description Universes with entries in their public battle hall (farewell battles not counted); running ones first, the default first among them */
+            /** @description Universes with entries in their public battle hall (farewell battles not counted); running ones first, newer game universes before older ones. Named as the game names them, never with the hub's own name. */
             universes: {
-                slug: string;
-                name: string;
+                key: components["schemas"]["BattleChartUniverseKey"];
+                gameUni: components["schemas"]["BattleChartGameUni"];
+                name: components["schemas"]["BattleChartUniverseName"];
                 /** @description End of the universe (epoch seconds) */
                 endedAt: number | null;
                 /** @description Battles of the public hall archived for the universe */
@@ -7605,8 +7612,9 @@ export type components = {
         };
         BattleChart: {
             universe: {
-                slug: string;
-                name: string;
+                key: components["schemas"]["BattleChartUniverseKey"];
+                gameUni: components["schemas"]["BattleChartGameUni"];
+                name: components["schemas"]["BattleChartUniverseName"];
                 endedAt: number | null;
             };
             /** @enum {string} */
@@ -7788,8 +7796,8 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description Universe slug (e.g. `u8`) */
-                uni: components["parameters"]["Uni"];
+                /** @description The universe's `key` from the list (the game's universe id, e.g. `8`) */
+                uni: string;
             };
             cookie?: never;
         };
