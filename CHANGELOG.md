@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-20
 
+- Battle report charts: the image dialog has a switch "With source" next to copy and save; switched off, the image
+  ends without the footer below the divider (the tool's address and the source). The choice is remembered.
 - Battle report charts: universes are named as the game names them (the universe select of the public battle hall,
   e.g. `Universe 8` or a speed universe's own name; else `Universe N` in the page language from the game's id), no
   longer with the hub's own (internal) name and slug.

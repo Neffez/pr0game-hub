@@ -158,6 +158,8 @@ export interface ImageOptions {
   date: (epoch: number) => string;
   /** where the image comes from (host and path of the tool) */
   site: string;
+  /** the footer below the divider (the tool's address and the source); default on */
+  source?: boolean;
 }
 
 export const IMAGE_WIDTH = 1200;
@@ -262,7 +264,8 @@ export function drawChart(ctx: Ctx2D, chart: Chart, o: ImageOptions, draw = true
     y = list(y);
   }
 
-  /* footer */
+  /* footer: the tool's address and the source, unless left out */
+  if (o.source === false) return y + PAD;
   y += 28;
   if (draw) {
     ctx.fillStyle = C.border;
