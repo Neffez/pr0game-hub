@@ -25,12 +25,13 @@ const row = (rank: number, rid: string, a: string, d: string, time: string, unit
       `<span class="${result === 'a' ? 'colorNegative' : 'colorPositive'}">${d}</span>`) +
   `</a></td><td>${time}</td><td>${units}</td></tr>`;
 /** The universe select of the public page (a game with several universes): the game's own, untranslated names. */
-const uniSelect = (url: string) =>
-  url.includes('beta.')
-    ? ''
-    : `<form id="stats"><select name="universe" id="universe" class="changeUni"><option value="7">Universum 7</option>` +
-      (url.includes('/april/') ? '<option value="8">Universe 8</option><option value="9" selected="selected">April Uni</option>' : '<option value="8" selected="selected">Universe 8</option>') +
-      '</select></form>';
+const UNI_NAMES: Record<number, string> = { 1: 'Universum 1', 3: 'Universum 3', 7: 'Universum 7', 8: 'Universe 8', 9: 'April Uni' };
+const uniSelect = (url: string) => {
+  if (url.includes('beta.')) return '';
+  const id = url.includes('/april/') ? 9 : Number(url.match(/\/uni(\d+)/)?.[1] ?? 8);
+  const options = Object.entries(UNI_NAMES).map(([v, n]) => `<option value="${v}"${Number(v) === id ? ' selected="selected"' : ''}>${n}</option>`);
+  return `<form id="stats"><select name="universe" id="universe" class="changeUni">${options.join('')}</select></form>`;
+};
 const page = (rows: string[], url = '') =>
   `<html><head><title>Battle Hall</title></head><body id="battleHall">${uniSelect(url)}<table><tr><th>Platz</th><th>Besitzer</th><th>Datum</th><th>Einheiten</th></tr>${rows.join('')}` +
   `<tr><td colspan="4"><p>Legende</p></td></tr></table></body></html>`;
@@ -95,14 +96,14 @@ describe('public battle charts', () => {
 
     const list = (await get('')).json();
     // named as the game names it (its universe select), not with the hub's own name or slug
-    expect(list.universes).toEqual([{ key: '8', gameUni: 8, name: 'Universe 8', endedAt: null, battles: 4, updatedAt: expect.any(Number) }]);
+    expect(list.universes).toEqual([{ key: '8', gameUni: 8, server: null, name: 'Universe 8', endedAt: null, battles: 4, updatedAt: expect.any(Number) }]);
   });
 
   it('answers the top places of a universe without login, farewell battles left out', async () => {
     const res = await get('/8');
     expect(res.statusCode).toBe(200);
     const chart = res.json();
-    expect(chart).toMatchObject({ universe: { key: '8', gameUni: 8, name: 'Universe 8', endedAt: null }, kind: 'single', period: 'all', top: 3, draws: false });
+    expect(chart).toMatchObject({ universe: { key: '8', gameUni: 8, server: null, name: 'Universe 8', endedAt: null }, kind: 'single', period: 'all', top: 3, draws: false });
     expect(chart.entries.map((e: any) => [e.rank, e.reportId, e.units])).toEqual([
       [1, ids.big, 9000000],
       [2, ids.old, 8000000],
@@ -199,29 +200,53 @@ describe('public battle charts', () => {
     expect(db.prepare('SELECT report_status FROM battle_hall WHERE group_id = ? AND report_id = ?').pluck().get(group, REPORT)).toBe('archived');
   });
 
-  it('names universes as the game does, the key falling back to the hub slug only without a unique game id', async () => {
+  it('names universes as the game does, other game servers with their server, the hub slug only without a unique key', async () => {
     const create = async (slug: string, name: string, gameUrl: string) => {
       await app.inject({ method: 'POST', url: '/hub/api/admin/universes', headers: admin, payload: { slug, name } });
       await app.inject({ method: 'PUT', url: `/hub/api/admin/universes/${slug}`, headers: admin, payload: { settings: { gameUrl } } });
     };
     // a speed universe with its own name, its id only in the page's select
     await create('apr', 'Hub intern April', 'https://pr0game.com/april/');
-    // another server with the same universe id and no select: the id from the URL, no name
+    await create('u1', 'Hub intern 1', 'https://pr0game.com/uni1/');
+    // the test system: same id and name as the game's universe 1, told apart by its server
+    await create('t1', 'Hub intern Test', 'https://test.pr0game.com/uni1/');
+    // another server without the select: the id from the URL, no name
     await create('b8', 'Hub intern Beta', 'https://beta.pr0game.com/uni8/');
+    // two universes of the hub on the same game universe: their slugs
+    await create('x1', 'Hub intern X1', 'https://www.pr0game.com/uni3/');
+    await create('x2', 'Hub intern X2', 'https://pr0game.com/uni3');
     await pollBattleHall(db, log, fetcherOf(hall));
     const list = (await get('')).json().universes;
-    expect(list.map((u: any) => [u.key, u.gameUni, u.name])).toEqual([
-      ['9', 9, 'April Uni'],
-      ['b8', 8, null],
-      ['u8', 8, 'Universe 8'],
+    expect(list.map((u: any) => [u.key, u.gameUni, u.server, u.name])).toEqual([
+      ['9', 9, null, 'April Uni'],
+      ['8', 8, null, 'Universe 8'],
+      ['x1', 3, null, 'Universum 3'],
+      ['x2', 3, null, 'Universum 3'],
+      ['1', 1, null, 'Universum 1'],
+      ['beta-8', 8, 'beta', null],
+      ['test-1', 1, 'test', 'Universum 1'],
     ]);
-    expect(JSON.stringify(list)).not.toMatch(/Hub intern|Universum 8/);
-    expect((await get('/9')).json().universe).toEqual({ key: '9', gameUni: 9, name: 'April Uni', endedAt: null });
-    expect((await get('/b8')).json().universe).toEqual({ key: 'b8', gameUni: 8, name: null, endedAt: null });
-    expect((await get('/8')).statusCode).toBe(404);
+    expect(JSON.stringify(list)).not.toMatch(/Hub intern|u8|"t1"/);
+    expect((await get('/9')).json().universe).toEqual({ key: '9', gameUni: 9, server: null, name: 'April Uni', endedAt: null });
+    expect((await get('/test-1')).json().universe).toEqual({ key: 'test-1', gameUni: 1, server: 'test', name: 'Universum 1', endedAt: null });
+    expect((await get('/beta-8')).json().universe).toEqual({ key: 'beta-8', gameUni: 8, server: 'beta', name: null, endedAt: null });
+    expect((await get('/x2')).json().universe.key).toBe('x2');
+    expect((await get('/3')).statusCode).toBe(404);
+    expect((await get('/t1')).statusCode).toBe(404);
     // a page without the select keeps the name seen before
     db.prepare("UPDATE universes SET settings = json_set(settings, '$.gameUrl', 'https://beta.pr0game.com/april/') WHERE slug = 'apr'").run();
     await pollBattleHall(db, log, fetcherOf(hall));
-    expect((await get('/9')).json().universe.name).toBe('April Uni');
+    expect((await get('/beta-9')).json().universe).toMatchObject({ gameUni: 9, server: 'beta', name: 'April Uni' });
+  });
+
+  it('tells the game server from the game URL', async () => {
+    const { gameServer } = await import('../src/repo/publicBattleHall.js');
+    expect(gameServer('https://pr0game.com/uni8/')).toBeNull();
+    expect(gameServer('https://www.pr0game.com/uni8/')).toBeNull();
+    expect(gameServer('https://test.pr0game.com/uni1/')).toBe('test');
+    expect(gameServer('https://TEST.pr0game.com')).toBe('test');
+    expect(gameServer('https://pr0game.example.org/uni1/')).toBe('pr0game.example.org');
+    expect(gameServer('')).toBeNull();
+    expect(gameServer(null)).toBeNull();
   });
 });

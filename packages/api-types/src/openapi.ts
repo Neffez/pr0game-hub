@@ -7590,17 +7590,20 @@ export type components = {
             /** @description Fleets of the member's older lists that arrived in the last 12 hours, as far as they share them */
             fleetHistory: components["schemas"]["FleetMovement"][];
         };
-        /** @description Key of the universe in the public battle chart routes: the game's universe id (e.g. `8`), the hub's universe slug only for a universe without one or whose id another universe shares */
+        /** @description Key of the universe in the public battle chart routes: the game's universe id (e.g. `8`), on another game server prefixed with it (`test-1` on the test system test.pr0game.com); the hub's universe slug only for a universe without an id or whose key another universe shares */
         BattleChartUniverseKey: string;
         /** @description The game's universe id (from the public battle hall or the game URL `/uniN/`), null when unknown */
         BattleChartGameUni: number | null;
+        /** @description The game server when it is not the game's own host pr0game.com: the subdomain of pr0game.com (`test` for the test system test.pr0game.com), else the whole host. Its universes have the same ids and names as the game's own, so name them with it (e.g. `Universum 1 · test system`). */
+        BattleChartGameServer: string | null;
         /** @description The universe's name as the game configures it (e.g. `Universe 8` or a speed universe's own name; the game does not translate it), null until the public battle hall showed it (then name it from `gameUni`) */
         BattleChartUniverseName: string | null;
         BattleChartUniverses: {
-            /** @description Universes with entries in their public battle hall (farewell battles not counted); running ones first, newer game universes before older ones. Named as the game names them, never with the hub's own name. */
+            /** @description Universes with entries in their public battle hall (farewell battles not counted); running ones first, the game's own server first, newer game universes before older ones. Named as the game names them, never with the hub's own name. */
             universes: {
                 key: components["schemas"]["BattleChartUniverseKey"];
                 gameUni: components["schemas"]["BattleChartGameUni"];
+                server: components["schemas"]["BattleChartGameServer"];
                 name: components["schemas"]["BattleChartUniverseName"];
                 /** @description End of the universe (epoch seconds) */
                 endedAt: number | null;
@@ -7614,6 +7617,7 @@ export type components = {
             universe: {
                 key: components["schemas"]["BattleChartUniverseKey"];
                 gameUni: components["schemas"]["BattleChartGameUni"];
+                server: components["schemas"]["BattleChartGameServer"];
                 name: components["schemas"]["BattleChartUniverseName"];
                 endedAt: number | null;
             };

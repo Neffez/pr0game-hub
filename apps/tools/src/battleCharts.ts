@@ -166,10 +166,12 @@ export const IMAGE_WIDTH = 1200;
 
 /**
  * A universe as the game names it: its configured name (not translated by the game, e.g. "Universe 8" or a speed
- * universe's own name), else "Universe N" in the page language from the game's id, else its key.
+ * universe's own name), else "Universe N" in the page language from the game's id, else its key. A universe of
+ * another game server gets the server: the test system (test.pr0game.com) in the page language, any other as it is.
  */
-export function uniName(u: Pick<ChartUniverse, 'key' | 'gameUni' | 'name'>, t: ImageOptions['t']): string {
-  return u.name || (u.gameUni != null ? t('uniN', { n: u.gameUni }) : u.key);
+export function uniName(u: Pick<ChartUniverse, 'key' | 'gameUni' | 'server' | 'name'>, t: ImageOptions['t']): string {
+  const name = u.name || (u.gameUni != null ? t('uniN', { n: u.gameUni }) : u.key);
+  return u.server ? `${name} · ${u.server === 'test' ? t('testServer') : u.server}` : name;
 }
 const PAD = 56;
 const SANS = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
