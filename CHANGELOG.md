@@ -6,9 +6,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 - Dependencies: `@fastify/static` 10 → 11 in the server. Its new default no longer serves dotfiles; the web app's
   build has none, so nothing changes.
-- Dependencies: minor and patch updates (Vite 8.4.2, Vitest 5.1.2, Vue 3.5.47, vue-router 5.7, vue-i18n 11.4.29,
-  vue-tsc 3.4, @vitejs/plugin-vue 6.1, Chart.js 4.6.3, Fastify 5.12.9, @fastify/compress 9.3.1, fflate 0.8.4,
-  @types/node 24.19.5) with the matching lockfile, merged with the current main.
+- Dependencies: minor and patch updates (Vite 8.4.4, Vitest 5.1.2, Vue 3.5.47, vue-router 5.7, vue-i18n 11.5,
+  vue-tsc 3.4, @vitejs/plugin-vue 6.1, Chart.js 4.6.3, Fastify 5.12.10, @fastify/compress 9.4, @fastify/cookie
+  11.1.6, tsx 4.23.16, fflate 0.8.4, @types/node 24.19.5) with the matching lockfile.
 - Battle report charts (`/battle-report-charts/` in the tools): the biggest battles of a universe's public battle
   hall as single charts (one player won alone, attacking or defending, against one or more) and album charts (the
   winning side had several players: a won ACS attack or ACS defense), top 3 on a podium, top 5 and top 10 as a list,
