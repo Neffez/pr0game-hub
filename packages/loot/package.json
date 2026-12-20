@@ -20,11 +20,11 @@
   "dependencies": {
     "@pr0hub/core": "workspace:*",
     "@pr0hub/flight": "workspace:*",
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.4"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "files": [
     "dist"

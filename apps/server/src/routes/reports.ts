@@ -1,9 +1,13 @@
+import { unitCost } from '@pr0hub/core/units';
+import { pirateBasePosition } from '@pr0hub/core/universe';
 import type { FastifyInstance } from 'fastify';
 import { HttpError } from '../auth.js';
 import type { DB } from '../db.js';
+import { isDebrisProbe } from '../repo/debris.js';
 import { ownCoords } from '../repo/empire.js';
 import { fleetSavesBetween } from '../repo/fleetSave.js';
 import { memberPlayers } from '../repo/members.js';
+import { defended, memberNames } from '../repo/rank.js';
 import { battleHallParticipantFilter, Players } from '../repo/players.js';
 import { latestScores } from '../repo/stats.js';
 import { clampInt, contextOf, DISPLAY, range, type Q } from './util.js';
@@ -15,6 +19,26 @@ import { hubActivity } from '../repo/hubActivity.js';
 
 export function reportsRoutes(app: FastifyInstance, db: DB) {
   const ctxOf = contextOf(db);
+
+  /** Recycling reports of the members in a time range at the positions `where` selects, and their sums per member. */
+  const recyclingIn = (groupId: number, from: number, to: number, where: string, ...args: unknown[]) => {
+    const recycling = db
+      .prepare(
+        `SELECT r.*, ${DISPLAY} AS username FROM recycle_reports r LEFT JOIN users u ON u.id = r.user_id
+         WHERE r.group_id = ? AND COALESCE(r.time, r.created_at) BETWEEN ? AND ? AND ${where} ORDER BY COALESCE(r.time, r.created_at) DESC`,
+      )
+      .all(groupId, from, to, ...args) as any[];
+    const perUser = new Map<number | null, any>();
+    for (const r of recycling) {
+      const e = perUser.get(r.user_id) ?? { userId: r.user_id, username: r.username, runs: 0, metal: 0, crystal: 0, left: 0 };
+      e.runs++;
+      e.metal += r.metal;
+      e.crystal += r.crystal;
+      e.left += Math.max(0, r.total_metal - r.metal) + Math.max(0, r.total_crystal - r.crystal);
+      perUser.set(r.user_id, e);
+    }
+    return { recycling, recyclePerUser: perUser };
+  };
 
   /**
    * Archived battle hall reports, 100 per page; sort by units or date, filter by participant. Farewell battles
@@ -139,7 +163,19 @@ export function reportsRoutes(app: FastifyInstance, db: DB) {
          ORDER BY COALESCE(b.time, b.created_at) DESC`,
       )
       .all(ctx.groupId, from, to, ctx.universe.settings.positions) as any[];
-    const raids = rows.map((r) => ({ ...r, defense: own.get(r.user_id)?.has(`${r.g}:${r.s}:${r.p}`) ?? false }));
+    // a fleet holding at someone else's planet defends it: the member's side in the stored combat report decides
+    const names = memberNames(db, ctx);
+    const fleetsOf = db.prepare('SELECT fleets FROM combat_reports WHERE group_id = ? AND report_id = ?').pluck();
+    const battles = rows.map((r) => {
+      const json = r.report_id && r.user_id != null ? (fleetsOf.get(ctx.groupId, r.report_id) as string | undefined) : undefined;
+      const atOwn = own.get(r.user_id)?.has(`${r.g}:${r.s}:${r.p}`) ?? false;
+      return { ...r, defense: defended(json ? JSON.parse(json) : null, names.get(r.user_id) ?? new Set(), atOwn) };
+    });
+
+    // an attack with a single espionage probe only leaves a debris field, so recyclers can start before the real
+    // attack hits: no raid, neither listed nor counted
+    const probeCost = (unitCost(210, catalogOfGroup(db, ctx.groupId)) ?? []).reduce((a, b) => a + b, 0);
+    const raids = battles.filter((r) => r.defense || !isDebrisProbe(r, probeCost));
 
     const perUser = new Map<number | null, any>();
     for (const r of raids.filter((x) => !x.defense)) {
@@ -152,21 +188,7 @@ export function reportsRoutes(app: FastifyInstance, db: DB) {
       e.debris += r.debris_metal + r.debris_crystal;
       perUser.set(r.user_id, e);
     }
-    const recycling = db
-      .prepare(
-        `SELECT r.*, ${DISPLAY} AS username FROM recycle_reports r LEFT JOIN users u ON u.id = r.user_id
-         WHERE r.group_id = ? AND COALESCE(r.time, r.created_at) BETWEEN ? AND ? ORDER BY COALESCE(r.time, r.created_at) DESC`,
-      )
-      .all(ctx.groupId, from, to) as any[];
-    const recyclePerUser = new Map<number | null, any>();
-    for (const r of recycling) {
-      const e = recyclePerUser.get(r.user_id) ?? { userId: r.user_id, username: r.username, runs: 0, metal: 0, crystal: 0, left: 0 };
-      e.runs++;
-      e.metal += r.metal;
-      e.crystal += r.crystal;
-      e.left += Math.max(0, r.total_metal - r.metal) + Math.max(0, r.total_crystal - r.crystal);
-      recyclePerUser.set(r.user_id, e);
-    }
+    const { recycling, recyclePerUser } = recyclingIn(ctx.groupId, from, to, 'r.p <= ?', ctx.universe.settings.positions);
     // interplanetary missile impacts: the member fired them (their planet the start) or was hit (their planet the
     // target); without a known planet the member's copy counts as their attack
     const players = memberPlayers(db, ctx);
@@ -207,6 +229,47 @@ export function reportsRoutes(app: FastifyInstance, db: DB) {
       from, to, perUser: [...perUser.values()], reports: raids.slice(0, 500),
       recyclePerUser: [...recyclePerUser.values()], recycling: recycling.slice(0, 500),
       missilePerUser: [...missilePerUser.values()], missiles: missiles.slice(0, 500),
+    };
+  });
+
+  /**
+   * Pirate base raids of the members (PvE, kept out of the raid statistics): the fights at the pirate base position
+   * with loot, losses and destroyed defense per member, and the recycling of its debris.
+   */
+  app.get<{ Params: { uni: string }; Querystring: Q }>('/api/:uni/pirate-raids', async (req) => {
+    const ctx = ctxOf(req);
+    const { from, to } = range(req.query);
+    const position = pirateBasePosition(ctx.universe.settings);
+    const reports = (
+      db
+        .prepare(
+          `SELECT b.*, ${DISPLAY} AS username,
+             EXISTS (SELECT 1 FROM combat_reports c WHERE c.group_id = b.group_id AND c.report_id = b.report_id) AS archived
+           FROM battle_reports b LEFT JOIN users u ON u.id = b.user_id
+           WHERE b.group_id = ? AND COALESCE(b.time, b.created_at) BETWEEN ? AND ? AND b.p = ?
+           ORDER BY COALESCE(b.time, b.created_at) DESC`,
+        )
+        .all(ctx.groupId, from, to, position) as any[]
+    ).map((r) => ({ ...r, defense: false }));
+    const perUser = new Map<number | null, any>();
+    for (const r of reports) {
+      const e = perUser.get(r.user_id) ?? {
+        userId: r.user_id, username: r.username, raids: 0, wins: 0, metal: 0, crystal: 0, deuterium: 0, lost: 0, destroyed: 0, debris: 0,
+      };
+      e.raids++;
+      if (r.outcome === 'win') e.wins++;
+      e.metal += r.loot_metal;
+      e.crystal += r.loot_crystal;
+      e.deuterium += r.loot_deuterium;
+      e.lost += r.lost_attacker;
+      e.destroyed += r.lost_defender;
+      e.debris += r.debris_metal + r.debris_crystal;
+      perUser.set(r.user_id, e);
+    }
+    const { recycling, recyclePerUser } = recyclingIn(ctx.groupId, from, to, 'r.p = ?', position);
+    return {
+      from, to, position, perUser: [...perUser.values()], reports: reports.slice(0, 500),
+      recyclePerUser: [...recyclePerUser.values()], recycling: recycling.slice(0, 500),
     };
   });
 

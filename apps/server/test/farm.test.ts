@@ -121,6 +121,24 @@ describe('farm finder', () => {
     expect(target.espionage).toBeNull();
   });
 
+  it('leaves out planets deleted since the report (empty in a newer galaxy view)', async () => {
+    const view = db.prepare('INSERT INTO galaxy_views (group_id, g, s, seen_at) VALUES (?, ?, ?, ?)');
+    // deleted: the system was seen without the planet after the report
+    spy(1, 104, 7, ids.Farm, t - 600, { 900: { 901: 1, 902: 1, 903: 1 } });
+    view.run(group, 1, 104, t - 60);
+    // seen empty before the report only: colonized meanwhile, kept
+    spy(1, 105, 7, ids.Farm, t - 600, { 900: { 901: 1, 902: 1, 903: 1 } });
+    view.run(group, 1, 105, t - 3600);
+    try {
+      const systems = (await farm()).targets.map((x: any) => x.s);
+      expect(systems).not.toContain(104);
+      expect(systems).toContain(105);
+    } finally {
+      db.prepare('DELETE FROM spy_reports WHERE group_id = ? AND s IN (104, 105)').run(group);
+      db.prepare('DELETE FROM galaxy_views WHERE group_id = ? AND s IN (104, 105)').run(group);
+    }
+  });
+
   it('looks further back on request', async () => {
     expect((await farm('?days=30')).targets).toHaveLength(4);
   });

@@ -16,6 +16,7 @@ const imperium = {
         {
           name: 'Ares', coords: { g: 1, s: 100, p: 12 }, type: 'planet', values: { 1: 20, 22: 5 },
           resources: { 901: 100_000, 902: 50_000, 903: 10_000, 911: 120 }, perHour: { 901: 36_000, 902: 18_000, 903: 3_600 },
+          energyLoss: { 901: 523 }, energyEfficiency: 93.18, satellitesNeeded: 7,
         },
       ],
       research: {},
@@ -108,6 +109,12 @@ describe('empire page', () => {
     expect(row).toContain('Enemy [FEI]');
     expect(row).toContain('1:104:3');
     expect(row).toContain('4 von 8 Systemen');
+  });
+
+  it('shows what missing energy costs', () => {
+    const cell = [...root.querySelectorAll('.table-wrap tbody tr:first-child td')].at(-1)!;
+    expect(cell.getAttribute('title')).toBe('Energieeffizienz: 93,18 %\nVerlust durch fehlende Energie: 523 Metall/h\nBenötigte Solarsatelliten: 7');
+    expect(cell.textContent).toContain('+7 ');
   });
 
   it('ticks resources, queues and fleets every second without rendering the page again', async () => {

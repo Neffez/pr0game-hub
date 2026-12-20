@@ -107,8 +107,10 @@ export function conversations(db: DB, ctx: GroupContext, messages: StoredMessage
   // conversations: same participants, joined by the game's threads
   const convs = new Union();
   const participants = parsed.map(({ from, to }) => [...new Set([from, ...to].map((x) => people.find(x.key)))].sort());
+  // a message naming only one person (a sent copy without recipients) joins its conversation by its thread alone
+  const convKey = (i: number) => (participants[i].length > 1 ? `k:${participants[i].join('|')}` : `m:${parsed[i].m.id}`);
   parsed.forEach(({ m }, i) => {
-    const k = `k:${participants[i].join('|')}`;
+    const k = convKey(i);
     for (const t of m.threads) convs.union(k, `t:${t}`);
   });
 
@@ -126,7 +128,7 @@ export function conversations(db: DB, ctx: GroupContext, messages: StoredMessage
 
   const byId = new Map<string, { conv: Conversation; people: Set<string> }>();
   const out: ConversationMessage[] = parsed.map(({ m, from, to }, i) => {
-    const id = fnv1a(convs.find(`k:${participants[i].join('|')}`));
+    const id = fnv1a(convs.find(convKey(i)));
     let c = byId.get(id);
     if (!c) byId.set(id, (c = { conv: { id, parties: [], count: 0, last: m.time }, people: new Set() }));
     c.conv.count++;

@@ -5,7 +5,7 @@ process.env.WEB_DIR = '/nonexistent';
 const { buildApp } = await import('../src/app.js');
 const { openDb } = await import('../src/db.js');
 const { hashPassword } = await import('../src/auth.js');
-const { empireFleetPoints, ranksAt, realUnits, withBalance } = await import('../src/repo/rank.js');
+const { defended, empireFleetPoints, memberSide, ranksAt, realUnits, withBalance } =await import('../src/repo/rank.js');
 const { resolveGroup, getUniverse } = await import('../src/context.js');
 
 const db = openDb(':memory:');
@@ -174,6 +174,42 @@ describe('rank badge', () => {
     expect(realUnits(fleets, 0, new Set(['carol']), 120_000)).toEqual({ destroyed: 48_000, lost: 0 });
     expect(realUnits(fleets, 0, new Set(['bob']), 120_000)).toEqual({ destroyed: 72_000, lost: 20_000 });
     expect(realUnits(fleets, 0, new Set(['nobody']), 120_000)).toBeNull();
+  });
+
+  it('takes the side from the combat report: a fleet holding at an ally\'s planet defends it', () => {
+    const fleets: [number, string, [number, number, number][]][] = [
+      [0, 'Enemy2', [[204, 1000, 0]]],
+      [1, 'Friend', [[202, 10, 10]]],
+      [1, 'Erin', [[204, 10, 5]]],
+    ];
+    expect(memberSide(fleets, new Set(['erin']))).toBe(1);
+    expect(memberSide(fleets, new Set(['enemy2']))).toBe(0);
+    expect(memberSide(fleets, new Set(['nobody']))).toBeNull();
+    expect(defended(fleets, new Set(['erin']), false)).toBe(true);
+    expect(defended(null, new Set(['erin']), true)).toBe(true);
+    expect(defended(null, new Set(['erin']), false)).toBe(false);
+
+    // erin holds at the ally's planet 1:1:3, the enemy attacks and loses 4,000,000; erin's fleet loses 5 light fighters
+    const erin = db.prepare("SELECT id FROM users WHERE username = 'erin'").pluck().get() as number;
+    db.prepare(
+      `INSERT INTO combat_reports (group_id, report_id, time, winner, rounds, lost_attacker, lost_defender, debris_metal, debris_crystal, fleets)
+       VALUES (?, 'hold1', ?, 'defender', 6, 4000000, 20000, 0, 0, ?)`,
+    ).run(group, T + 20, JSON.stringify(fleets));
+    const row = db
+      .prepare(
+        `INSERT INTO battle_reports (group_id, user_id, dedupe_key, report_id, time, g, s, p, planet_type, outcome, lost_attacker, lost_defender,
+           loot_metal, loot_crystal, loot_deuterium, debris_metal, debris_crystal, created_at)
+         VALUES (?, ?, 'hold1', 'hold1', ?, 1, 1, 3, 'planet', 'win', 4000000, 20000, 0, 0, 0, 0, 0, ?)`,
+      )
+      .run(group, erin, T + 20, T + 20);
+    try {
+      const e = ranksAt(db, ctx(), [erin], [T + 10_000]).get(T + 10_000)!.get(erin)!;
+      // own losses 5 × 4000; destroyed in the share of erin's 40,000 of the defenders' 80,000
+      expect(e.values).toMatchObject({ unitsLost: 20_000, unitsDestroyed: 2_000_000, resources: 0, playersAttacked: 0 });
+    } finally {
+      db.prepare('DELETE FROM battle_reports WHERE id = ?').run(row.lastInsertRowid);
+      db.prepare("DELETE FROM combat_reports WHERE group_id = ? AND report_id = 'hold1'").run(group);
+    }
   });
 
   it('starts from the player card and adds the battles after it', () => {

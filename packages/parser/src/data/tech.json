@@ -87,6 +87,9 @@
     "409": "Gigantische Schildkuppel",
     "410": "Gravitonkanone",
     "411": "Orbitale Verteidigungsplattform",
+    "412": "Bunker",
+    "413": "Titan Laser",
+    "414": "Köder",
     "500": "Raketen",
     "502": "Abfangrakete",
     "503": "Interplanetarrakete",
@@ -138,7 +141,10 @@
     "408": "Gr. Schildkuppel",
     "409": "Gig. Schildkuppel",
     "410": "Gravitonenkanone",
-    "411": "Orb. VerPla"
+    "411": "Orb. VerPla",
+    "412": "Bunker",
+    "413": "Titan Laser",
+    "414": "Köder"
   },
   "en": {
     "0": "Buildings",
@@ -228,6 +234,9 @@
     "409": "Atmospheric Shield",
     "410": "Gravitons Cannon",
     "411": "Orbital Defence Platform",
+    "412": "Bunker",
+    "413": "Titan Laser",
+    "414": "Decoy",
     "500": "Missiles",
     "502": "Interceptor",
     "503": "Interplanetary missiles",
@@ -279,7 +288,10 @@
     "408": "Large Shield Dome",
     "409": "Atmospheric Shield",
     "410": "Gravitons Cannon",
-    "411": "Orbital Defence Platform"
+    "411": "Orbital Defence Platform",
+    "412": "Bunker",
+    "413": "Titan Laser",
+    "414": "Decoy"
   },
   "pi": {
     "0": "Gebäude",
@@ -353,6 +365,10 @@
     "226": "Kolossaler Schlachttransporter",
     "227": "Perlentaucher",
     "228": "Omega-Recycler",
+    "229": "Seeschlange",
+    "230": "Kaperfahrer",
+    "231": "Galeone",
+    "232": "Bombarde",
     "400": "Verteidigungsanlagen",
     "401": "12-Pfünder",
     "402": "Balliste",
@@ -365,6 +381,9 @@
     "409": "Gigantische Schildkuppel",
     "410": "Gravitonkanone",
     "411": "Orbitale Verteidigungsplattform",
+    "412": "Bunker",
+    "413": "Titan Laser",
+    "414": "Köder",
     "500": "Bomben",
     "502": "Löschvorrichtung",
     "503": "Brandbombe",
@@ -402,6 +421,10 @@
     "226": "Kolossaler Schlachttransporter",
     "227": "Perlentaucher",
     "228": "Omega-Recycler",
+    "229": "Seeschlange",
+    "230": "Kaperfahrer",
+    "231": "Galeone",
+    "232": "Bombarde",
     "401": "12-Pfünder",
     "402": "Balliste",
     "403": "Feuerballiste",
@@ -412,6 +435,9 @@
     "408": "Steinwall",
     "409": "Gig. Schildkuppel",
     "410": "Gravitonenkanone",
-    "411": "Orb. VerPla"
+    "411": "Orb. VerPla",
+    "412": "Bunker",
+    "413": "Titan Laser",
+    "414": "Köder"
   }
 }

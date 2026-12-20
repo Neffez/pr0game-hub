@@ -8,6 +8,11 @@ import { likeTerm } from './sql.js';
 export const placeholderPlayer = (ingameId: number) => `Spieler #${ingameId}`;
 export const placeholderAlliance = (ingameId: number) => `Allianz #${ingameId}`;
 
+/** Status JSON without weak (`noob`) and strong, which are relative to the member who synced; order kept. */
+export function absoluteStatus(json: string): string {
+  return JSON.stringify((JSON.parse(json) as string[]).filter((f) => f !== 'noob' && f !== 'strong'));
+}
+
 /**
  * Players and alliances of a group: found by in-game id or (former) name, created while syncing. The sync and
  * the routes resolve names through this, so both treat aliases and upper/lower case the same.
@@ -146,7 +151,11 @@ export class Players {
     // Older data pasted later must not overwrite the current status.
     if (cur.status === json || cur.last_seen > seenAt) return;
     this.db.prepare('UPDATE players SET status = ? WHERE id = ?').run(json, playerId);
-    this.db.prepare('INSERT INTO player_status_log (player_id, status, seen_at) VALUES (?, ?, ?)').run(playerId, json, seenAt);
+    // weak and strong depend on the points of the member who synced, so only the other flags are history
+    const logged = absoluteStatus(json);
+    if (logged !== absoluteStatus(cur.status)) {
+      this.db.prepare('INSERT INTO player_status_log (player_id, status, seen_at) VALUES (?, ?, ?)').run(playerId, logged, seenAt);
+    }
     // newly in or out of vacation mode; a player seen for the first time now had no known status before
     const was = (JSON.parse(cur.status) as string[]).includes('vacation');
     const is = status.includes('vacation');

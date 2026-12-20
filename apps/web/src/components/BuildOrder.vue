@@ -16,7 +16,7 @@ import { useClock } from '../clock';
 import { useLoader, useSelectFocused, useStored, useUni } from '../composables';
 import { dateTime, fmt, name, short } from '../format';
 import { tables, useLiveReload } from '../live';
-import { draftOf, draftValid, transportOf, type TransportDraft } from '../buildOrderTransport';
+import { draftOf, draftValid, targetsFor, transportOf, type TransportDraft } from '../buildOrderTransport';
 import { prodDraftOf, prodDraftValid, prodOf, type ProdDraft } from '../buildOrderProd';
 import BuildOrderAutoPlan from './BuildOrderAutoPlan.vue';
 import BuildOrderImport from './BuildOrderImport.vue';
@@ -327,8 +327,10 @@ const addValid = computed(() =>
 
 // transport steps
 const trDraft = ref<TransportDraft>(draftOf());
-/** planets a transport can fly to: the other ones of the build order and the hub, planned ones included */
-const trTargets = computed(() => hubAll.value.planets.map((p) => p.key).filter((k) => k !== planetKey.value));
+/** planets a transport can fly to: the other ones of the build order and the hub, planned ones included (see targetsFor) */
+const allTargets = computed(() => hubAll.value.planets.map((p) => p.key));
+const trTargets = computed(() => targetsFor(trDraft.value.mission, planetKey.value, allTargets.value));
+const editTargets = computed(() => targetsFor(editDraft.value.mission, planetKey.value, allTargets.value));
 watch([trTargets, addKind], () => {
   if (!trTargets.value.includes(trDraft.value.target ?? '')) trDraft.value.target = trTargets.value[0] ?? null;
 }, { immediate: true });
@@ -706,7 +708,7 @@ function onDrop(i: number) {
           <div v-if="r.step.kind === 'transport' && transportInfo(r.step.transport!)" class="small faint bo-times">{{ transportInfo(r.step.transport!) }}</div>
           <form v-if="editId === r.step.id" class="bo-add small" @submit.prevent="saveEdit(r.index)">
             <BuildOrderTransportFields
-              v-if="r.step.kind === 'transport'" v-model="editDraft" :targets="trTargets" :label="planetLabel"
+              v-if="r.step.kind === 'transport'" v-model="editDraft" :targets="editTargets" :label="planetLabel"
               :no-ships="!editOriginal?.ships" :no-target="editOriginal?.target == null" :auto-speed="r.result?.speed"
             />
             <BuildOrderProdFields v-else-if="r.step.kind === 'prod'" v-model="editProd" />

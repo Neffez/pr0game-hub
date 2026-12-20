@@ -269,6 +269,12 @@ export interface EmpirePlanet {
   perHour?: Record<number, number>;
   /** production setting of the mines in percent per resource 901-903 (with "Produktion /h", page source only) */
   production?: Record<number, number>;
+  /** production per hour lost to missing energy, 901-903 (positive; only resources that lose some) */
+  energyLoss?: Record<number, number>;
+  /** energy efficiency in percent (only below 100 %) */
+  energyEfficiency?: number;
+  /** solar satellites needed to cover the missing energy (only when energy is short) */
+  satellitesNeeded?: number;
   /** building in the queue (⬆): element and target level */
   building?: { id: number; level: number } | null;
   /** ships/defense in the shipyard queue (⬆): element -> amount */
@@ -532,6 +538,11 @@ export interface CombatFleet {
   /** element id -> amount before the battle / after the last round */
   start: Record<number, number>;
   end: Record<number, number>;
+  /**
+   * defence of the attacked planet repaired after the battle (element id -> structures, every defence type it had,
+   * 0 when none was repaired); the structures lost are start - end - repaired
+   */
+  repaired?: Record<number, number>;
 }
 
 /** Battle report page (compact: participants, fleets before/after, outcome). */
@@ -545,7 +556,7 @@ export interface CombatReportRecord {
   rounds: number;
   lost: { attacker: number; defender: number };
   debris: { metal: number; crystal: number };
-  /** attacked planet or moon (first defender), null when the page hides the coordinates */
+  /** attacked planet or moon (last defender: fleets holding there come first), null when the page hides the coordinates */
   target: { coords: Coords; type: 'planet' | 'moon' } | null;
   /** resources the attackers captured (all fleets together; 0 when the attacker did not win) */
   loot: { metal: number; crystal: number; deuterium: number };

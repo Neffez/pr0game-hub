@@ -31,7 +31,7 @@ Deine Expedition fand Schiffe.
 Es wurden folgende Schiffe gefunden:
 Kleiner Transporter: 12
 Leichter Jäger: 3
-Logbuch Nachtrag: bla
+Logbuch Nachtrag des Kommunikationsoffiziers: bla
 Kleine Schiffsfunde
 Expeditionberichte
 Flottenhauptquartier

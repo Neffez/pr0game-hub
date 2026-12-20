@@ -50,6 +50,10 @@ beforeAll(async () => {
   db.prepare("INSERT INTO stat_snapshots (group_id, who, type, stat_time) VALUES (?, 'player', 1, ?)").run(group, t);
   const snap = db.prepare('SELECT id FROM stat_snapshots WHERE group_id = ?').pluck().get(group);
   db.prepare('INSERT INTO player_scores (snapshot_id, player_id, type, stat_time, points, rank) VALUES (?, ?, 1, ?, ?, 1), (?, ?, 1, ?, ?, 2)').run(snap, foe, t, 500, snap, big, t, 90000);
+  for (const [type, foePoints, bigPoints] of [[2, 100, 20000], [4, 300, 40000]]) {
+    const id = db.prepare("INSERT INTO stat_snapshots (group_id, who, type, stat_time) VALUES (?, 'player', ?, ?)").run(group, type, t).lastInsertRowid;
+    db.prepare('INSERT INTO player_scores (snapshot_id, player_id, type, stat_time, points, rank) VALUES (?, ?, ?, ?, ?, 2), (?, ?, ?, ?, ?, 1)').run(id, foe, type, t, foePoints, id, big, type, t, bigPoints);
+  }
 });
 
 describe('colonization planner (C-5)', () => {
@@ -76,6 +80,14 @@ describe('colonization planner (C-5)', () => {
     expect(sys.free).not.toContain(5);
     expect(sys.free).toHaveLength(14);
     expect(res.systems.find((x: any) => x.g === 1 && x.s === 110).seen).toBe(t);
+  });
+
+  it('splits the points into economy per planet and fleet per player', async () => {
+    const by = Object.fromEntries((await call()).systems.map((x: any) => [`${x.g}:${x.s}`, x]));
+    // Foe: 300 building points on 15 planets, one of them here; Big: 40000 on two planets in different systems
+    expect(by['1:110']).toMatchObject({ targetEconomy: 300, systemEconomy: 20, targetFleet: 100, systemFleet: 100 });
+    expect(by['3:200']).toMatchObject({ targetEconomy: 20000, systemEconomy: 20000, systemFleet: 20000 });
+    expect(by['2:52']).toMatchObject({ targetEconomy: 0, targetFleet: 0 });
   });
 
   it('counts within the chosen range only', async () => {

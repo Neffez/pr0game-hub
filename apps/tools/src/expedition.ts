@@ -60,8 +60,10 @@ export interface ExpoState {
   speed: number;
   /** night expedition: back no earlier than this local time ("HH:MM"); hold and speed are chosen for it */
   night: string | null;
-  /** other expeditions to the target position within the last 24 hours */
+  /** expeditions of other players to the target position within the last 24 hours */
   traffic: number;
+  /** target systems flown to in turn (the own repeated waves deplete each of them) */
+  systems: number;
   /** resource find chances in percent (game config), deuterium the rest */
   metalChance: number;
   crystalChance: number;
@@ -93,6 +95,7 @@ export const emptyState = (): ExpoState => ({
   speed: 100,
   night: null,
   traffic: 0,
+  systems: 1,
   metalChance: 50,
   crystalChance: 33,
   research: {},
@@ -138,6 +141,7 @@ export function cleanState(raw: unknown): ExpoState {
   if (r.speed !== undefined) s.speed = Math.round(int(r.speed, 10, 100) / 10) * 10;
   s.night = typeof r.night === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.night) ? r.night : null;
   s.traffic = int(r.traffic, 0, 999);
+  if (r.systems !== undefined) s.systems = int(r.systems, 1, 99);
   if (r.metalChance !== undefined) s.metalChance = int(r.metalChance, 0, 100);
   if (r.crystalChance !== undefined) s.crystalChance = int(r.crystalChance, 0, 100 - s.metalChance);
   if (r.research && typeof r.research === 'object') {
@@ -196,6 +200,7 @@ export function encodeHash(s: ExpoState, uni: Record<string, number> = {}): stri
   if (s.speed !== 100) p.set('sp', String(s.speed));
   if (s.night) p.set('n', s.night.replace(':', ''));
   if (s.traffic) p.set('tr', String(s.traffic));
+  if (s.systems !== 1) p.set('sy', String(s.systems));
   if (s.metalChance !== 50 || s.crystalChance !== 33) p.set('rc', `${s.metalChance}.${s.crystalChance}`);
   const research = fleetText(s.research);
   if (research) p.set('r', research);
@@ -229,6 +234,7 @@ export function applyHash(s: ExpoState, hash: string): boolean {
     speed: p.get('sp') ?? 100,
     night: p.get('n') ? `${p.get('n')!.slice(0, 2)}:${p.get('n')!.slice(2, 4)}` : null,
     traffic: p.get('tr') ?? 0,
+    systems: p.get('sy') ?? 1,
     metalChance: mc,
     crystalChance: cc,
     research,
@@ -295,13 +301,17 @@ export interface ToolUni extends UniSettings {
   big_shields: number;
 }
 
-/** Expedition settings of the state (the full deck: the long-run average). */
+/**
+ * Expedition settings of the state (the full deck: the long-run average). The fleet flies again whenever it is back
+ * (a night expedition once a day), `slots` expeditions at once, so its own earlier waves count to the depletion.
+ */
 export function expoSettings(s: ExpoState, u: ToolUni, units: UnitCatalog = activeUnits()): ExpoSettings {
   return {
     topPoints: s.topPoints,
     metalChance: s.metalChance,
     crystalChance: s.crystalChance,
     traffic: s.traffic + 1,
+    repeat: { others: s.traffic, wave: s.slots, systems: s.systems, ...(s.night ? { wavesPerDay: 1 } : {}) },
     rates: { metal: Number(u.rate_metal) || 1, crystal: Number(u.rate_crystal) || 1 },
     units,
   };

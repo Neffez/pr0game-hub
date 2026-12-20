@@ -28,6 +28,7 @@ import {
   shipCap,
   shipFind,
   stayHours,
+  steadyDepletion,
   waveDepletion,
   type Fleet,
   type Trip,
@@ -298,6 +299,30 @@ describe('plan', () => {
     expect(waveDepletion(9, 2)).toBeCloseTo((0 + 25 / 101) / 2, 9);
     const fleet: Fleet = { 210: 1, 207: 1, 203: 200 };
     expect(evaluate(fleet, { ...settings, depleted: 0.5 }, TRIP).depleted).toBe(0.5);
+  });
+
+  it('counts the depletion of its own repeated waves', () => {
+    // 12 waves a day of one expedition: the 11 earlier ones and this one, 25 % from the 11th
+    expect(steadyDepletion(0, 1, 12)).toEqual({ depleted: 25 / 101, traffic: 12 });
+    expect(steadyDepletion(0, 1, 10).depleted).toBe(0);
+    // 10.5 waves: half the time 10, half the time 11 expeditions
+    expect(steadyDepletion(0, 1, 10.5).depleted).toBeCloseTo(0.5 * (25 / 101), 9);
+    // fewer than one wave a day: only the wave itself and the others
+    expect(steadyDepletion(9, 2, 0.5).depleted).toBeCloseTo(waveDepletion(9, 2), 9);
+
+    const fleet: Fleet = { 210: 1, 207: 1, 203: 200 };
+    // about an hour away: well over 10 waves a day
+    const trip: Trip = { oneWay: 900, stay: 1800, fuel: 0 };
+    const once = evaluate(fleet, settings, trip);
+    const fast = evaluate(fleet, { ...settings, repeat: { others: 0, wave: 1 } }, trip);
+    expect(once.depleted).toBe(0);
+    expect(fast.depleted).toBeGreaterThan(0);
+    expect(fast.traffic).toBeGreaterThan(10);
+    expect(fast.events.reduce((s, x) => s + x.chance, 0)).toBeCloseTo(1, 9);
+    expect(fast.perHour).toBeLessThan(once.perHour);
+    // two systems in turn halve the waves per system; one wave a day (night) stays below the limit
+    expect(evaluate(fleet, { ...settings, repeat: { others: 0, wave: 1, systems: 3 } }, trip).depleted).toBe(0);
+    expect(evaluate(fleet, { ...settings, repeat: { others: 5, wave: 3, wavesPerDay: 1 } }, trip).depleted).toBe(0);
   });
 });
 

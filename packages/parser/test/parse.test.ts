@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { computeDeck, DEFAULT_DECK, estimateMarketRate, isPhalanxText, localToEpoch, nearestClock, parseFleetsText, parsePage, phalanxPosition, type DeckEvent } from '../src/index.js';
-import { isCombatSimulation, parseCombatReportText, parseRecycleReportsText } from '../src/combat.js';
+import { attackedFleet, isCombatSimulation, parseCombatReportText, parseRecycleReportsText } from '../src/combat.js';
 import { elementPoints, idByName, idByShortName, sectionPoints } from '../src/tech.js';
+import { _internal } from '../src/parsers/messages.js';
 import { unitCatalog } from '../src/units.js';
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
@@ -323,6 +324,36 @@ describe('battle hall', () => {
   });
 });
 
+describe('battle hall with living legends', () => {
+  it('tells the winner despite the golden names', () => {
+    const gold = (html: string, ...players: string[]) => players.reduce((h, n) => h.replace(n, `<span class=legend-name>${n}</span>`), html);
+    const plain = parsePage({ text: fixture('battlehall.html') }).records[0];
+    expect(parsePage({ text: gold(fixture('battlehall.html'), 'Urinaal', 'pUsteblUme', 'Anda', 'Magglish') }).records[0]).toEqual(plain);
+  });
+});
+
+describe('expedition logbook', () => {
+  it('takes only the logbook of an officer for a probe, not the logbook of a story', () => {
+    const depletion = (line: string) =>
+      _internal.parseExpeditionText(`Expeditionsbericht der Flotte von Heim [1:2:3] bei [1:2:16]:
+
+${line}
+
+Langsame Expeditionen - Faktor 5`, null, null)!.depletion;
+    for (const line of [
+      'Logbucheintrag Captain Janeway: Eine hochentwickelte Lebensform hat uns teleportiert.',
+      'Logbuch des Captains: Ein Händler hat uns ein Geschenk gemacht.',
+      'Deine Expedition hat ein Schiff gefunden, dessen Logbuch mit dem Eintrag "Nur kurz Zigaretten holen" endet.',
+      'Your expedition found a ship whose logbook ends with the entry "Just popping out for cigarettes".',
+    ]) expect(depletion(line), line).toBeNull();
+    for (const line of [
+      'Logbuch Nachtrag des Kommunikationsoffiziers: x', 'Eintrag aus dem Logbuch des Kommunikationsoffiziers: x', 'Logbucheintrag des Kommunikationsoffiziers: x',
+      'Logbuch Nachtrag des ersten Offiziers: x', 'Logbuch Nachtrag des Maschinenoffiziers: x', 'Logbuch Nachtrag des ersten Maats: x',
+      "Entry from the communications officer's logbook: x", 'Logbook entry of the communication officer: x',
+    ]) expect(depletion(line), line).toBe('none');
+  });
+});
+
 describe('battle hall farewells', () => {
   it('reads the farewell filter of the page', () => {
     const select = (v: number) =>
@@ -391,6 +422,24 @@ describe('combat report', () => {
     expect(r!.fleets.find((f) => f.side === 'defender')).toMatchObject({ name: 'Hustensaftdealer', from: { coords: { g: 3, s: 195, p: 5 }, type: 'moon' }, start: { 202: 136, 227: 303 }, end: { 202: 0, 227: 0 } });
     // pasted as text when syncing
     expect(parsePage({ text })).toMatchObject({ pageType: 'combatReport', records: [{ reportId: null, loot: { crystal: 1343846 } }] });
+  });
+
+  it('takes the last defender of a hold as the attacked planet, with the defence it repaired', () => {
+    const r = parseCombatReportText(fixture('combat-report-hold-de.txt'), null)!;
+    // the fleet holding there is listed first, the planet last
+    expect(r.target).toEqual({ coords: { g: 2, s: 82, p: 12 }, type: 'planet' });
+    expect(attackedFleet(r)?.name).toBe('Owner');
+    const [holder, owner] = r.fleets.filter((f) => f.side === 'defender');
+    expect(holder).toMatchObject({ name: 'Holder', from: { coords: { g: 2, s: 194, p: 11 } }, end: { 204: 79, 207: 107 } });
+    expect(holder.repaired).toBeUndefined();
+    expect(owner).toMatchObject({ start: { 212: 12, 401: 1, 402: 74, 404: 4, 412: 8 }, end: { 212: 12, 401: 1, 402: 62, 404: 4, 412: 7 } });
+    // every defence type, 0 where nothing was repaired
+    expect(owner.repaired).toEqual({ 401: 0, 402: 9, 404: 0, 412: 1 });
+    // without the repair table nothing counts as repaired
+    const plain = parseCombatReportText(fixture('combat-report-hold-de.txt').replace(/Die Verteidigungsanlangen[\s\S]*?Ehrenpunkte/, 'Ehrenpunkte'), null)!;
+    expect(attackedFleet(plain)?.repaired).toEqual({ 401: 0, 402: 0, 404: 0, 412: 0 });
+    // a simulation's planet is its first defender
+    expect(attackedFleet(parseCombatReportText(fixture('combat-sim-de.txt'), null)!)?.name).toBe('Verteidiger Nr.1');
   });
 
   it('reads a shared battle simulation with research levels from the percentages', () => {
@@ -724,6 +773,27 @@ describe('galaxy + empire', () => {
     expect(rec.flyingShips).toEqual({ 203: 214 });
     expect(rec.pageTime).toBe('2026-10-21 13:43:45');
     expect(rec.active).toEqual({ coords: { g: 1, s: 100, p: 12 }, type: 'planet', storage: { 901: 4325000, 902: 2350000, 903: 2350000 } });
+  });
+
+  it('reads production lost to missing energy, efficiency and needed satellites of the empire page', () => {
+    const parse = (html: string) => (parsePage({ html }).records[0] as any);
+    const rec = parse(fixture('empire-energy.html'));
+    const [a, b, c] = rec.planets;
+    expect(rec.planets.map((p: any) => [p.name, p.type])).toEqual([['Alpha', 'planet'], ['Beta', 'planet'], ['Gamma', 'planet']]);
+    expect(a).toMatchObject({ temp: -26, resources: { 901: 169686, 903: 150610, 911: 37 }, perHour: { 901: 6645, 903: 1046 }, production: { 901: 100, 903: 70 }, building: { id: 1, level: 19 } });
+    for (const k of ['energyLoss', 'energyEfficiency', 'satellitesNeeded']) expect(a).not.toHaveProperty(k);
+    expect(b).toMatchObject({ perHour: { 901: 7187, 903: 1163 }, energyLoss: { 901: 523, 903: 85 }, energyEfficiency: 93.18, satellitesNeeded: 7, values: { 1: 19, 212: 12 } });
+    expect(c).toMatchObject({ production: { 901: 100, 903: 40 }, energyLoss: { 901: 106, 903: 10 }, energyEfficiency: 98.61, satellitesNeeded: 3, values: { 212: 2 } });
+    expect(rec.flying).toEqual({ 901: 4963, 903: 700 });
+    expect(rec.researchQueue).toMatchObject({ id: 124, level: 9, coords: { g: 1, s: 262, p: 11 } });
+    // "Produktion /h" hidden: the loss is no production
+    const hidden = parse(fixture('empire-energy.html').replace(/<br><span\s{5,}class="[^>]*>[^<]*<\/span>/g, ''));
+    expect(hidden.planets[1].perHour).toBeUndefined();
+    expect(hidden.planets[1].energyLoss).toEqual({ 901: 523, 903: 85 });
+    // negative production (fusion reactor) stays production
+    const negative = parse(fixture('empire-energy.html').replace(/1\.163 \/h/, '-1.163 /h').replace(/687 \/h/, '-687 /h'));
+    expect(negative.planets[1]).toMatchObject({ perHour: { 903: -1163 }, energyLoss: { 903: 85 } });
+    expect(negative.planets[2]).toMatchObject({ perHour: { 903: -687 }, production: { 903: 40 }, energyLoss: { 903: 10 } });
   });
 
   it('parses empire', () => {

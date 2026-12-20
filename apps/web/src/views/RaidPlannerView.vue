@@ -11,6 +11,7 @@ import LootSettlementList from '../components/LootSettlementList.vue';
 import PageHeader from '../components/PageHeader.vue';
 import PlanTargetForm from '../components/PlanTargetForm.vue';
 import PlayerLink from '../components/PlayerLink.vue';
+import PirateRaidStats from '../components/PirateRaidStats.vue';
 import RaidStats from '../components/RaidStats.vue';
 import Section from '../components/Section.vue';
 import Sheet from '../components/Sheet.vue';
@@ -36,8 +37,8 @@ const { t, uni, now, attacks, ownAttacks, loaded, error, current, past, run, cla
 const route = useRoute();
 const router = useRouter();
 
-/** plans, the attacks and holds to settle, or the raid statistics (link: ?tab=settlements / stats) */
-const TABS = ['plans', 'settlements', 'stats'] as const;
+/** plans, the attacks and holds to settle, the raid statistics or the pirate base raids (link: ?tab=settlements / stats / pirates) */
+const TABS = ['plans', 'settlements', 'stats', 'pirates'] as const;
 type PlannerTab = (typeof TABS)[number];
 const storedTab = useStored<PlannerTab>('raidPlanner.tab', 'plans');
 const tab = computed<PlannerTab>({
@@ -90,7 +91,7 @@ async function create() {
   if (!body) return void (error.value = t('plans.formInvalid'));
   let id = 0;
   const ok = await run(async () => {
-    const res = await uniApi<Schema<'ClaimedPlan'>>(uni.value, '/plans', { body });
+    const res = await uniApi<Schema<'ClaimedPlan'>>(uni.value, '/plans', { body: { ...body, mission: form.draft.mission } });
     claimedInfo(res);
     id = res.id;
   }, t('plans.toast.created'));
@@ -133,17 +134,19 @@ const delay = (p: AttackPlan) => (rp.exact(p) ? (rp.views.value.get(p.id)?.acs?.
 
 <template>
   <PageHeader :title="t('nav.raids')" tour="raids">
-    <template #hint><Hint>{{ tab === 'stats' ? t('raids.hint') : tab === 'settlements' ? t('plans.hintSettlements') : t('plans.hint') }}</Hint></template>
+    <template #hint><Hint>{{ tab === 'stats' ? t('raids.hint') : tab === 'pirates' ? t('pirateRaids.pageHint') : tab === 'settlements' ? t('plans.hintSettlements') : t('plans.hint') }}</Hint></template>
     <CsvButton v-if="tab === 'settlements' || tab === 'stats'" :dataset="tab === 'settlements' ? 'settlements' : 'battle-reports'" />
   </PageHeader>
   <div class="seg tab-seg">
     <button data-tour="raids-tab-plans" :class="{ active: tab === 'plans' }" @click="tab = 'plans'">{{ t('plans.tabPlans') }}</button>
     <button data-tour="raids-tab-settlements" :class="{ active: tab === 'settlements' }" @click="tab = 'settlements'">{{ t('plans.tabSettlements') }}</button>
     <button data-tour="raids-tab-stats" :class="{ active: tab === 'stats' }" @click="tab = 'stats'">{{ t('plans.tabStats') }}</button>
+    <button data-tour="raids-tab-pirates" :class="{ active: tab === 'pirates' }" @click="tab = 'pirates'">{{ t('plans.tabPirates') }}</button>
   </div>
 
   <LootSettlementList v-if="tab === 'settlements'" />
   <RaidStats v-else-if="tab === 'stats'" />
+  <PirateRaidStats v-else-if="tab === 'pirates'" />
   <template v-else>
     <!-- actions above the content like in the settlements tab -->
     <div class="row plan-actions" style="margin-bottom: 12px">
@@ -304,8 +307,12 @@ const delay = (p: AttackPlan) => (rp.exact(p) ? (rp.views.value.get(p.id)?.acs?.
 
   <Sheet v-model="form.open" :title="t('plans.new')">
     <div class="plan-form">
+      <div class="seg mission-seg" role="group" :aria-label="t('plans.mission')">
+        <button type="button" :class="{ active: form.draft.mission === 'attack' }" :aria-pressed="form.draft.mission === 'attack'" @click="form.draft.mission = 'attack'">{{ t('loot.attack') }}</button>
+        <button type="button" :class="{ active: form.draft.mission === 'hold' }" :aria-pressed="form.draft.mission === 'hold'" @click="form.draft.mission = 'hold'">{{ t('hold.badge') }}</button>
+      </div>
       <PlanTargetForm v-model="form.draft" />
-      <p class="muted small">{{ t('plans.createHint') }}</p>
+      <p class="muted small">{{ t(form.draft.mission === 'hold' ? 'hold.createHint' : 'plans.createHint') }}</p>
     </div>
     <template #footer>
       <button @click="form.open = false">{{ t('plans.cancelForm') }}</button>
@@ -356,6 +363,7 @@ const delay = (p: AttackPlan) => (rp.exact(p) ? (rp.views.value.get(p.id)?.acs?.
 .badge.st-launched { color: var(--pos); }
 .badge.st-cancelled { color: var(--faint); }
 .plan-form { display: flex; flex-direction: column; gap: 10px; }
+.mission-seg { align-self: flex-start; }
 .plan-form p, .phalanx-form p { margin: 0; }
 .phalanx-form { display: flex; flex-direction: column; gap: 8px; }
 .phalanx-form textarea { width: 100%; font-size: 12px; }

@@ -153,7 +153,7 @@ export function moveUnits(order: BuildOrder, moves: UnitMove[], keepSince: numbe
 export interface OwnFleet {
   from: string;
   to: string | null;
-  /** game mission id (3 transport, 4 deploy) */
+  /** game mission id (3 transport, 4 deploy, 7 colonize, 8 recycle) */
   mission: number | null;
   resources: Record<string, number>;
   /** arrival at the target (epoch seconds) */
@@ -164,6 +164,8 @@ export interface OwnFleet {
 const KEPT_DONE: Step['kind'][] = ['ship', 'defense', 'research'];
 /** game mission id of a colonization */
 const MISSION_COLONIZE = 7;
+/** game mission id of recycling a debris field */
+const MISSION_RECYCLE = 8;
 /** Transports must bring at least this share of each resource of the step. */
 const TRANSPORT_SHARE = 0.9;
 /** Production settings match within this (the game has steps of 10 %). */
@@ -182,6 +184,7 @@ function earliestArrival(t: TransportSettings): number {
 /**
  * Production and transport steps the synced pages show as done: the empire page's production setting of the mines
  * equals the step's, an own transport or deployment from the planet to the step's target with (about) its resources
+ * (a recycling step: an own recycling flight to the debris field at the target's position)
  * arrived or is on its way, after the step was added (`added`, else `since`: the import) and not before the step's set
  * time (departure or arrival). Ship, defense and research steps the hub's levels reach are returned too, so they stay
  * done. Only steps whose earlier steps on the planet are all done, queued or skipped count, in list order; each fleet
@@ -198,8 +201,10 @@ export function detectDone(order: BuildOrder, hub: HubState, fleets: OwnFleet[],
     const t = s.transport!;
     // a colonization flies to the coordinates the planned planet will have
     const c = order.planned?.[t.target!]?.coords;
-    const to = c ? `${c.g}:${c.s}:${c.p}:planet` : t.target;
-    const missions = t.mission === 'colonize' ? [MISSION_COLONIZE] : [3, 4];
+    let to = c ? `${c.g}:${c.s}:${c.p}:planet` : t.target;
+    // recycling flies to the debris field at the target's position
+    if (t.mission === 'recycle' && to) to = `${to.split(':').slice(0, 3).join(':')}:debris`;
+    const missions = t.mission === 'colonize' ? [MISSION_COLONIZE] : t.mission === 'recycle' ? [MISSION_RECYCLE] : [3, 4];
     const after = Math.max(since, s.added ?? since, earliestArrival(t));
     const fleet = sorted.find(
       (f) =>

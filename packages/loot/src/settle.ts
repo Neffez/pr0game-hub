@@ -159,10 +159,18 @@ function settlement(input: SettlementInput): SettlementResult {
       }),
     ),
   );
+  // the helpers' recycler deuterium (if refunded) in metal and crystal at market rates (`deficitMetalShare` in metal):
+  // they hold only what they recycled, so the refund lowers what they hand over instead of a delivery of deuterium
+  const metalShare = Math.min(1, Math.max(0, settings.deficitMetalShare));
   const helperParts = helpers.map((h) => {
     const r = recycled.get(h.id)!;
     const keep = Math.min(MAX_HELPER_KEEP, Math.max(0, h.keepPct)) / 100;
-    return round({ m: r.m * keep, k: r.k * keep, d: settings.helperDeut ? Math.max(0, h.recDeut ?? 0) : 0 });
+    const deut = settings.helperDeut ? Math.max(0, h.recDeut ?? 0) / rate(settings.rates, 'd') : 0;
+    return round({
+      m: r.m * keep + deut * metalShare * rate(settings.rates, 'm'),
+      k: r.k * keep + deut * (1 - metalShare) * rate(settings.rates, 'k'),
+      d: 0,
+    });
   });
 
   // helpers first (they keep their part), then the participants, scaled down alike when the pot is worth less

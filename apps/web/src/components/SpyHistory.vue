@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { Schema } from '../apiTypes';
 import { useI18n } from 'vue-i18n';
 import { useMobile, useUni } from '../composables';
 import ActionMenu, { type MenuItem } from './ActionMenu.vue';
+import ResourceHints from './ResourceHints.vue';
 import Hint from './Hint.vue';
+import FleetSaveReturn from './FleetSaveReturn.vue';
 import { mergeFleetSaves } from '@pr0hub/core/production';
 import {
   battleSimLink, clockTime, distance, duration, flightCalcLink, fmt, fmtSigned, ipmCalcLink, ipmStart, name, SECTIONS, simLinks, timeWithAge, type Coords3, type SimFleet,
@@ -87,7 +89,7 @@ const simMenu = computed<MenuItem[]>(() => {
  * Fleet save traces: reports whose metal and crystal both point to the same second as the last time the planet was
  * emptied (server `fleetSave`), newest first. Reports taken during the same save narrow its departure to what all of
  * them allow (`mergeFleetSaves`). Each links to the flight calculator with the planet as start, the departure and the
- * player's drives, to work out when the saved fleet is back.
+ * player's drives, and opens the return of the saved fleet to an assumed target (`FleetSaveReturn`).
  */
 const FLEET_SAVES_SHOWN = 5;
 type Saved = SpyReport & { fleetSave: NonNullable<SpyReport['fleetSave']> };
@@ -110,10 +112,19 @@ const fleetSaves = computed(() => {
         to: m.to,
         count: m.items.length,
         deuterium: m.items.find((i) => i.report.fleetSave.deuterium != null)?.report.fleetSave.deuterium ?? null,
+        playerId: m.items.find((i) => i.report.player_id != null)?.report.player_id ?? null,
+        research,
         href: flightCalcLink(u, props.target!, null, research, { m: 'flight', dep: m.from, mis: 'none' }),
       };
     });
 });
+/** reports whose fleet save shows its return */
+const returnOpen = ref(new Set<number>());
+const toggleReturn = (id: number) => {
+  const next = new Set(returnOpen.value);
+  if (!next.delete(id)) next.add(id);
+  returnOpen.value = next;
+};
 const clock = (epoch: number) => clockTime(new Date(epoch * 1000), true);
 const saveTitle = (s: NonNullable<SpyReport['fleetSave']>) =>
   [
@@ -121,6 +132,9 @@ const saveTitle = (s: NonNullable<SpyReport['fleetSave']>) =>
     t('spyHistory.fleetSaveSources', { buildings: timeWithAge(s.buildingsTime) }),
     s.researchTime ? t('spyHistory.fleetSaveResearch', { time: timeWithAge(s.researchTime) }) : t('spyHistory.fleetSaveNoResearch'),
   ].join('\n');
+
+/** A hint about missing resources is shown: they may never have been produced (mines turned down), so say so. */
+const hintCaveat = computed(() => props.reports.some((r) => r.resourceChange?.hints.some((h) => h !== 'arrival')));
 
 /** IPM calculator with the newest report: defense, interceptors (of the planet for a moon) and armour, own research. */
 const ipm = computed(() => {
@@ -159,27 +173,40 @@ const ipm = computed(() => {
     </p>
     <div v-if="fleetSaves.length" class="card fs-card" data-tour="spy-fleetsave">
       <h3>{{ t('spyHistory.fleetSave') }} <Hint>{{ t('spyHistory.fleetSaveHint') }}</Hint></h3>
-      <div v-for="x in fleetSaves" :key="x.report.id" class="fs-row small" :title="saveTitle(x.save)">
-        <span v-if="x.to > x.from">
-          {{ t('spyHistory.fleetSaveBetween') }} <strong class="mono">{{ timeWithAge(x.from) }}</strong>
-          {{ t('spyHistory.fleetSaveAnd', { time: clock(x.to) }) }}
-        </span>
-        <span v-else>{{ t('spyHistory.fleetSaveAt') }} <strong class="mono">{{ timeWithAge(x.from) }}</strong></span>
-        <span class="muted">{{ t('spyHistory.fleetSaveBefore', { d: duration(x.report.report_time - x.to), time: timeWithAge(x.report.report_time) }) }}</span>
-        <span v-if="x.count > 1" class="muted">{{ t('spyHistory.fleetSaveReports', { n: x.count }) }}</span>
-        <span :class="x.deuterium ? 'pos' : 'muted'">
-          {{ x.deuterium === true ? t('spyHistory.fleetSaveDeut') : x.deuterium === false ? t('spyHistory.fleetSaveDeutUsed') : '' }}
-        </span>
-        <span v-if="x.save.researchTime == null" class="warn">{{ t('spyHistory.fleetSaveNoResearchShort') }}</span>
-        <a :href="x.href" target="_blank" rel="noopener">{{ t('spyHistory.fleetSaveCalc') }}</a>
-      </div>
+      <template v-for="x in fleetSaves" :key="x.report.id">
+        <div class="fs-row small" :title="saveTitle(x.save)">
+          <span v-if="x.to > x.from">
+            {{ t('spyHistory.fleetSaveBetween') }} <strong class="mono">{{ timeWithAge(x.from) }}</strong>
+            {{ t('spyHistory.fleetSaveAnd', { time: clock(x.to) }) }}
+          </span>
+          <span v-else>{{ t('spyHistory.fleetSaveAt') }} <strong class="mono">{{ timeWithAge(x.from) }}</strong></span>
+          <span class="muted">{{ t('spyHistory.fleetSaveBefore', { d: duration(x.report.report_time - x.to), time: timeWithAge(x.report.report_time) }) }}</span>
+          <span v-if="x.count > 1" class="muted">{{ t('spyHistory.fleetSaveReports', { n: x.count }) }}</span>
+          <span :class="x.deuterium ? 'pos' : 'muted'">
+            {{ x.deuterium === true ? t('spyHistory.fleetSaveDeut') : x.deuterium === false ? t('spyHistory.fleetSaveDeutUsed') : '' }}
+          </span>
+          <span v-if="x.save.researchTime == null" class="warn">{{ t('spyHistory.fleetSaveNoResearchShort') }}</span>
+          <a :href="x.href" target="_blank" rel="noopener">{{ t('spyHistory.fleetSaveCalc') }}</a>
+          <button class="link small" @click="toggleReturn(x.report.id)">
+            {{ returnOpen.has(x.report.id) ? t('spyHistory.fleetSaveReturnHide') : t('spyHistory.fleetSaveReturn') }}
+          </button>
+        </div>
+        <FleetSaveReturn
+          v-if="returnOpen.has(x.report.id)"
+          :from="target!"
+          :player-id="x.playerId"
+          :departure="{ from: x.from, to: x.to }"
+          :research="x.research"
+        />
+      </template>
     </div>
+    <p v-if="hintCaveat" class="small warn">{{ t('resourceHints.caveat') }}</p>
     <!-- mobile: per section one block per report, values as name/value list -->
     <template v-if="mobile">
       <div v-for="tbl in tables" :key="tbl.cls" class="card sh-card">
         <h3>{{ tbl.label }}</h3>
         <div v-for="(row, ri) in tbl.rows" :key="row.report.id" class="sh-report" :class="{ older: ri > 0 }">
-          <div class="small muted"><span class="mono">{{ timeWithAge(row.report.report_time) }}</span><template v-if="row.report.reporter"> · {{ row.report.reporter }}</template></div>
+          <div class="small muted"><span class="mono">{{ timeWithAge(row.report.report_time) }}</span><template v-if="row.report.reporter"> · {{ row.report.reporter }}</template> <ResourceHints v-if="tbl.cls === 900" :change="row.report.resourceChange" /></div>
           <div class="sh-grid small">
             <template v-for="(x, i) in row.values" :key="i">
               <div v-if="x.v || x.diff" :title="name(tbl.columns[i])">
@@ -205,7 +232,7 @@ const ipm = computed(() => {
         </thead>
         <tbody>
           <tr v-for="row in tbl.rows" :key="row.report.id">
-            <td class="small mono">{{ timeWithAge(row.report.report_time) }}</td>
+            <td class="small"><span class="mono">{{ timeWithAge(row.report.report_time) }}</span><div v-if="tbl.cls === 900 && row.report.resourceChange"><ResourceHints :change="row.report.resourceChange" /></div></td>
             <td class="small muted">{{ row.report.reporter ?? '–' }}</td>
             <td v-for="(x, i) in row.values" :key="i" class="num" :class="{ faint: !x.v }">
               {{ fmt(x.v) }}

@@ -168,15 +168,21 @@ body .wrap { max-width: 1440px; }
               <input id="targetIn" class="coord" type="text" autocomplete="off" placeholder="1:234">
             </div>
           </div>
-          <div class="grid3">
+          <div class="grid2">
             <div class="field">
               <div class="label-row"><label for="holdIn" data-t="hold">Hold time</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="holdTip"></button></div>
               <select id="holdIn"></select>
             </div>
             <div class="field"><label for="speedIn" data-t="speed">Speed</label><select id="speedIn"></select></div>
+          </div>
+          <div class="grid2">
             <div class="field">
-              <div class="label-row"><label for="trafficIn" data-t="traffic">Other expos (24 h)</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="trafficTip"></button></div>
+              <div class="label-row"><label for="trafficIn" data-t="traffic">Others’ expos (24 h)</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="trafficTip"></button></div>
               <input id="trafficIn" type="number" min="0" step="1" inputmode="numeric">
+            </div>
+            <div class="field">
+              <div class="label-row"><label for="systemsIn" data-t="systems">Target systems in turn</label><button type="button" class="tip" data-t-aria="info" aria-label="Info" data-t-tip="systemsTip"></button></div>
+              <input id="systemsIn" type="number" min="1" max="99" step="1" inputmode="numeric">
             </div>
           </div>
           <div class="field night-field">

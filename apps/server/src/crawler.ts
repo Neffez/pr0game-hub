@@ -1,8 +1,9 @@
 import { parsePage, withUnits, type CombatReportRecord } from '@pr0hub/core';
-import { catalogOfGroup } from './context.js';
+import { catalogOf } from './context.js';
 import { config } from './config.js';
 import type { DB } from './db.js';
 import { events } from './events.js';
+import { markPublicReport, storePublicReport } from './repo/publicBattleHall.js';
 import { storeCombatReport } from './store.js';
 
 type Log = { info: (o: object, m: string) => void; warn: (o: object, m: string) => void };
@@ -23,7 +24,8 @@ export const crawlerState = new Map<number, UniverseState>();
 export function resumeCrawler(db: DB) {
   crawlerState.clear();
   // failed reports get new tries; deleted ones ("gone") stay deleted
-  return db.prepare('UPDATE battle_hall SET report_tries = 0 WHERE report_status IS NULL AND report_tries >= ?').run(MAX_TRIES).changes;
+  const groups = db.prepare('UPDATE battle_hall SET report_tries = 0 WHERE report_status IS NULL AND report_tries >= ?').run(MAX_TRIES).changes;
+  return groups + db.prepare('UPDATE public_battle_hall SET report_tries = 0 WHERE report_status IS NULL AND report_tries >= ?').run(MAX_TRIES).changes;
 }
 
 function pause(universe: number, reason: string, log: Log) {
@@ -64,34 +66,43 @@ export function startCrawler(db: DB, log: Log) {
  * (game unreachable, its universe is paused).
  */
 export async function step(db: DB, log: Log, fetcher = fetch): Promise<'done' | 'idle' | 'transient'> {
-  // newest first: small reports of today are the ones the game deletes soonest;
+  // newest first: small reports of today are the ones the game deletes soonest; the halls of the groups and the
+  // universe's public hall (the public battle charts) alike;
   // universes without game URL are skipped until it is set, paused ones until their next attempt;
   // ended universes still get the reports of their battle hall archived (the hall poller adds no new entries there)
   const now = Date.now();
-  const paused = [...crawlerState].filter(([, s]) => s.stopped || s.nextAttempt > now).map(([id]) => id);
+  const paused = JSON.stringify([...crawlerState].filter(([, s]) => s.stopped || s.nextAttempt > now).map(([id]) => id));
   const job = db
     .prepare(
-      `SELECT h.group_id, h.report_id, h.time, u.id AS universe, u.settings FROM battle_hall h
-       JOIN groups g ON g.id = h.group_id JOIN universes u ON u.id = g.universe_id
-       WHERE h.report_status IS NULL AND h.report_tries < ${MAX_TRIES}
-         AND COALESCE(json_extract(u.settings, '$.gameUrl'), '') != ''
-         AND u.id NOT IN (SELECT value FROM json_each(?))
-         AND NOT EXISTS (SELECT 1 FROM combat_reports c WHERE c.group_id = h.group_id AND c.report_id = h.report_id)
-       ORDER BY h.time DESC LIMIT 1`,
+      `SELECT universe, report_id, settings, units FROM (
+         SELECT u.id AS universe, h.report_id, h.time, u.settings, u.units FROM battle_hall h
+         JOIN groups g ON g.id = h.group_id JOIN universes u ON u.id = g.universe_id
+         WHERE h.report_status IS NULL AND h.report_tries < ${MAX_TRIES}
+           AND COALESCE(json_extract(u.settings, '$.gameUrl'), '') != ''
+           AND u.id NOT IN (SELECT value FROM json_each(?))
+           AND NOT EXISTS (SELECT 1 FROM combat_reports c WHERE c.group_id = h.group_id AND c.report_id = h.report_id)
+         UNION ALL
+         SELECT u.id, p.report_id, p.time, u.settings, u.units FROM public_battle_hall p JOIN universes u ON u.id = p.universe_id
+         WHERE p.report_status IS NULL AND p.report_tries < ${MAX_TRIES}
+           AND COALESCE(json_extract(u.settings, '$.gameUrl'), '') != ''
+           AND u.id NOT IN (SELECT value FROM json_each(?))
+       ) ORDER BY time DESC LIMIT 1`,
     )
-    .get(JSON.stringify(paused)) as { group_id: number; report_id: string; time: number | null; universe: number; settings: string } | undefined;
+    .get(paused, paused) as { universe: number; report_id: string; settings: string; units: string | null } | undefined;
   if (!job) return 'idle';
   const gameUrl = String(JSON.parse(job.settings).gameUrl).replace(/\/?$/, '/');
-  // the same report in the hall of several alliances of the universe: fetched once, stored for each
+  // the same report in the hall of several alliances of the universe and its public hall: fetched once, stored for each
   const halls = db
     .prepare('SELECT h.group_id, h.time FROM battle_hall h JOIN groups g ON g.id = h.group_id WHERE g.universe_id = ? AND h.report_id = ?')
     .all(job.universe, job.report_id) as { group_id: number; time: number | null }[];
-  const mark = (status: string | null) => {
+  // only halls still waiting for the report: one that has it archived keeps it
+  const mark = (status: 'gone' | 'lost' | null) => {
     for (const h of halls) {
-      db.prepare('UPDATE battle_hall SET report_status = ?, report_tries = report_tries + 1 WHERE group_id = ? AND report_id = ?').run(
+      db.prepare('UPDATE battle_hall SET report_status = ?, report_tries = report_tries + 1 WHERE group_id = ? AND report_id = ? AND report_status IS NULL').run(
         status, h.group_id, job.report_id,
       );
     }
+    markPublicReport(db, job.universe, job.report_id, status);
   };
   const url = `${gameUrl}game.php?page=raport&raport=${job.report_id}`;
   const transient = (reason: string) => {
@@ -109,12 +120,17 @@ export async function step(db: DB, log: Log, fetcher = fetch): Promise<'done' | 
   }
   // the game answered with a report page: its universe is reachable again
   const done = () => (crawlerState.delete(job.universe), 'done' as const);
-  // all halls are groups of the same universe: one catalog
-  const units = catalogOfGroup(db, job.group_id);
+  // all halls are of the same universe: one catalog
+  const units = catalogOf({ units: job.units ? JSON.parse(job.units) : {} });
   const parsed = parsePage({ html, url, units }).records[0] as CombatReportRecord | undefined;
   if (parsed?.kind === 'combatReport') {
     // the hall time is the local game time; the public page shows UTC
-    const stored = withUnits(units, () => db.transaction(() => halls.filter((h) => storeCombatReport(db, h.group_id, parsed, h.time)))());
+    const stored = withUnits(units, () =>
+      db.transaction(() => {
+        storePublicReport(db, job.universe, job.report_id, parsed);
+        return halls.filter((h) => storeCombatReport(db, h.group_id, parsed, h.time));
+      })(),
+    );
     for (const h of stored) events.publish(h.group_id, { type: 'data', tables: ['combat_reports'] });
     log.info({ report: job.report_id }, 'battle report archived');
     return done();

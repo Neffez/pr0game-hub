@@ -8,6 +8,7 @@ import { parsePage, type HubRecord } from '@pr0hub/core';
 import { SETTING_KEYS } from '@pr0hub/core/universe';
 import { backfillDisplayNamesFromIngame } from './displayName.js';
 import { repairHostileSyncTimes } from './repo/hostileSyncTime.js';
+import { absoluteStatus } from './repo/players.js';
 import { countSync, galaxyFingerprint } from './repo/syncCount.js';
 
 export { backfillDisplayNamesFromIngame } from './displayName.js';
@@ -224,6 +225,27 @@ const DATA_MIGRATIONS: Record<string, (db: DB) => void> = {
   // raw syncs or the member's counted messages syncs, so a message synced after a missed day no longer fills it
   'js:hostile_spying_sync_time': (db) => {
     repairHostileSyncTimes(db);
+  },
+  // weak and strong are relative to the member who synced: the status history kept every switch between members of
+  // different strength. They leave the history, and entries that then repeat the one before go.
+  'js:status_log_without_relative_flags': (db) => {
+    const rows = db.prepare('SELECT rowid, player_id, status FROM player_status_log ORDER BY player_id, seen_at, rowid').all() as {
+      rowid: number;
+      player_id: number;
+      status: string;
+    }[];
+    const set = db.prepare('UPDATE player_status_log SET status = ? WHERE rowid = ?');
+    const drop = db.prepare('DELETE FROM player_status_log WHERE rowid = ?');
+    let player = 0;
+    let before = '[]';
+    for (const r of rows) {
+      // a player starts without flags
+      if (r.player_id !== player) [player, before] = [r.player_id, '[]'];
+      const status = absoluteStatus(r.status);
+      if (status === before) drop.run(r.rowid);
+      else if (status !== r.status) set.run(status, r.rowid);
+      before = status;
+    }
   },
 };
 

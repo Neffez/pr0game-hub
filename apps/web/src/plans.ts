@@ -252,6 +252,8 @@ export function fromLocalInput(value: string): number | null {
 
 /** Form values of a plan's target and time (new plan, or editing one). */
 export interface PlanDraft {
+  /** set when the plan is made, not changed later */
+  mission: AttackPlan['mission'];
   player: { id: number; name: string } | null;
   /** "g:s:p", empty while unknown */
   target: string;
@@ -265,11 +267,12 @@ export interface PlanDraft {
 }
 
 export function newDraft(now: number, target = '', type: 'planet' | 'moon' = 'planet'): PlanDraft {
-  return { player: null, target, type, precision: 'exact', date: toDateInput(now + 86400), time: toLocalInput(now + 3600), note: '' };
+  return { mission: 'attack', player: null, target, type, precision: 'exact', date: toDateInput(now + 86400), time: toLocalInput(now + 3600), note: '' };
 }
 
 export function draftOf(p: AttackPlan): PlanDraft {
   return {
+    mission: p.mission,
     player: p.player_id ? { id: p.player_id, name: p.player_name ?? '?' } : null,
     target: p.g != null ? `${p.g}:${p.s}:${p.p}` : '',
     type: p.planet_type,

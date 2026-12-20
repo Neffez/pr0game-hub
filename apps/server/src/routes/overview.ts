@@ -8,7 +8,7 @@ import { scoreEntry, SLOT, SLOT_TOLERANCE, SLOTS, statSlots, TOLERANCE, TYPES, W
 import { latestEmpire, latestEmpires } from '../repo/empire.js';
 import { latestMarketRate } from '../repo/market.js';
 import { sharedFleets } from '../repo/fleets.js';
-import { pointsStalls, stallSince } from '../repo/stats.js';
+import { pointsStalls, stallSince, stallUnlessProven } from '../repo/stats.js';
 import { memberPlayer, memberPlayers } from '../repo/members.js';
 import { latestScores } from '../repo/stats.js';
 import { ownSyncTimes, syncHints } from '../repo/syncHints.js';
@@ -145,10 +145,13 @@ export function overviewRoutes(app: FastifyInstance, db: DB) {
     const newestTotal = db.prepare("SELECT MAX(stat_time) FROM stat_snapshots WHERE group_id = ? AND who = 'player' AND type = 1").pluck().get(ctx.groupId) as number | null;
     const stalls = newestTotal == null ? new Map() : pointsStalls(db, ctx.groupId, { since: stallSince(ctx, newestTotal) });
     const inactive = inactivities(db, ctx);
-    const result = info.map((p) => ({
-      ...p, status: JSON.parse(p.status), aliases: JSON.parse(p.aliases), scores: players.get(p.id)?.scores ?? {}, points_stall: stalls.get(p.id) ?? null,
-      inactivity: inactive.get(p.id) ?? null,
-    }));
+    const result = info.map((p) => {
+      const inactivity = inactive.get(p.id) ?? null;
+      return {
+        ...p, status: JSON.parse(p.status), aliases: JSON.parse(p.aliases), scores: players.get(p.id)?.scores ?? {},
+        points_stall: stallUnlessProven(stalls.get(p.id), inactivity?.lastActive), inactivity,
+      };
+    });
 
     return { players: result, planets: planetRows(db, ctx), coverage: coverage(db, ctx), slots: sections[1] };
   });

@@ -130,31 +130,39 @@ const positions = computed(() => {
 });
 const occupied = computed(() => (system.value?.rows ?? []).filter((r) => r.player_id).length);
 
-/** What the bar height of the strip shows: occupied positions or the summed total points of the players there. */
-const stripMode = useStored<'planets' | 'points'>('browse.stripMode', 'planets');
-const maxPoints = computed(() => Math.max(0, ...Object.values(strip.value?.points ?? {})));
+/** What the bar height of the strip shows: occupied positions economy (building points per planet) or fleet points. */
+const stripMode = useStored<'planets' | 'economy' | 'fleet'>('browse.stripMode', 'planets');
+// stored by older versions: total points
+if ((stripMode.value as string) === 'points') stripMode.value = 'economy';
+const maxPoints = computed(() => (stripMode.value === 'planets' ? 0 : Math.max(0, ...Object.values(strip.value?.[stripMode.value] ?? {}))));
 const stripCells = computed(() =>
   Array.from({ length: settings.value.systems }, (_, i) => {
     const sys = i + 1;
     const seen = strip.value?.seen[sys] ?? null;
     const planets = strip.value?.planets[sys] ?? 0;
-    const points = strip.value?.points?.[sys] ?? 0;
+    const economy = strip.value?.economy[sys] ?? 0;
+    const fleet = strip.value?.fleet[sys] ?? 0;
     // points linear to the galaxy's top system
-    const height = stripMode.value === 'points'
-      ? 15 + (maxPoints.value ? (points / maxPoints.value) * 85 : 0)
+    const height = stripMode.value !== 'planets'
+      ? 15 + (maxPoints.value ? ((stripMode.value === 'fleet' ? fleet : economy) / maxPoints.value) * 85 : 0)
       : Math.min(100, 15 + planets * 6);
     return {
       s: sys,
       planets,
-      points,
+      economy,
+      fleet,
       height,
       age: seen ? now.value - seen : null,
       own: strip.value?.own.includes(sys) ?? false,
     };
   }),
 );
-/** Bubble/tooltip text of a strip cell: planets and points. */
-const cellInfo = (c: { planets: number; points: number }) => `${t('browse.planets', { n: c.planets })} · ${t('browse.stripPointsN', { n: short(c.points) })}`;
+/** Bubble/tooltip text of a strip cell: planets, economy and fleet points. */
+const cellInfo = (c: { planets: number; economy: number; fleet: number }) =>
+  `${t('browse.planets', { n: c.planets })} · ${t('browse.stripEconomy')} ${short(c.economy)} · ${t('browse.stripFleet')} ${short(c.fleet)}`;
+/** Tooltip of a player's points: rank and the points per category. */
+const pointsTitle = (r: Row) =>
+  [r.rank ? `${t('stats.rank')} ${fmt(r.rank)}` : '', ...[4, 2, 3, 5].filter((k) => r.scores[k] != null).map((k) => `${t(`game.stats.${k}`)}: ${fmt(r.scores[k])}`)].filter(Boolean).join('\n');
 
 const gameUrl = computed(() => settings.value.gameUrl?.replace(/\/?$/, '/') ?? '');
 const inactive = (r: Row) => r.status.includes('inactive') || r.status.includes('longinactive');
@@ -278,7 +286,8 @@ useAutoTour('browse', () => !!system.value);
       <span class="grow" />
       <div class="tabs m-0 small" role="group" :aria-label="t('browse.stripMode')">
         <button :class="{ active: stripMode === 'planets' }" @click="stripMode = 'planets'">{{ t('browse.stripPlanets') }}</button>
-        <button :class="{ active: stripMode === 'points' }" @click="stripMode = 'points'">{{ t('browse.stripPoints') }}</button>
+        <button :class="{ active: stripMode === 'economy' }" :title="t('browse.stripEconomyTitle')" @click="stripMode = 'economy'">{{ t('browse.stripEconomy') }}</button>
+        <button :class="{ active: stripMode === 'fleet' }" :title="t('browse.stripFleetTitle')" @click="stripMode = 'fleet'">{{ t('browse.stripFleet') }}</button>
       </div>
     </div>
 
@@ -337,7 +346,7 @@ useAutoTour('browse', () => !!system.value);
               <Icon v-if="it.row.note" name="edit" :size="12" class="faint" :label="it.row.note" />
               <span v-if="it.row.ally_tag ?? it.row.ally_name" class="muted small">[{{ it.row.ally_tag ?? it.row.ally_name }}]</span>
               <span class="grow" />
-              <span v-if="it.row.points != null" class="mono small">{{ short(it.row.points) }}<span v-if="it.row.rank" class="faint"> #{{ fmt(it.row.rank) }}</span></span>
+              <span v-if="it.row.points != null" class="mono small" :title="pointsTitle(it.row)">{{ short(it.row.points) }}<span v-if="it.row.rank" class="faint"> #{{ fmt(it.row.rank) }}</span></span>
             </div>
             <div class="pos-line">
               <PlanetActions v-if="it.row.player_id" :g="g" :s="s" :p="it.p" type="planet" :label="it.row.name || t('common.planet')" />
@@ -406,7 +415,7 @@ useAutoTour('browse', () => !!system.value);
                  <Icon v-if="row.note" name="edit" :size="12" class="faint" :label="row.note" />
               </template>
             </td>
-            <td class="num" :title="row?.rank ? `${t('stats.rank')} ${row.rank}` : ''">{{ row?.points != null ? short(row.points) : '' }}<span v-if="row?.rank" class="faint small"> #{{ fmt(row.rank) }}</span></td>
+            <td class="num" :title="row ? pointsTitle(row) : ''">{{ row?.points != null ? short(row.points) : '' }}<span v-if="row?.rank" class="faint small"> #{{ fmt(row.rank) }}</span></td>
             <td class="muted" :title="row?.ally_name ?? ''">{{ row?.ally_tag ?? row?.ally_name ?? '' }}</td>
             <td class="small">
               <RouterLink v-for="sp in spies(row)" :key="sp.type" class="spy-line mono" :to="spyLink(p, sp.type)" :title="sp.type === 'moon' ? t('common.moon') : t('common.planet')">

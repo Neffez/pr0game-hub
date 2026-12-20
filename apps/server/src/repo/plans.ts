@@ -228,6 +228,23 @@ export function enemiesOf(db: DB, ctx: GroupContext, planIds: number[], persist 
 }
 
 /**
+ * Member a hold plan defends: the attacked one of its hostile attack, else (a hold planned ahead) the owner of the
+ * target by the members' empire pages and the galaxy data; null when no member.
+ */
+export function defendedMember(db: DB, ctx: GroupContext, plan: Pick<PlanRow, 'id' | 'mission' | 'g' | 's' | 'p' | 'player_id'>): number | null {
+  if (plan.mission !== 'hold') return null;
+  const enemy = db.prepare('SELECT member_id FROM attack_plan_enemy WHERE plan_id = ?').get(plan.id) as { member_id: number | null } | undefined;
+  if (enemy) return enemy.member_id;
+  if (plan.g == null) return null;
+  const own = latestEmpires(db, ctx).find((e) => e.rec.planets.some(({ coords: c }) => c.g === plan.g && c.s === plan.s && c.p === plan.p));
+  if (own) return own.userId;
+  const owner =
+    (db.prepare('SELECT player_id FROM planets WHERE group_id = ? AND g = ? AND s = ? AND p = ?').pluck().get(ctx.groupId, plan.g, plan.s, plan.p) as number | null | undefined) ??
+    plan.player_id;
+  return owner == null ? null : ([...memberPlayers(db, ctx)].find(([, player]) => player === owner)?.[0] ?? null);
+}
+
+/**
  * Plans follow the impact of their enemy (also after a delay): a hold moves its target time to it; a retime was
  * already moved by `enemiesOf` with the return home, here only the loaded plans catch up.
  * `persist` writes a hold's new target time (GET /plans passes false).

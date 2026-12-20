@@ -147,6 +147,19 @@ describe('api', () => {
     expect(strip.planets['234']).toBe(2);
     expect(strip.points['234']).toBe(owners.reduce((sum, _, i) => sum + 1000 * (i + 1), 0));
     expect(strip.points['234']).toBeGreaterThan(0);
+    // economy: building points spread over all planets of the player; fleet: each player once; no research or defense
+    for (const [type, points] of [[2, 70], [3, 5000], [4, 600], [5, 8000]]) {
+      const sn = Number(db.prepare("INSERT INTO stat_snapshots (group_id, who, type, stat_time) VALUES (?, 'player', ?, 1792600000)").run(groupA, type).lastInsertRowid);
+      const score = db.prepare('INSERT INTO player_scores (snapshot_id, player_id, rank, points) VALUES (?, ?, ?, ?)');
+      owners.forEach((id, i) => score.run(sn, id, i + 1, i ? 0 : points));
+    }
+    const total = db.prepare('SELECT COUNT(*) FROM planets WHERE group_id = ? AND player_id = ?').pluck().get(groupA, owners[0]) as number;
+    const here = sys.rows.filter((r: any) => r.player_id === owners[0]).length;
+    const split = (await app.inject({ method: 'GET', url: '/hub/api/u8/browse/1', headers })).json();
+    expect(split.economy['234']).toBe(Math.round((600 / total) * here));
+    expect(split.fleet['234']).toBe(70);
+    const again = (await app.inject({ method: 'GET', url: '/hub/api/u8/browse/1/234', headers })).json();
+    expect(again.rows.find((r: any) => r.player_id === owners[0]).scores).toEqual({ 1: 1000, 2: 70, 3: 5000, 4: 600, 5: 8000 });
     expect(strip.seen['235']).toBe(1792483200);
     res = await app.inject({ method: 'POST', url: '/hub/api/u8/universe-json', headers, payload: { text: '{}' } });
     expect(res.statusCode).toBe(400);
@@ -534,6 +547,41 @@ describe('api', () => {
     res = await app.inject({ method: 'POST', url: '/hub/api/u8/ingest', headers, payload: { html: received(62, '23. Okt 2026, 09:00:00', 'Noch einmal') } });
     expect(res.json().counts.player_messages).toEqual({ new: 1, duplicate: 0 });
     expect(recipients((await list()).find((m: any) => m.body === 'Noch einmal'))).toEqual([]);
+  });
+
+  it('keeps sent player messages without recipient line in their own conversation, once', async () => {
+    const headers = { ...admin, 'x-hub-group': String(groupA) };
+    const pm = (id: number, from: string, to: string | null, date: string, body: string, thread: string) =>
+      `<div class="message-group" id="group_${thread}_1"><div id="message_${id}" class="message-item">
+       <div class="message-actions"><span>Spieler Nachrichten</span><a href="#" onclick="return Dialog.PM([1], Message.CreateAnswer('Re: y'), '', '${thread}');"></a></div>
+       <div class="message-details"><div class="message-from">${from}</div><div class="message-subject">Re: y</div>
+       <div class="message-date">${date}</div>${to ? `<div class="message-receiver">An:&nbsp; ${to};</div>` : ''}</div>
+       <div class="message-content">${body}</div></div></div>`;
+    const ingest = async (html: string) => (await app.inject({ method: 'POST', url: '/hub/api/u8/ingest', headers, payload: { html } })).json().counts.player_messages;
+    db.prepare("UPDATE group_members SET ingame_name = 'Sender' WHERE group_id = ? AND user_id = 1").run(groupA);
+
+    // a sent message with its recipient line, then the same one without
+    expect(await ingest(pm(9071, 'Sender [3:33:3]', 'Wanda [7:7:7]', '24. Okt 2026, 10:00:00', 'an Wanda', 'u_71'))).toEqual({ new: 1, duplicate: 0 });
+    expect(await ingest(pm(9072, 'Sender [3:33:3]', null, '24. Okt 2026, 10:00:00', 'an Wanda', 'u_71'))).toEqual({ new: 0, duplicate: 1 });
+    // the other order: the copy with recipients completes the one without
+    expect(await ingest(pm(9081, 'Sender [3:33:3]', null, '24. Okt 2026, 11:00:00', 'an Xaver', 'u_81'))).toEqual({ new: 1, duplicate: 0 });
+    expect(await ingest(pm(9082, 'Sender [3:33:3]', 'Xaver [8:8:8]', '24. Okt 2026, 11:00:00', 'an Xaver', 'u_81'))).toEqual({ new: 0, duplicate: 1 });
+    // reply from Xaver, then a further sent message without recipient line: its recipient is the thread's partner
+    await ingest(pm(9083, 'Xaver [8:8:8]', null, '24. Okt 2026, 11:05:00', 'von Xaver', 'u_81'));
+    expect(await ingest(pm(9084, 'Sender [3:33:3]', null, '24. Okt 2026, 11:10:00', 'nochmal an Xaver', 'u_81'))).toEqual({ new: 1, duplicate: 0 });
+
+    const res = (await app.inject({ method: 'GET', url: '/hub/api/u8/messages', headers })).json();
+    const mine = res.messages.filter((m: any) => /Wanda|Xaver/.test(m.body));
+    expect(mine.map((m: any) => [m.body, m.recipients.map((r: any) => r.name)])).toEqual([
+      ['nochmal an Xaver', ['Xaver']],
+      ['von Xaver', ['Sender']],
+      ['an Xaver', ['Xaver']],
+      ['an Wanda', ['Wanda']],
+    ]);
+    const conv = (body: string) => mine.find((m: any) => m.body === body).conversation;
+    expect(conv('an Xaver')).toBe(conv('nochmal an Xaver'));
+    expect(conv('an Wanda')).not.toBe(conv('an Xaver'));
+    db.prepare('UPDATE group_members SET ingame_name = NULL WHERE group_id = ? AND user_id = 1').run(groupA);
   });
 
   it('groups player messages into conversations per partner', async () => {
@@ -1154,6 +1202,41 @@ describe('review fixes', () => {
       [1, 'F1337erB0yz', 12, 1234567, true],
       [2, 'Sinnlos im Weltraum', 3, 45000, false],
     ]);
+  });
+
+  it('compares a statistics category with a past update', async () => {
+    const groupX = (await app.inject({ method: 'POST', url: '/hub/api/admin/groups', headers: admin, payload: { universe: 'u8', name: 'Change' } })).json().id;
+    const headers = { ...admin, 'x-hub-group': String(groupX) };
+    const ingest = async (html: string) => (await app.inject({ method: 'POST', url: '/hub/api/u8/ingest', headers, payload: { html } })).json();
+    const change = async (q: string) => (await app.inject({ method: 'GET', url: `/hub/api/u8/stats/change?${q}`, headers })).json();
+    await app.inject({ method: 'PUT', url: `/hub/api/admin/groups/${groupX}/members/1`, headers: admin, payload: { ingameName: 'Gottkaiser' } });
+
+    expect(await change('who=player&type=1')).toEqual({ who: 'player', type: 1, statTime: null, since: null, updates: [], rows: [] });
+
+    // three updates; Virus is missing in the oldest one (its page was not synced then)
+    const en = fixture('stats-en-testserver.html');
+    await ingest(en.replace('22:55:25', '10:55:25').replace('449.037.461.141.982', '449.037.461.000.000').replace(/<tr>(?:(?!<tr>)[\s\S])*?Virus[\s\S]*?<\/tr>/, ''));
+    await ingest(en.replace('22:55:25', '16:55:25').replace('449.037.461.141.982', '449.037.461.100.000'));
+    await ingest(en);
+    const [newest, middle, oldest] = (await change('who=player&type=1')).updates;
+    expect(newest - oldest).toBe(12 * 3600);
+
+    const since = await change(`who=player&type=1&since=${oldest}`);
+    expect(since).toMatchObject({ statTime: newest, since: oldest });
+    const gk = since.rows.find((r: any) => r.name === 'Gottkaiser');
+    expect(gk).toMatchObject({ delta: 141982, ref_points: 449037461000000, ref_rank: 2, ref_time: oldest, partial: false, own: true, member: true });
+    expect(since.rows.find((r: any) => r.name === 'Virus')).toMatchObject({ ref_time: middle, partial: true, delta: 0 });
+    // a time between two updates compares with the one before it
+    expect((await change(`who=player&type=1&since=${middle + 3600}`)).rows.find((r: any) => r.name === 'Gottkaiser')).toMatchObject({ delta: 41982, ref_time: middle });
+    expect((await change('who=player&type=1&back=21600')).since).toBe(newest - 21600);
+    // no older score at all: no change
+    expect((await change(`who=player&type=1&since=${newest}`)).rows.find((r: any) => r.name === 'Gottkaiser')).toMatchObject({ delta: 0, ref_time: newest });
+
+    await ingest(fixture('stats-alliance.html'));
+    const allys = await change('who=alliance&type=1');
+    // a single stand: nothing older or later to compare with
+    expect(allys.rows[0]).toMatchObject({ name: 'F1337erB0yz', own: true, delta: null, ref_time: null, partial: false });
+    expect((await change(`who=alliance&type=1&since=${allys.statTime}`)).rows[0]).toMatchObject({ delta: 0, ref_rank: 1 });
   });
 
   it('puts the Δ columns on the 6 h statistics grid, a missed update leaves its column empty', async () => {
@@ -1993,7 +2076,16 @@ describe('performance and system monitor', () => {
     [100, 90, 90, 95].forEach((pts, i) => score(snaps[i], active, pts));
     [100, 100, 80, 80].forEach((pts, i) => score(snaps[i], never, pts));
     score(snaps[3], single, 50);
+    // Builder: all categories synced; at 3000 the fleet was shot down (total drops) while research grew
+    const builder = player('Builder');
+    const parts = [2, 3, 4, 5].map((type) =>
+      [2000, 3000].map((t) => Number(db.prepare("INSERT INTO stat_snapshots (group_id, who, type, stat_time) VALUES (?, 'player', ?, ?)").run(g, type, t).lastInsertRowid)));
+    score(snaps[1], builder, 100);
+    score(snaps[2], builder, 80);
+    // fleet, research, buildings, defense at 2000 and 3000
+    [[40, 0], [20, 40], [30, 30], [10, 10]].forEach(([a, b], i) => (score(parts[i][0], builder, a), score(parts[i][1], builder, b)));
     const all = pointsStalls(db, g);
+    expect(all.has(builder)).toBe(false);
     expect([...all.keys()].sort()).toEqual([quit, never].sort());
     expect(all.get(quit)).toEqual({ time: 2000, atLeast: false });
     expect(all.get(never)).toEqual({ time: 1000, atLeast: true });

@@ -260,6 +260,70 @@ export function applyOverrides(draft: LootState, o: Overrides | null | undefined
 }
 
 /**
+ * Three-way merge of corrections: `mine` were made on top of `base` while someone else saved `theirs`. Whatever
+ * `mine` changed against `base` wins (per field of a person, battle or recycling row, per setting), everything else is
+ * taken from `theirs`; rows added by hand are joined (those `mine` removed from `base` are dropped). So two members
+ * pasting their own recycling reports at the same time both keep them.
+ */
+export function mergeOverrides(base: Overrides | null | undefined, mine: Overrides, theirs: Overrides | null | undefined): Overrides {
+  const b = base ?? {};
+  const t = theirs ?? {};
+  /** per key: `mine` when it changed the key against `base`, else `theirs` */
+  const fields = <T extends object>(bo: T | undefined, mo: T | undefined, to: T | undefined): T | undefined => {
+    const out: Record<string, unknown> = { ...copy(to ?? {}) };
+    const bb = (bo ?? {}) as Record<string, unknown>;
+    const mm = (mo ?? {}) as Record<string, unknown>;
+    for (const k of new Set([...Object.keys(bb), ...Object.keys(mm)])) {
+      if (same(bb[k], mm[k])) continue;
+      if (mm[k] === undefined) delete out[k];
+      else out[k] = copy(mm[k]);
+    }
+    return isEmpty(out) ? undefined : (out as T);
+  };
+  /** per id or key, merged field by field */
+  const records = <T extends object>(bo?: Record<string, T>, mo?: Record<string, T>, to?: Record<string, T>): Record<string, T> | undefined => {
+    const out: Record<string, T> = {};
+    for (const k of new Set([...Object.keys(bo ?? {}), ...Object.keys(mo ?? {}), ...Object.keys(to ?? {})])) {
+      const v = same(bo?.[k], mo?.[k]) ? to?.[k] : mo?.[k] === undefined ? undefined : fields(bo?.[k], mo?.[k], to?.[k]);
+      if (v !== undefined) out[k] = copy(v);
+    }
+    return isEmpty(out) ? undefined : out;
+  };
+  /** rows added by hand: theirs, without those mine removed, plus those mine added */
+  const rows = <T>(bo: T[] = [], mo: T[] = [], to: T[] = [], eq: (x: T, y: T) => boolean = same): T[] | undefined => {
+    const removed = bo.filter((x) => !mo.some((y) => eq(x, y)));
+    const added = mo.filter((y) => !bo.some((x) => eq(x, y)));
+    const out = [...to.filter((x) => !removed.some((y) => eq(x, y))), ...added.filter((y) => !to.some((x) => eq(x, y)))].map(copy);
+    return out.length ? out : undefined;
+  };
+  const byId = <T extends { id: string }>(x: T, y: T) => x.id === y.id;
+  const o: Overrides = {};
+  const settings = fields(b.settings, mine.settings, t.settings);
+  if (settings) o.settings = settings;
+  const participants = records(b.participants, mine.participants, t.participants);
+  if (participants) o.participants = participants;
+  const helpers = records(b.helpers, mine.helpers, t.helpers);
+  if (helpers) o.helpers = helpers;
+  const battles = records(b.battles, mine.battles, t.battles);
+  if (battles) o.battles = battles;
+  const recycling = records(b.recycling, mine.recycling, t.recycling) as Record<string, RecyclingOverride> | undefined;
+  if (recycling) o.recycling = recycling;
+  const extra: NonNullable<Overrides['extra']> = {};
+  const ep = rows(b.extra?.participants, mine.extra?.participants, t.extra?.participants, byId);
+  if (ep) extra.participants = ep;
+  const eh = rows(b.extra?.helpers, mine.extra?.helpers, t.extra?.helpers, byId);
+  if (eh) extra.helpers = eh;
+  const eb = rows(b.extra?.battles, mine.extra?.battles, t.extra?.battles, sameTimed);
+  if (eb) extra.battles = eb;
+  const er = rows(b.extra?.recycling, mine.extra?.recycling, t.extra?.recycling, sameRow);
+  if (er) extra.recycling = er;
+  if (!isEmpty(extra)) o.extra = extra;
+  const transfers = same(b.transfers, mine.transfers) ? t.transfers : mine.transfers;
+  if (transfers) o.transfers = copy(transfers);
+  return o;
+}
+
+/**
  * Gives the battles and recycling rows of a settlement saved before keys existed the keys of the matching draft rows
  * (same battle: time within seconds; same recycling report: same person and time or amounts), so that turning it into
  * corrections keeps it in step with the hub's data.

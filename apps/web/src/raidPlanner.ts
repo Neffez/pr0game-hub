@@ -156,6 +156,10 @@ export function useRaidPlanner() {
       const research = { ...(e.research ?? {}), ...e.drives };
       const enemies = e.fleets.map((f) => ({ ships: f.ships, research, from: [e.from.g, e.from.s, e.from.p] as Coords3, speed: e.percent ?? 100 }));
       battle = [holdPlanetValues(p), enemies, planFleets(p)];
+    } else if (p.mission === 'hold') {
+      // planned ahead: the defending side, the attackers are left to the user
+      if (!p.spy) return null;
+      battle = [holdPlanetValues(p), [], planFleets(p)];
     } else if (p.spy) {
       battle = [p.spy.values, planFleets(p), []];
     } else {
@@ -164,7 +168,7 @@ export function useRaidPlanner() {
     const [values, attackers, defenders] = battle;
     // the game's simulators need the universe's game URL, the battle simulator (pr0game-tools) does not
     const game = settings.value.gameUrl ? simLinks(settings.value.gameUrl, values, attackers, target, defenders) : null;
-    return { tools: battleSimLink(settings.value, values, attackers, target, defenders, p.player_name), game: game?.game ?? null, trash: game?.trash ?? null };
+    return { tools: battleSimLink(settings.value, values, attackers, target, defenders, p.player_name), game: game?.game ?? null, trash: attackers.length || p.mission !== 'hold' ? (game?.trash ?? null) : null };
   };
   /** IPM calculator with the target's newest spy report (attack plans; a moon's interceptors are left to the user). */
   const ipm = (p: AttackPlan) => {
@@ -186,7 +190,9 @@ export function useRaidPlanner() {
   };
   /** Tooltips of the simulator links: what they are filled with. */
   const simTitle = (p: AttackPlan, sim: 'Tools' | 'Game' | 'Trash') =>
-    p.mission === 'hold'
+    p.mission === 'hold' && !p.enemy
+      ? t('plans.simHoldAheadTitle', { planet: p.spy ? timeWithAge(p.spy.time) : t('plans.simNoData') })
+      : p.mission === 'hold'
       ? t(`plans.simHold${sim}Title`, { planet: p.spy ? timeWithAge(p.spy.time) : t('plans.simNoData'), enemy: p.enemy?.research_time ? timeWithAge(p.enemy.research_time) : t('plans.simNoData') })
       : t(`plans.sim${sim}Title`, { source: t(p.spy!.source === 'sim' ? 'plans.simFromSim' : 'plans.simFromSpy', { time: timeWithAge(p.spy!.time) }) });
 

@@ -20,7 +20,7 @@ import type { GroupSignals } from './inactivity.js';
  */
 
 /** Raise when the signals or their meaning change: stored ones of an older version are collected again. */
-export const VERSION = 1;
+export const VERSION = 2;
 /** Stored signals are used up to this age (seconds of the universe's clock). */
 export const MAX_AGE = 10 * 60;
 /** Background refresh: this long after a data event of a group, and at most once per this interval per group. */

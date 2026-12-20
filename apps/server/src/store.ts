@@ -32,14 +32,17 @@ import { catchUpFromCosts, recordHints, type CostPage } from '@pr0hub/core/build
 import { CLASS_BUILDINGS, PHALANX } from '@pr0hub/core/tech';
 import { keepOriginalNames, mergeCombatFleets, type CombatFrom } from './battleParticipants.js';
 import { now, type DB } from './db.js';
-import { catalogOfGroup } from './context.js';
+import { catalogOfGroup, positionsOfGroup } from './context.js';
 import { RECYCLER } from './repo/debris.js';
 import { DISPLAY } from './repo/sql.js';
 import type { IngestLog, IngestSummary, IngestTarget } from './ingest.js';
 import { fleetActivity, galaxyMark } from './repo/activity.js';
 import { blackHoleLosses } from './repo/expeditionLosses.js';
 import { noteRecordHints } from './repo/catchUpRecords.js';
-import { FLEET_HISTORY } from './repo/fleets.js';
+import { FLEET_HISTORY, TOLERANCE } from './repo/fleets.js';
+
+/** game mission id of recycling */
+const RECYCLE = 8;
 import { Players, scoreKey } from './repo/players.js';
 import { galaxyFingerprint } from './repo/syncCount.js';
 
@@ -82,6 +85,12 @@ export class Store {
     private ingestLog?: IngestLog,
   ) {
     this.players = new Players(db, t.groupId);
+  }
+
+  private positionCount?: number;
+  /** planet positions per system of the group's universe (behind them: expeditions, trade zone, pirate bases) */
+  private get positions(): number {
+    return (this.positionCount ??= positionsOfGroup(this.db, this.t.groupId));
   }
 
   private parseJson<T>(raw: string, what: string): T {
@@ -220,7 +229,9 @@ export class Store {
   private spy(r: SpyReportRecord) {
     const time = this.epoch(r.reportTime);
     if (!time) return;
-    const playerId = r.playerName ? this.players.byName(r.playerName, time) : null;
+    // behind the planets (a pirate base): no player owns it, its title names the base in place of the player
+    const planet = r.coords.p <= this.positions;
+    const playerId = planet && r.playerName ? this.players.byName(r.playerName, time) : null;
     const res = this.db
       .prepare(
         `INSERT OR IGNORE INTO spy_reports (group_id, user_id, msg_id, g, s, p, planet_type, planet_name, player_name, player_id,
@@ -231,6 +242,7 @@ export class Store {
         r.playerName, playerId, time, JSON.stringify(r.sections), r.destroyChance,
       );
     this.count('spy_reports', res.changes > 0, `${r.playerName ?? '?'} ${r.coords.g}:${r.coords.s}:${r.coords.p}${r.planetType === 'moon' ? ' (M)' : ''}`);
+    if (!planet) return;
     if (res.changes > 0 && r.planetType === 'moon' && r.sections[0]) this.phalanxEvent(r, time, playerId);
     if ((r.planetType === 'planet' || r.planetType === 'moon') && this.newestAt(r.coords, time)) {
       this.upsertPlanet(r.coords.g, r.coords.s, r.coords.p, {
@@ -646,19 +658,42 @@ export class Store {
     if (!time) return;
     const coords = (c: { g: number; s: number; p: number } | null) => (c ? `${c.g}:${c.s}:${c.p}` : null);
     const to = r.to.map((p) => ({ name: p.name, coords: coords(p.coords) }));
-    // the game hides the recipient line when the viewer is the only recipient: that is the member who synced it
+    // the game hides the recipient line when the viewer is the only recipient: that is the member who synced it; a
+    // message the member sent shows no recipient line in some views either: then the partner of its thread
     if (!to.length) {
       const self = this.db
         .prepare('SELECT ingame_name FROM group_members WHERE group_id = ? AND user_id = ?')
         .pluck()
         .get(this.t.groupId, this.t.userId) as string | null | undefined;
-      if (self) to.push({ name: self, coords: null });
+      if (self && self.toLowerCase() !== r.from.name.toLowerCase()) to.push({ name: self, coords: null });
+      else {
+        const partner = this.sentMessagePartner(r);
+        if (partner) to.push(partner);
+      }
     }
     // whitespace differs between an HTML and a plain text copy
-    const key = fnv1a(JSON.stringify([time, r.from.name, to.map((p) => p.name), r.subject, r.body.replace(/\s+/g, ' ')]));
+    const norm = (s: string) => s.replace(/\s+/g, ' ');
+    const key = fnv1a(JSON.stringify([time, r.from.name, to.map((p) => p.name), r.subject, norm(r.body)]));
     const exists = this.db
       .prepare('SELECT 1 FROM player_messages WHERE group_id = ? AND user_id = ? AND dedupe_key = ?')
       .get(this.t.groupId, this.t.userId, key);
+    if (!exists) {
+      // the same message synced once with and once without its recipients: keep one copy, with the recipients
+      const twin = (
+        this.db
+          .prepare('SELECT id, recipients, subject, body FROM player_messages WHERE group_id = ? AND user_id = ? AND time = ? AND from_name = ?')
+          .all(this.t.groupId, this.t.userId, time, r.from.name) as { id: number; recipients: string; subject: string; body: string }[]
+      ).find((x) => x.subject === r.subject && norm(x.body) === norm(r.body) && (!to.length || x.recipients === '[]'));
+      if (twin) {
+        this.db
+          .prepare(
+            `UPDATE player_messages SET msg_id = COALESCE(msg_id, ?), thread = COALESCE(thread, ?), partner_ingame_id = COALESCE(partner_ingame_id, ?)
+               ${to.length ? ', recipients = ?, dedupe_key = ?' : ''} WHERE id = ?`,
+          )
+          .run(r.msgId, r.thread, r.partnerId, ...(to.length ? [JSON.stringify(to), key] : []), twin.id);
+        return this.count('player_messages', false);
+      }
+    }
     // a later HTML copy of a message first pasted as text adds what only the HTML has
     this.db
       .prepare(
@@ -672,6 +707,29 @@ export class Store {
         r.thread, r.partnerId,
       );
     this.count('player_messages', !exists);
+  }
+
+  /**
+   * Recipient of a message the member sent without recipient line: the other side of the member's copies in the same
+   * game thread, else the player of the reply link's in-game id; null when neither is known.
+   */
+  private sentMessagePartner(r: PlayerMessageRecord): { name: string; coords: string | null } | null {
+    const self = r.from.name.toLowerCase();
+    if (r.thread) {
+      const rows = this.db
+        .prepare('SELECT from_name, from_coords, recipients FROM player_messages WHERE group_id = ? AND user_id = ? AND thread = ? ORDER BY time DESC')
+        .all(this.t.groupId, this.t.userId, r.thread) as { from_name: string; from_coords: string | null; recipients: string }[];
+      for (const x of rows) {
+        if (x.from_name.toLowerCase() !== self) return { name: x.from_name, coords: x.from_coords };
+        const rec = JSON.parse(x.recipients) as { name: string; coords: string | null }[];
+        if (rec.length === 1 && rec[0].name.toLowerCase() !== self) return rec[0];
+      }
+    }
+    if (r.partnerId) {
+      const name = this.db.prepare('SELECT name FROM players WHERE group_id = ? AND ingame_id = ?').pluck().get(this.t.groupId, r.partnerId) as string | undefined;
+      if (name && name.toLowerCase() !== self) return { name, coords: null };
+    }
+    return null;
   }
 
   private recycle(rec: RecycleRecord) {
@@ -1041,6 +1099,37 @@ export class Store {
    * Fleet list of the member; arrivals from the remaining time, set to the shown clock when copied as text. The lists of
    * the last 12 hours are kept for the history, and the newest one before that (it holds the fleets arriving after it).
    */
+  /**
+   * Own recyclers flying home from a debris field (`recycle_flights`): the same flight in a later list updates its row
+   * (arrival within `TOLERANCE`), so the newest ships and cargo count.
+   */
+  private recycleFlights(fleets: (FleetsRecord['fleets'][number] & { arrival: number })[]) {
+    const find = this.db.prepare(
+      `SELECT id FROM recycle_flights WHERE group_id = ? AND user_id = ? AND g = ? AND s = ? AND p = ? AND home_g = ? AND home_s = ? AND home_p = ?
+       AND ABS(arrival - ?) <= ? LIMIT 1`,
+    );
+    for (const f of fleets) {
+      if (f.owner !== 'own' || f.mission !== RECYCLE || f.phase !== 'return' || !f.to || !Object.keys(f.ships ?? {}).length) continue;
+      const { g, s, p } = f.from.coords;
+      const home = f.to.coords;
+      const row = {
+        ships: JSON.stringify(f.ships), metal: f.resources?.[901] ?? null, crystal: f.resources?.[902] ?? null, arrival: f.arrival,
+      };
+      const id = find.pluck().get(this.t.groupId, this.t.userId, g, s, p, home.g, home.s, home.p, f.arrival, TOLERANCE) as number | undefined;
+      if (id != null) {
+        this.db.prepare('UPDATE recycle_flights SET ships = ?, metal = COALESCE(?, metal), crystal = COALESCE(?, crystal), arrival = ? WHERE id = ?')
+          .run(row.ships, row.metal, row.crystal, row.arrival, id);
+      } else {
+        this.db
+          .prepare(
+            `INSERT INTO recycle_flights (group_id, user_id, g, s, p, home_g, home_s, home_p, arrival, ships, metal, crystal)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .run(this.t.groupId, this.t.userId, g, s, p, home.g, home.s, home.p, row.arrival, row.ships, row.metal, row.crystal);
+      }
+    }
+  }
+
   private fleets(r: FleetsRecord) {
     const pageTime = this.epoch(r.pageTime) ?? now();
     const fleets = r.fleets.map((f) => {
@@ -1061,6 +1150,7 @@ export class Store {
          AND id <> (SELECT id FROM fleet_snapshots WHERE group_id = ? AND user_id = ? AND page_time < ? ORDER BY page_time DESC, id DESC LIMIT 1)`,
       )
       .run(this.t.groupId, this.t.userId, cutoff, this.t.groupId, this.t.userId, cutoff);
+    this.recycleFlights(fleets);
     blackHoleLosses(this.db, this.t.groupId, this.t.userId);
     this.count('fleets', true);
   }
@@ -1098,9 +1188,13 @@ export function storeCombatReport(db: DB, groupId: number, r: CombatReportRecord
       renamed = true;
     }
   }
-  // start planets too (the draft of a settlement computes the flight deuterium from them)
+  // start planets too (the draft of a settlement computes the flight deuterium from them); the attacked planet's
+  // defence with a 4th value: the structures repaired after the battle
   const parsed: [number, string, unknown, CombatFrom?][] = r.fleets.map((f) => {
-    const ships = Object.entries(f.start).map(([id, n]) => [Number(id), n, f.end[Number(id)] ?? 0]);
+    const ships = Object.entries(f.start).map(([id, n]) => {
+      const repaired = f.repaired?.[Number(id)];
+      return repaired != null ? [Number(id), n, f.end[Number(id)] ?? 0, repaired] : [Number(id), n, f.end[Number(id)] ?? 0];
+    });
     const row: [number, string, unknown, CombatFrom?] = [f.side === 'attacker' ? 0 : 1, f.name, ships];
     if (f.from) row.push([f.from.coords.g, f.from.coords.s, f.from.coords.p, f.from.type === 'moon' ? 1 : 0]);
     return row;

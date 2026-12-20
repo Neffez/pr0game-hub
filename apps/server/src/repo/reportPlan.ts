@@ -1,4 +1,4 @@
-import type { CombatFleet, CombatReportRecord } from '@pr0hub/core/combat';
+import { attackedFleet, type CombatFleet, type CombatReportRecord } from '@pr0hub/core/combat';
 import type { GroupContext } from '../context.js';
 import type { DB } from '../db.js';
 import { memberPlayers } from './members.js';
@@ -63,7 +63,7 @@ export type ReportPlanResult =
  * defended (`mission` decides when given). A plan at the same target around that time with the same mission is taken
  * instead of a new one. The new plan is done; members' fleets are launched with their start planet and the ships before
  * the battle (speed 100 %, so the draft computes their deuterium), non-members are guests. A hold keeps the attacked
- * member (first defender) and the attackers as the enemy.
+ * member (the attacked planet: the last defender, holding fleets come first) and the attackers as the enemy.
  */
 export function planFromReport(
   db: DB, ctx: GroupContext, report: CombatReportRecord, time: number, mission: ReportMission | null,
@@ -94,13 +94,14 @@ export function planFromReport(
   const playerQuery = db.prepare('SELECT id, name FROM players WHERE group_id = ? AND name = ? COLLATE NOCASE');
   const playerByName = (name: string) => (playerQuery.get(ctx.groupId, name) as { id: number; name: string } | undefined) ?? null;
   // the attacked member of a hold stands on the target: no fleet of theirs
-  const attacked = kind === 'hold' ? memberOf(defenders[0]) : null;
+  const planet = attackedFleet(report);
+  const attacked = kind === 'hold' && planet ? memberOf(planet) : null;
   const fleets: { userId: number; from: Body; ships: Record<string, number> }[] = [];
   const guests: { player: { id: number; name: string } | null; name: string; from: Body; mission: number | null; ships: Record<string, number> }[] = [];
-  ours.forEach((f, i) => {
+  ours.forEach((f) => {
     const from = bodyOf(f);
     const ships = shipsOf(f);
-    if (!from || !Object.keys(ships).length || (kind === 'hold' && i === 0)) return;
+    if (!from || !Object.keys(ships).length || (kind === 'hold' && f === planet)) return;
     const userId = memberOf(f);
     if (userId != null) {
       if (fleets.length < MAX_FLEETS) fleets.push({ userId, from, ships });
@@ -115,7 +116,7 @@ export function planFromReport(
       ? ((db.prepare('SELECT player_id FROM planets WHERE group_id = ? AND g = ? AND s = ? AND p = ?').pluck().get(ctx.groupId, t.g, t.s, t.p) as
           | number
           | null
-          | undefined) ?? playerByName(defenders[0]?.name ?? '')?.id ?? null)
+          | undefined) ?? playerByName(planet?.name ?? '')?.id ?? null)
       : null;
   const id = db.transaction(() => {
     const planId = Number(

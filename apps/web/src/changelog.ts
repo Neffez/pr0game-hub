@@ -16,6 +16,206 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-20',
+    items: [
+      {
+        kind: 'new',
+        de: 'Neues Tool: Battle Report Charts. Die größten Kämpfe aus der öffentlichen Battle Hall eines Universums, als Single Charts (ein Spieler gewinnt allein) und Album Charts (AKS), Top 3 als Siegertreppchen, Top 5 und Top 10 als Liste, für alle Zeiten oder die letzten 7 oder 30 Tage. Jeder Platz zeigt seinen Kampfbericht ohne Koordinaten und Forschungen, und die Charts lassen sich als Bild speichern, kopieren oder teilen.',
+        en: 'New tool: Battle Report Charts. The biggest battles of a universe’s public battle hall, as single charts (one player wins alone) and album charts (ACS), top 3 on a podium, top 5 and top 10 as a list, for all time or the last 7 or 30 days. Every place shows its battle report without coordinates and research, and the charts can be saved, copied or shared as an image.',
+      },
+      {
+        kind: 'new',
+        de: 'Statistik: Neuer Tab „Veränderung“. Er zeigt, wie sich eine Kategorie seit einem früheren Stand verändert hat, z. B. die Units aller Spieler seit dem 13.12. – mit Punkten damals und jetzt, Differenz, Prozent und Auf- oder Abstieg, sortierbar. Auch für Allianzen.',
+        en: 'Statistics: new tab “Change”. It shows how a category changed since an earlier update, e.g. the units of all players since December 13, with points then and now, the difference, percent and the move in rank, sortable. Also for alliances.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-19',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Raid-Abrechnung: Weitere Wellen zählen mit, solange jede innerhalb einer Stunde nach dem vorigen Kampf kommt. Das erstattete Recycler-Deut der Helfer wird in Metall und Kristall umgerechnet, statt eine eigene Deut-Lieferung auszulösen.',
+        en: 'Raid settlement: further waves count as long as each comes within an hour of the previous fight. The helpers’ refunded recycler deuterium is converted into metal and crystal instead of causing a deuterium delivery of its own.',
+      },
+      {
+        kind: 'fix',
+        de: 'Raid-Abrechnung: Das Trümmerfeld zählt jetzt die Trümmer aller Kämpfe zusammen, auch das des Hauptangriffs, wenn noch eine Welle folgte. Eine vorab abgeschossene Spionagesonde zählt nicht mehr als eigener Kampf.',
+        en: 'Raid settlement: the debris field now adds up the debris of all fights, including the main attack when another wave followed. An espionage probe shot down beforehand no longer counts as a fight of its own.',
+      },
+      {
+        kind: 'new',
+        de: 'Bauliste: Transporte können jetzt auch recyceln. Die Recycler fliegen zum Trümmerfeld eines eigenen Planeten (auch des Startplaneten) und der Schritt wird abgehakt, sobald der Flug synchronisiert ist.',
+        en: 'Build order: transports can now recycle. The recyclers fly to the debris field of an own planet (also the departure planet) and the step is checked off once the flight is synced.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-18',
+    items: [
+      {
+        kind: 'new',
+        de: 'Piratenbasis: Raids auf die eigene Piratenbasis haben einen eigenen Tab im Raidplaner mit Beute, Verlusten, zerstörter Verteidigung und Recycling je Mitglied. In die normale Raid-Statistik, die Mitglieder-Übersicht und das Rangabzeichen zählen sie nicht mehr, und Spionageberichte der Basis legen keinen Planeten mehr an.',
+        en: 'Pirate base: raids on your own pirate base have their own tab in the raid planner with loot, losses, destroyed defense and recycling per member. They no longer count in the normal raid statistics, the member overview or the rank badge, and spy reports of the base no longer create a planet.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-17',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Ingame-Nachrichten: Eigene gesendete Nachrichten erscheinen nicht mehr doppelt, und Unterhaltungen mit verschiedenen Spielern werden nicht mehr zu einer vermischt.',
+        en: 'In-game messages: your own sent messages no longer appear twice, and conversations with different players are no longer mixed into one.',
+      },
+      {
+        kind: 'fix',
+        de: 'Englische Texte sagen jetzt überall DSU (deuterium standard units) statt DSE, auch im Expeditionsplaner und im Expeditions-Rechner.',
+        en: 'English texts now say DSU (deuterium standard units) instead of DSE everywhere, also in the expedition planner and the expedition calculator.',
+      },
+      {
+        kind: 'new',
+        de: 'Neues Tool: der Flottenwertrechner. Er rechnet den Wert von Flotten in DSE zu deinem Marktkurs aus. Kampfbericht einfügen und du siehst jede Flotte vor und nach dem Kampf mit ihren Verlusten; Imperium einfügen ergibt eine Flotte je Planet und Mond plus die Schiffe im Flug. Kopierter Text und Quelltext der Seiten gehen beide; der Quelltext des Marktplatzes liefert den genauen Referenzkurs.',
+        en: 'New tool: the fleet value calculator. It works out the value of fleets in DSU at your market rate. Paste a battle report to see every fleet before and after the battle with its losses; paste your empire page for one fleet per planet and moon plus the ships in flight. Copied text and page source both work; the marketplace source gives the exact reference rate.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-16',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Rangabzeichen und Raid-Statistik: Kämpfe, in denen deine Flotte beim Halten den Planeten eines anderen verteidigt, zählen jetzt als Verteidigung. Bisher wurden die Verluste des Angreifers als deine verlorenen Units gezählt und der Kampf als Raid. Dafür muss der Kampfbericht im Hub sein.',
+        en: 'Rank badge and raid statistics: fights where your fleet defends someone else’s planet while holding there now count as defence. Until now the attacker’s losses counted as your units lost and the fight as a raid. This needs the battle report in the hub.',
+      },
+      {
+        kind: 'new',
+        de: 'Abrechnung: Der Deut der Recycler wird jetzt genau berechnet, wenn die Flottenübersicht synchronisiert wurde, während die Recycler unterwegs waren (Startplanet, Rückflug und genaue Anzahl Recycler). Ohne Übersicht bleibt es bei der Schätzung über die Rückkehr-Nachricht.',
+        en: 'Settlement: the recyclers’ deuterium is now worked out exactly when the fleet overview was synced while the recyclers were on their way (start planet, return and the exact number of recyclers). Without the overview it is still estimated from the return message.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-15',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Halten: Steht im Kampfbericht neben dem Planeten auch eine haltende Flotte, wird jetzt der richtige Planet als Ziel erkannt. Damit findet die Abrechnung wieder das Recycling am Ziel und berechnet den Deut der Halte-Flotten.',
+        en: 'Holds: when a battle report shows a holding fleet next to the planet, the right planet is now taken as the target. The settlement finds the recycling at the target again and works out the hold fleets’ deuterium.',
+      },
+      {
+        kind: 'fix',
+        de: 'Abrechnung beim Halten: Zerstörte Verteidigung zählt jetzt als Verlust des Angegriffenen, reparierte Anlagen kosten nichts.',
+        en: 'Hold settlement: destroyed defence now counts as a loss of the attacked member; repaired structures cost nothing.',
+      },
+      {
+        kind: 'fix',
+        de: 'Abrechnung: Speichern zwei Mitglieder gleichzeitig ihre Korrekturen (z. B. eingefügte Recycling-Berichte), gehen die des anderen nicht mehr verloren.',
+        en: 'Settlement: when two members save their corrections at the same time (e.g. pasted recycling reports), neither loses the other’s.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-13',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Status-Verlauf der Spieler: „n“ und „s“ (schwach/stark) erscheinen nicht mehr. Sie hängen von den Punkten dessen ab, der synchronisiert, und ließen den Verlauf ständig zwischen „n“ und „aktiv“ springen.',
+        en: 'Player status history: "n" and "s" (weak/strong) no longer appear. They depend on the points of whoever synced and made the history jump back and forth between "n" and "active".',
+      },
+    ],
+  },
+  {
+    date: '2026-12-12',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Farm-Finder: Planeten, die seit dem Spionagebericht gelöscht wurden, werden nicht mehr angezeigt.',
+        en: 'Farm finder: planets deleted since the spy report are no longer listed.',
+      },
+      {
+        kind: 'fix',
+        de: 'Abrechnung: Fliegen mehrere Flotten vom selben Planeten, zeigt die Abrechnung keinen viel zu hohen Deuterium-Verbrauch mehr. Vorher konnte eine schnelle Spionagesonde ihre kurze Flugzeit an die großen Schiffe weitergeben.',
+        en: 'Settlement: with several fleets from the same planet, the settlement no longer shows far too much deuterium for the flights. Before, a fast probe could pass its short flight time on to the big ships.',
+      },
+      {
+        kind: 'fix',
+        de: 'Raid-Planer: Auf dem Handy lassen sich bei der Zielzeit jetzt auch die Sekunden einstellen – dafür gibt es neben Datum und Uhrzeit ein eigenes Sekundenfeld.',
+        en: 'Raid planner: on mobile you can now set the seconds of the arrival time – there is a seconds field next to date and time.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-11',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Inaktivität: Wer geraidet wurde und dabei Flotte oder Verteidigung verloren hat, gilt nicht mehr als inaktiv, nur weil seine Gesamtpunkte gesunken sind – zählt jetzt, ob Gebäude, Forschung, Flotte oder Verteidigung gewachsen sind. Der Hinweis „Keine Punkte seit …“ verschwindet, wenn der Spieler danach nachweislich aktiv war (z. B. eine Nachricht geschrieben hat).',
+        en: 'Inactivity: a raided player who lost fleet or defense no longer counts as inactive just because their total points dropped – what counts now is whether buildings, research, fleet or defense grew. The "No points since …" note disappears when the player was proven active afterwards (e.g. wrote a message).',
+      },
+    ],
+  },
+  {
+    date: '2026-12-10',
+    items: [
+      {
+        kind: 'new',
+        de: 'Spionage: Bei einem erkannten Fleetsave rechnet „Rückkehr berechnen“ aus, wann die Flotte zurück ist. Du wählst ein vermutetes Ziel (Mond, anderer Planet, TF oder freier Platz im System und den Nachbarsystemen, eigene Koordinaten) und das langsamste Schiff und siehst Ankunft und Rückkehr für jede Geschwindigkeit. Jede Zeile öffnet den Flugzeitrechner mit allem vorausgefüllt.',
+        en: 'Espionage: for a detected fleet save, "Work out the return" shows when the fleet is back. Pick an assumed target (moon, another planet, debris field or free position in the system and the neighbouring ones, own coordinates) and the slowest ship and see arrival and return for every speed. Each row opens the flight calculator with everything filled in.',
+      },
+      {
+        kind: 'fix',
+        de: 'Expeditionsrechner: Deine eigenen Folgeflüge zählen jetzt zur Abgrasung des Systems. Schnelle Flotten, die allein mehr als 10 Expos am Tag in ein System schicken, bekommen die Chance auf „nichts“ in Ertrag pro Stunde und Optimierer eingerechnet. Neu: „Zielsysteme im Wechsel“, und der Hinweis zeigt, wie die Zahl der Expos zustande kommt.',
+        en: 'Expedition calculator: your own repeated flights now count to the depletion of the system. Fast fleets that send more than 10 expeditions a day to one system on their own get the chance of "nothing" in the yield per hour and the optimizer. New: "Target systems in turn", and the note shows how the number of expeditions comes about.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-08',
+    items: [
+      {
+        kind: 'new',
+        de: 'Raid-Planer: Halten lässt sich jetzt auch planen, ohne dass schon ein Angriff kommt. Unter „Neuer Plan“ einfach „Halten“ wählen.',
+        en: 'Raid planner: you can now plan a hold even without an attack coming in. Just choose "Hold" under "New plan".',
+      },
+      {
+        kind: 'new',
+        de: 'Galaxie-Browser und Kolonisieren: Statt Gesamtpunkten siehst du jetzt Wirtschaft und Flotte getrennt. Forschung und Verteidigung verzerren die Bewertung nicht mehr.',
+        en: 'Galaxy browser and colonizing: instead of total points you now see economy and fleet separately. Research and defense no longer distort the rating.',
+      },
+      {
+        kind: 'fix',
+        de: 'Nach dem Spiel-Update: Battle Hall erkennt den Sieger auch bei Spielern mit goldenem Namen, und Expeditionen mit neuen Texten werden richtig eingelesen.',
+        en: 'After the game update: the Battle Hall recognizes the winner with golden player names, too, and expeditions with new texts are read correctly.',
+      },
+      {
+        kind: 'new',
+        de: 'Imperium: Bei Energiemangel siehst du jetzt pro Planet, wie viel Produktion verloren geht und wie viele Solarsatelliten fehlen (nach dem nächsten Sync der Imperiumsseite).',
+        en: 'Empire: when energy is short, you now see per planet how much production is lost and how many solar satellites are missing (after the next sync of the empire page).',
+      },
+      {
+        kind: 'new',
+        de: 'Raid-Statistik: Angriffe mit einer einzelnen Spionagesonde, die nur ein Trümmerfeld legen, erscheinen nicht mehr in den Berichten und zählen nicht mehr pro Spieler.',
+        en: 'Raid statistics: attacks with a single espionage probe that only leave a debris field no longer appear in the reports or count per player.',
+      },
+      {
+        kind: 'fix',
+        de: 'Spionageberichte: Hinweise auf fehlende Rohstoffe sagen jetzt dazu, dass gedrosselte Minen sie fälschlich auslösen können.',
+        en: 'Spy reports: hints about missing resources now say that mines turned down can trigger them wrongly.',
+      },
+      {
+        kind: 'new',
+        de: 'Spionageberichte: „Geraidet“ erkennt jetzt auch Raids durch andere, wenn Rohstoffe fehlen und Verteidigung oder Solarsatelliten verloren gingen.',
+        en: 'Spy reports: "Raided" now also spots raids by others, when resources are missing and defense or solar satellites were lost.',
+      },
+      {
+        kind: 'new',
+        de: 'Spionageberichte: Hinweise zeigen, was seit dem vorherigen Bericht passiert ist, z. B. „Deuterium verbraucht“ oder „Rohstoffe angekommen“.',
+        en: 'Spy reports: hints show what happened since the previous report, e.g. "Deuterium used" or "Resources arrived".',
+      },
+    ],
+  },
+  {
     date: '2026-12-05',
     items: [
       {

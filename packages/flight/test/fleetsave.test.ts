@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distance, fleetConsumption, fleetSaveOptions, flightDuration, SHIPS, type SaveKind, type Universe } from '../src/index.js';
+import { distance, fleetConsumption, fleetSaveOptions, fleetSaveReturns, flightDuration, flightTimes, SHIPS, type SaveKind, type Universe } from '../src/index.js';
 
 const uni: Universe = {
   galaxies: 4, systems: 400, circularGalaxies: true, circularSystems: true, galaxyDistanceFactor: 20000, systemDistanceFactor: 95,
@@ -103,5 +103,29 @@ describe('fleet save by colonization', () => {
     expect(c.cost).toBe(c.fuel);
     // no deploy, transport or recall to a free position
     expect(list.some((o) => o.kind !== 'colonize' && o.target === spot)).toBe(false);
+  });
+});
+
+describe('fleet save return', () => {
+  const departure = { from: 1_800_000_000, to: 1_800_000_090 };
+  const debris = { coords: [1, 100, 8] as [number, number, number], type: 'debris' as const };
+
+  it('gives arrival and landing home per target and speed for both ends of the departure window', () => {
+    const list = fleetSaveReturns({ universe: uni, from: home.coords, departure, speed: 15000, targets: [moon, far], speeds: [100, 50] });
+    expect(list.map((r) => [r.target.type, r.speed])).toEqual([['moon', 100], ['moon', 50], ['planet', 100], ['planet', 50]]);
+    for (const r of list) {
+      const duration = flightDuration(uni, distance(uni, home.coords, r.target.coords), 15000, r.speed);
+      expect(r.duration).toBe(duration);
+      const early = flightTimes(departure.from, duration);
+      const late = flightTimes(departure.to, duration);
+      expect(r.arrival).toEqual({ from: early.arrival, to: late.arrival });
+      expect(r.home).toEqual({ from: early.home, to: late.home });
+    }
+  });
+
+  it('flies to the debris field of the own position (distance 5) and needs a speed', () => {
+    const [r] = fleetSaveReturns({ universe: uni, from: home.coords, departure, speed: 4000, targets: [debris], speeds: [10] });
+    expect(r.duration).toBe(flightDuration(uni, 5, 4000, 10));
+    expect(fleetSaveReturns({ universe: uni, from: home.coords, departure, speed: 0, targets: [debris] })).toEqual([]);
   });
 });
