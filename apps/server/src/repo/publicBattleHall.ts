@@ -208,3 +208,61 @@ export function chartUnitNames(entries: ChartEntry[], catalog: UnitCatalog): Rec
   }
   return names;
 }
+
+/** The game's universe id from a game URL like https://pr0game.com/uni8/. */
+export function gameUniFromUrl(gameUrl: string): number | null {
+  const m = gameUrl.match(/\/uni(\d+)\/?(?:[?#].*)?$/i);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * Keeps the universe as the game names it (from the public battle hall's universe select, the id else from the game
+ * URL). A page without the select keeps the name seen before.
+ */
+export function recordGameUniverse(db: DB, universeId: number, gameUrl: string, seen: { id: number; name: string } | undefined) {
+  const id = seen?.id ?? gameUniFromUrl(gameUrl);
+  db.prepare('UPDATE universes SET game_uni = COALESCE(?, game_uni), game_uni_name = COALESCE(?, game_uni_name) WHERE id = ?').run(
+    id,
+    seen?.name.slice(0, 60) ?? null,
+    universeId,
+  );
+}
+
+/**
+ * The public key of a universe: the game's universe id, the hub's slug only for a universe without one or whose id
+ * another universe shares (another game server). Public answers carry only this, the game's id and the game's name,
+ * never the hub's own name.
+ */
+const PUBLIC_KEY = `CASE WHEN u.game_uni IS NOT NULL AND (SELECT COUNT(*) FROM universes x WHERE x.game_uni = u.game_uni) = 1
+  THEN CAST(u.game_uni AS TEXT) ELSE u.slug END`;
+
+export interface PublicUniverse {
+  key: string;
+  gameUni: number | null;
+  name: string | null;
+  endedAt: number | null;
+}
+
+/** Universes with a public battle hall: running ones first, newer game universes before older ones. */
+export function publicUniverses(db: DB): (PublicUniverse & { battles: number; updatedAt: number })[] {
+  return db
+    .prepare(
+      `SELECT ${PUBLIC_KEY} AS key, u.game_uni AS gameUni, u.game_uni_name AS name, u.ended_at AS endedAt,
+         COUNT(*) AS battles, MAX(p.last_seen) AS updatedAt
+       FROM universes u JOIN public_battle_hall p ON p.universe_id = u.id AND p.memorial = 0
+       GROUP BY u.id ORDER BY u.ended_at IS NOT NULL, u.is_default DESC, u.game_uni IS NULL, u.game_uni DESC, key`,
+    )
+    .all() as (PublicUniverse & { battles: number; updatedAt: number })[];
+}
+
+/** The universe of a public key (see PUBLIC_KEY), with its hub id; null when none has it. */
+export function findPublicUniverse(db: DB, key: string): (PublicUniverse & { id: number; slug: string }) | null {
+  return (
+    (db
+      .prepare(
+        `SELECT * FROM (SELECT u.id, u.slug, ${PUBLIC_KEY} AS key, u.game_uni AS gameUni, u.game_uni_name AS name, u.ended_at AS endedAt
+         FROM universes u) WHERE key = ?`,
+      )
+      .get(key) as (PublicUniverse & { id: number; slug: string }) | undefined) ?? null
+  );
+}

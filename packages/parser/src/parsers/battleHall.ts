@@ -38,10 +38,14 @@ export function parseBattleHallHtml($: CheerioAPI): BattleHallRecord {
   });
   const timeframe = $('#timeframe option[selected]').attr('value') ?? null;
   const memorial = $('#memorial option[selected]').attr('value') ?? null;
+  const uni = $('#universe option[selected]').first();
+  const uniId = uni.attr('value');
+  const uniName = uni.text().replace(/\s+/g, ' ').trim();
   return {
     kind: 'battleHall',
     timeframe: timeframe != null ? Number(timeframe) : null,
     memorial: memorial != null && /^[012]$/.test(memorial) ? Number(memorial) : null,
+    ...(uniId && /^\d+$/.test(uniId) && uniName ? { universe: { id: Number(uniId), name: uniName } } : {}),
     entries,
   };
 }

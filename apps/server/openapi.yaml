@@ -4537,19 +4537,35 @@ components:
         data: { $ref: '#/components/schemas/AllianceEmpire' }
         fleets: { $ref: '#/components/schemas/SharedFleets' }
         fleetHistory: { type: array, items: { $ref: '#/components/schemas/FleetMovement' }, description: 'Fleets of the member''s older lists that arrived in the last 12 hours, as far as they share them' }
+    BattleChartUniverseKey:
+      type: string
+      description: >-
+        Key of the universe in the public battle chart routes: the game's universe id (e.g. `8`), the hub's universe
+        slug only for a universe without one or whose id another universe shares
+    BattleChartGameUni:
+      type: [integer, 'null']
+      description: The game's universe id (from the public battle hall or the game URL `/uniN/`), null when unknown
+    BattleChartUniverseName:
+      type: [string, 'null']
+      description: >-
+        The universe's name as the game configures it (e.g. `Universe 8` or a speed universe's own name; the game does
+        not translate it), null until the public battle hall showed it (then name it from `gameUni`)
     BattleChartUniverses:
       type: object
       required: [universes]
       properties:
         universes:
           type: array
-          description: Universes with entries in their public battle hall (farewell battles not counted); running ones first, the default first among them
+          description: >-
+            Universes with entries in their public battle hall (farewell battles not counted); running ones first,
+            newer game universes before older ones. Named as the game names them, never with the hub's own name.
           items:
             type: object
-            required: [slug, name, endedAt, battles, updatedAt]
+            required: [key, gameUni, name, endedAt, battles, updatedAt]
             properties:
-              slug: { type: string }
-              name: { type: string }
+              key: { $ref: '#/components/schemas/BattleChartUniverseKey' }
+              gameUni: { $ref: '#/components/schemas/BattleChartGameUni' }
+              name: { $ref: '#/components/schemas/BattleChartUniverseName' }
               endedAt: { type: [integer, 'null'], description: End of the universe (epoch seconds), null while it runs }
               battles: { type: integer, description: Battles of the public hall archived for the universe }
               updatedAt: { type: integer, description: Last poll of the public hall (epoch seconds) }
@@ -4559,10 +4575,11 @@ components:
       properties:
         universe:
           type: object
-          required: [slug, name, endedAt]
+          required: [key, gameUni, name, endedAt]
           properties:
-            slug: { type: string }
-            name: { type: string }
+            key: { $ref: '#/components/schemas/BattleChartUniverseKey' }
+            gameUni: { $ref: '#/components/schemas/BattleChartGameUni' }
+            name: { $ref: '#/components/schemas/BattleChartUniverseName' }
             endedAt: { type: [integer, 'null'] }
         kind: { type: string, enum: [single, album] }
         period: { type: string, enum: [all, week, month] }
@@ -4679,7 +4696,11 @@ paths:
         listed it; `week` / `month`: every battle of the last 7 / 30 days the hall ever listed (also ones pushed out of
         it since). Cached for 5 minutes.
       parameters:
-        - { $ref: '#/components/parameters/Uni' }
+        - name: uni
+          in: path
+          required: true
+          schema: { type: string }
+          description: The universe's `key` from the list (the game's universe id, e.g. `8`)
         - { name: kind, in: query, schema: { type: string, enum: [single, album], default: single } }
         - { name: period, in: query, schema: { type: string, enum: [all, week, month], default: all } }
         - { name: top, in: query, schema: { type: integer, minimum: 1, maximum: 10, default: 3 }, description: Places (out of range values are clamped) }

@@ -365,6 +365,18 @@ describe('battle hall farewells', () => {
   });
 });
 
+describe('battle hall universe', () => {
+  it('reads the universe of the public page from its select (the game\'s own name, any language)', () => {
+    // as on pr0game.com: names are the game's config, not translated
+    const select = `<select name="universe" id="universe" class="changeUni">
+      <option value="6">Universum 6</option><option value="7">Universe 7</option>
+      <option value="8" selected="selected">Universe  8</option></select>`;
+    const html = fixture('battlehall.html').replace('<select name="timeframe"', `${select}<select name="timeframe"`);
+    expect((parsePage({ text: html }).records[0] as any).universe).toEqual({ id: 8, name: 'Universe 8' });
+    expect(parsePage({ text: fixture('battlehall.html') }).records[0]).not.toHaveProperty('universe');
+  });
+});
+
 describe('combat report', () => {
   it('parses a public battle report (english, coordinates hidden)', () => {
     const res = parsePage({ html: fixture('raport-public.html'), url: 'game.php?page=raport&raport=93a44dd012ff05992739d1afd749df1d' });

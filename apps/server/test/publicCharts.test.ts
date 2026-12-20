@@ -24,8 +24,15 @@ const row = (rank: number, rid: string, a: string, d: string, time: string, unit
     : `<span class="${result === 'a' ? 'colorPositive' : 'colorNegative'}">${a}</span><span style="color:#FFFFFF"><b> VS </b></span>` +
       `<span class="${result === 'a' ? 'colorNegative' : 'colorPositive'}">${d}</span>`) +
   `</a></td><td>${time}</td><td>${units}</td></tr>`;
-const page = (rows: string[]) =>
-  `<html><head><title>Battle Hall</title></head><body id="battleHall"><table><tr><th>Platz</th><th>Besitzer</th><th>Datum</th><th>Einheiten</th></tr>${rows.join('')}` +
+/** The universe select of the public page (a game with several universes): the game's own, untranslated names. */
+const uniSelect = (url: string) =>
+  url.includes('beta.')
+    ? ''
+    : `<form id="stats"><select name="universe" id="universe" class="changeUni"><option value="7">Universum 7</option>` +
+      (url.includes('/april/') ? '<option value="8">Universe 8</option><option value="9" selected="selected">April Uni</option>' : '<option value="8" selected="selected">Universe 8</option>') +
+      '</select></form>';
+const page = (rows: string[], url = '') =>
+  `<html><head><title>Battle Hall</title></head><body id="battleHall">${uniSelect(url)}<table><tr><th>Platz</th><th>Besitzer</th><th>Datum</th><th>Einheiten</th></tr>${rows.join('')}` +
   `<tr><td colspan="4"><p>Legende</p></td></tr></table></body></html>`;
 
 const REPORT = '93a44dd012ff05992739d1afd749df1d';
@@ -36,13 +43,13 @@ const hall = [
   row(3, REPORT, 'pUsteblUme', 'Arys', '01. Nov 2026, 12:00:00', '7.000.000'),
   row(4, ids.small, 'Zeta', 'Eta', '01. Nov 2026, 13:00:00', '1.000.000'),
 ];
-const farewells = page([row(1, ids.farewell, 'Theta', 'Iota', '01. Nov 2026, 09:00:00', '99.000.000')]);
+const farewells = (url: string) => page([row(1, ids.farewell, 'Theta', 'Iota', '01. Nov 2026, 09:00:00', '99.000.000')], url);
 
 const fetcherOf = (rows: string[]) =>
   (async (url: string) => ({
     ok: true,
     text: async () =>
-      url.includes('page=battleHall') ? (url.endsWith('memorial=1') ? farewells : page(rows)) : url.includes(REPORT) ? fixture('raport-public.html') : 'Invalid Battle Report ID',
+      url.includes('page=battleHall') ? (url.endsWith('memorial=1') ? farewells(url) : page(rows, url)) : url.includes(REPORT) ? fixture('raport-public.html') : 'Invalid Battle Report ID',
   })) as unknown as typeof fetch;
 
 const get = (url: string) => app.inject({ method: 'GET', url: `/hub/api/public/battle-charts${url}` });
@@ -87,14 +94,15 @@ describe('public battle charts', () => {
     expect(json).not.toMatch(/"(from|target|research|coords)"/);
 
     const list = (await get('')).json();
-    expect(list.universes).toEqual([{ slug: 'u8', name: 'Universum 8', endedAt: null, battles: 4, updatedAt: expect.any(Number) }]);
+    // named as the game names it (its universe select), not with the hub's own name or slug
+    expect(list.universes).toEqual([{ key: '8', gameUni: 8, name: 'Universe 8', endedAt: null, battles: 4, updatedAt: expect.any(Number) }]);
   });
 
   it('answers the top places of a universe without login, farewell battles left out', async () => {
-    const res = await get('/u8');
+    const res = await get('/8');
     expect(res.statusCode).toBe(200);
     const chart = res.json();
-    expect(chart).toMatchObject({ universe: { slug: 'u8', name: 'Universum 8' }, kind: 'single', period: 'all', top: 3, draws: false });
+    expect(chart).toMatchObject({ universe: { key: '8', gameUni: 8, name: 'Universe 8', endedAt: null }, kind: 'single', period: 'all', top: 3, draws: false });
     expect(chart.entries.map((e: any) => [e.rank, e.reportId, e.units])).toEqual([
       [1, ids.big, 9000000],
       [2, ids.old, 8000000],
@@ -116,9 +124,9 @@ describe('public battle charts', () => {
     expect(report.fleets[0].end['207']).toBe(6402);
     expect(chart.unitNames['207']).toEqual({ de: expect.any(String), en: expect.any(String) });
     // places are clamped to 1..10
-    expect((await get('/u8?top=10')).json().entries).toHaveLength(4);
-    expect((await get('/u8?top=50')).json().top).toBe(10);
-    expect((await get('/u8?top=0')).json().entries).toHaveLength(1);
+    expect((await get('/8?top=10')).json().entries).toHaveLength(4);
+    expect((await get('/8?top=50')).json().top).toBe(10);
+    expect((await get('/8?top=0')).json().entries).toHaveLength(1);
   });
 
   it('shows the current hall for all time and every battle of the last days for week and month', async () => {
@@ -131,13 +139,13 @@ describe('public battle charts', () => {
     // the next poll no longer lists the biggest battle (taken out by the game team)
     db.prepare('UPDATE public_battle_hall SET last_seen = last_seen - 10').run();
     expect(await pollBattleHall(db, log, fetcherOf(hall.slice(1)))).toEqual({});
-    const places = async (q: string) => (await get(`/u8?top=10&${q}`)).json().entries.map((e: any) => e.reportId);
+    const places = async (q: string) => (await get(`/8?top=10&${q}`)).json().entries.map((e: any) => e.reportId);
     expect(await places('period=all')).toEqual([ids.old, REPORT, ids.small]);
     expect(await places('period=week')).toEqual([ids.big, ids.small]);
     expect(await places('period=month')).toEqual([ids.big, ids.old, ids.small]);
     // the names stored first stay (deleted account)
     expect(await pollBattleHall(db, log, fetcherOf([hall[0].replace('Gamma', '-')]))).toEqual({});
-    expect((await get('/u8?period=week')).json().entries[0].defenders).toEqual(['Beta', 'Gamma']);
+    expect((await get('/8?period=week')).json().entries[0].defenders).toEqual(['Beta', 'Gamma']);
   });
 
   it('tells singles (one player won alone) from albums (the winning side had several), draws only when asked', async () => {
@@ -157,20 +165,22 @@ describe('public battle charts', () => {
       row(9, more.bigDraw, 'Ny &amp; Xi', 'Pi', '02. Nov 2026, 14:00:00', '2.000.000', 'd'),
     ];
     expect(await pollBattleHall(db, log, fetcherOf([...hall, ...extra]))).toEqual({});
-    const places = async (q: string) => (await get(`/u8?top=10&${q}`)).json().entries.map((e: any) => e.reportId);
+    const places = async (q: string) => (await get(`/8?top=10&${q}`)).json().entries.map((e: any) => e.reportId);
     expect(await places('kind=single')).toEqual([ids.big, ids.old, REPORT, more.acsLost, ids.small]);
     expect(await places('kind=single&draws=true')).toEqual([ids.big, ids.old, REPORT, more.acsLost, more.draw, ids.small]);
     expect(await places('kind=album')).toEqual([more.acsDefense, more.acsWon]);
     expect(await places('kind=album&draws=1')).toEqual([more.acsDefense, more.acsWon, more.bigDraw]);
-    expect((await get('/u8?kind=album&draws=1')).json()).toMatchObject({ kind: 'album', draws: true });
-    expect((await get('/u8?kind=ep')).json().code).toBe('invalid_kind');
+    expect((await get('/8?kind=album&draws=1')).json()).toMatchObject({ kind: 'album', draws: true });
+    expect((await get('/8?kind=ep')).json().code).toBe('invalid_kind');
   });
 
   it('refuses unknown periods and universes', async () => {
-    const bad = await get('/u8?period=year');
+    const bad = await get('/8?period=year');
     expect(bad.statusCode).toBe(400);
     expect(bad.json().code).toBe('invalid_period');
     expect((await get('/nope')).statusCode).toBe(404);
+    // the hub's slug is no key of a universe the game names
+    expect((await get('/u8')).statusCode).toBe(404);
   });
 
   it('archives a report once for the public hall and the groups of the universe', async () => {
@@ -187,5 +197,31 @@ describe('public battle charts', () => {
     expect(db.prepare('SELECT COUNT(*) FROM combat_reports WHERE group_id = ? AND report_id = ?').pluck().get(group, REPORT)).toBe(1);
     // a report archived before keeps its status when the game deleted it since
     expect(db.prepare('SELECT report_status FROM battle_hall WHERE group_id = ? AND report_id = ?').pluck().get(group, REPORT)).toBe('archived');
+  });
+
+  it('names universes as the game does, the key falling back to the hub slug only without a unique game id', async () => {
+    const create = async (slug: string, name: string, gameUrl: string) => {
+      await app.inject({ method: 'POST', url: '/hub/api/admin/universes', headers: admin, payload: { slug, name } });
+      await app.inject({ method: 'PUT', url: `/hub/api/admin/universes/${slug}`, headers: admin, payload: { settings: { gameUrl } } });
+    };
+    // a speed universe with its own name, its id only in the page's select
+    await create('apr', 'Hub intern April', 'https://pr0game.com/april/');
+    // another server with the same universe id and no select: the id from the URL, no name
+    await create('b8', 'Hub intern Beta', 'https://beta.pr0game.com/uni8/');
+    await pollBattleHall(db, log, fetcherOf(hall));
+    const list = (await get('')).json().universes;
+    expect(list.map((u: any) => [u.key, u.gameUni, u.name])).toEqual([
+      ['9', 9, 'April Uni'],
+      ['b8', 8, null],
+      ['u8', 8, 'Universe 8'],
+    ]);
+    expect(JSON.stringify(list)).not.toMatch(/Hub intern|Universum 8/);
+    expect((await get('/9')).json().universe).toEqual({ key: '9', gameUni: 9, name: 'April Uni', endedAt: null });
+    expect((await get('/b8')).json().universe).toEqual({ key: 'b8', gameUni: 8, name: null, endedAt: null });
+    expect((await get('/8')).statusCode).toBe(404);
+    // a page without the select keeps the name seen before
+    db.prepare("UPDATE universes SET settings = json_set(settings, '$.gameUrl', 'https://beta.pr0game.com/april/') WHERE slug = 'apr'").run();
+    await pollBattleHall(db, log, fetcherOf(hall));
+    expect((await get('/9')).json().universe.name).toBe('April Uni');
   });
 });

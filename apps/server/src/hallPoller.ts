@@ -3,7 +3,7 @@ import { config } from './config.js';
 import { now, type DB } from './db.js';
 import { events } from './events.js';
 import type { IngestSummary } from './ingest.js';
-import { recordPublicHall } from './repo/publicBattleHall.js';
+import { recordGameUniverse, recordPublicHall } from './repo/publicBattleHall.js';
 import { Store } from './store.js';
 
 type Log = { info: (o: object, m: string) => void; warn: (o: object, m: string) => void };
@@ -52,7 +52,10 @@ export async function pollBattleHall(db: DB, log: Log, fetcher = fetch): Promise
         log.warn({ universe: u.slug, url }, 'public battle hall: no battle hall page (maintenance?)');
         break;
       }
-      const n = db.transaction(() => recordPublicHall(db, u.id, record.entries, memorial === 2 ? 1 : 0, seenAt))();
+      const n = db.transaction(() => {
+        recordGameUniverse(db, u.id, u.gameUrl, record.universe);
+        return recordPublicHall(db, u.id, record.entries, memorial === 2 ? 1 : 0, seenAt);
+      })();
       if (n) publicAdded[u.slug] = (publicAdded[u.slug] ?? 0) + n;
       // the page's own filter select (only shown with several universes) uses the public values: set it from the request
       const hall: BattleHallRecord = { ...record, memorial, timeframe: null };

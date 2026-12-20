@@ -2,7 +2,16 @@ import type { FastifyInstance } from 'fastify';
 import { HttpError } from '../auth.js';
 import { catalogOf, getUniverse } from '../context.js';
 import type { DB } from '../db.js';
-import { battleChart, CHART_KINDS, CHART_PERIODS, chartUnitNames, type ChartKind, type ChartPeriod } from '../repo/publicBattleHall.js';
+import {
+  battleChart,
+  CHART_KINDS,
+  CHART_PERIODS,
+  chartUnitNames,
+  findPublicUniverse,
+  publicUniverses,
+  type ChartKind,
+  type ChartPeriod,
+} from '../repo/publicBattleHall.js';
 import { clampInt, type Q } from './util.js';
 
 /** Most places a chart lists. */
@@ -13,23 +22,20 @@ const CACHE = 'public, max-age=300';
 /**
  * Public battle report charts (no login): the biggest battles of a universe's public battle hall for the tools, as
  * singles (one player won alone) or albums (the winning side had several players). Only what the game shows anyone
- * without login, without coordinates and research.
+ * without login, without coordinates and research. A universe is named as the game names it (its universe id and
+ * name), never with the hub's own name.
  */
 export function publicChartsRoutes(app: FastifyInstance, db: DB) {
   app.get('/api/public/battle-charts', async (_req, reply) => {
-    const universes = db
-      .prepare(
-        `SELECT u.slug, u.name, u.ended_at AS endedAt, COUNT(*) AS battles, MAX(p.last_seen) AS updatedAt
-         FROM universes u JOIN public_battle_hall p ON p.universe_id = u.id AND p.memorial = 0
-         GROUP BY u.id ORDER BY u.ended_at IS NOT NULL, u.is_default DESC, u.name`,
-      )
-      .all() as { slug: string; name: string; endedAt: number | null; battles: number; updatedAt: number }[];
+    const universes = publicUniverses(db);
     reply.header('Cache-Control', CACHE);
     return { universes };
   });
 
   app.get<{ Params: { uni: string }; Querystring: Q }>('/api/public/battle-charts/:uni', async (req, reply) => {
-    const universe = getUniverse(db, req.params.uni);
+    const found = findPublicUniverse(db, req.params.uni);
+    if (!found) throw new HttpError(404, 'universe_not_found', 'Universe not found');
+    const universe = getUniverse(db, found.slug);
     const kind = (req.query.kind || 'single') as ChartKind;
     if (!CHART_KINDS.includes(kind)) throw new HttpError(400, 'invalid_kind', 'kind must be single or album');
     const period = (req.query.period || 'all') as ChartPeriod;
@@ -39,7 +45,7 @@ export function publicChartsRoutes(app: FastifyInstance, db: DB) {
     const chart = battleChart(db, universe.id, universe.settings.gameUrl, kind, period, top, draws);
     reply.header('Cache-Control', CACHE);
     return {
-      universe: { slug: universe.slug, name: universe.name, endedAt: universe.endedAt },
+      universe: { key: found.key, gameUni: found.gameUni, name: found.name, endedAt: found.endedAt },
       kind,
       period,
       top,
