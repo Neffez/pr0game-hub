@@ -19,7 +19,7 @@ import {
   type ChartEntry,
   type ChartReport,
   type Ctx2D,
-} from '../src/singleCharts';
+} from '../src/battleCharts';
 
 const report: ChartReport = {
   lost: { attacker: 3280000, defender: 22261000 },
@@ -48,10 +48,12 @@ const entry = (rank: number, extra: Partial<ChartEntry> = {}): ChartEntry => ({
   ...extra,
 });
 
-const chartOf = (top: number, entries: ChartEntry[], period: Chart['period'] = 'all'): Chart => ({
+const chartOf = (top: number, entries: ChartEntry[], period: Chart['period'] = 'all', kind: Chart['kind'] = 'single', draws = false): Chart => ({
   universe: { slug: 'u8', name: 'Universum 8', endedAt: null },
+  kind,
   period,
   top,
+  draws,
   updatedAt: 1798100000,
   entries,
   unitNames: { 207: { de: 'Großer Transporter', en: 'Large Cargo' }, 202: { de: 'Kleiner Transporter', en: 'Small Cargo' }, 401: { de: 'Raketenwerfer', en: 'Rocket Launcher' } },
@@ -89,19 +91,24 @@ const opts = {
   t: (key: string, vars?: Record<string, string | number>) => key + (vars ? JSON.stringify(vars) : ''),
   num: (n: number) => String(n),
   date: (e: number) => `d${e}`,
-  site: 'example.org/single-charts/',
+  site: 'example.org/battle-report-charts/',
 };
 
-describe('single charts state', () => {
+describe('battle report charts state', () => {
   it('keeps universe, places and period in the share link', () => {
-    const s = { uni: 'u8', top: 10 as const, period: 'week' as const };
-    expect(encodeHash(s)).toBe('u=u8&n=10&p=week');
+    const s = { uni: 'u8', kind: 'album' as const, top: 10 as const, period: 'week' as const, draws: true };
+    expect(encodeHash(s)).toBe('u=u8&k=album&n=10&p=week&d=1');
     const back = emptyState();
     expect(applyHash(back, '#' + encodeHash(s))).toBe(true);
     expect(back).toEqual(s);
     expect(applyHash(emptyState(), 'x=1')).toBe(false);
-    expect(cleanState({ uni: '../x', top: 7, period: 'year' })).toEqual({ uni: '', top: 3, period: 'all' });
-    expect(chartUrl(s, 'u8')).toBe('/hub/api/public/battle-charts/u8?top=10&period=week');
+    // a link without the draws key leaves them out
+    const plain = { ...emptyState(), draws: true };
+    applyHash(plain, 'u=u8&n=5');
+    expect(plain).toEqual({ uni: 'u8', kind: 'single', top: 5, period: 'all', draws: false });
+    expect(cleanState({ uni: '../x', kind: 'ep', top: 7, period: 'year', draws: 'yes' })).toEqual({ uni: '', kind: 'single', top: 3, period: 'all', draws: false });
+    expect(chartUrl(s, 'u8')).toBe('/hub/api/public/battle-charts/u8?kind=album&top=10&period=week&draws=true');
+    expect(chartUrl(emptyState(), 'u8')).toBe('/hub/api/public/battle-charts/u8?kind=single&top=3&period=all');
   });
 
   it('orders the podium 2, 1, 3 and colors the winner', () => {
@@ -120,7 +127,7 @@ describe('single charts state', () => {
   });
 });
 
-describe('single charts image', () => {
+describe('battle report charts image', () => {
   it('shortens and wraps names to the width', () => {
     const ctx = fakeCtx();
     expect(ellipsize(ctx, 'abcdefghij', 60)).toBe('abcde…');
@@ -135,9 +142,10 @@ describe('single charts image', () => {
     const h3 = drawChart(podium, chartOf(3, [entry(1), entry(2), entry(3)]), opts);
     expect(h3).toBeGreaterThan(400);
     expect(drawChart(fakeCtx(), chartOf(3, [entry(1), entry(2), entry(3)]), opts, false)).toBe(h3);
-    expect(podium.texts).toContain('imgTitle{"n":3,"uni":"Universum 8"}');
+    expect(podium.texts).toContain('imgTitle{"n":3,"kind":"kind_single"}');
+    expect(podium.texts).toContain('IMGKICKER{"UNI":"UNIVERSUM 8"}');
     expect(podium.texts).toContain('9999999');
-    expect(podium.texts).toContain('example.org/single-charts/');
+    expect(podium.texts).toContain('example.org/battle-report-charts/');
 
     const list = fakeCtx();
     const entries = Array.from({ length: 10 }, (_, i) => entry(i + 1, i === 0 ? { report } : {}));
@@ -153,10 +161,10 @@ describe('single charts image', () => {
   });
 });
 
-describe('single charts page', () => {
+describe('battle report charts page', () => {
   const urls: string[] = [];
   beforeAll(async () => {
-    const html = readFileSync(resolve(import.meta.dirname, '../single-charts/index.html'), 'utf8');
+    const html = readFileSync(resolve(import.meta.dirname, '../battle-report-charts/index.html'), 'utf8');
     document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script'));
     localStorage.setItem('pr0tools.lang', JSON.stringify('en'));
     location.hash = '#u=u8&n=3&p=all';
@@ -164,17 +172,21 @@ describe('single charts page', () => {
       urls.push(url);
       const body = url.endsWith('/battle-charts')
         ? { universes: [{ slug: 'u7', name: 'Universum 7', endedAt: 1, battles: 3, updatedAt: 1 }, { slug: 'u8', name: 'Universum 8', endedAt: null, battles: 120, updatedAt: 1798100000 }] }
-        : url.includes('top=3')
-          ? chartOf(3, [entry(1, { report }), entry(2, { reportStatus: 'gone' }), entry(3)])
-          : chartOf(5, [1, 2, 3, 4, 5].map((r) => entry(r)), 'month');
+        : url.includes('kind=album')
+          ? chartOf(5, [entry(1, { attackers: ['Kappa', 'Lambda'], defenders: ['My'] })], 'month', 'album', url.includes('draws=true'))
+          : url.includes('top=3')
+            ? chartOf(3, [entry(1, { report }), entry(2, { reportStatus: 'gone' }), entry(3)])
+            : chartOf(5, [1, 2, 3, 4, 5].map((r) => entry(r)), 'month');
       return { ok: true, json: async () => body } as Response;
     });
-    await import('../single-charts/main.js');
+    await import('../battle-report-charts/main.js');
     await vi.waitFor(() => expect(document.querySelectorAll('.place')).toHaveLength(3));
   });
 
   it('shows the linked universe as a podium with the report of place 1', () => {
-    expect(urls).toEqual(['/hub/api/public/battle-charts', '/hub/api/public/battle-charts/u8?top=3&period=all']);
+    expect(urls).toEqual(['/hub/api/public/battle-charts', '/hub/api/public/battle-charts/u8?kind=single&top=3&period=all']);
+    expect(document.querySelector('#kindSeg [aria-pressed="true"]')?.textContent).toBe('Single Charts');
+    expect((document.getElementById('drawsIn') as HTMLInputElement).checked).toBe(false);
     expect((document.getElementById('uniSel') as HTMLSelectElement).value).toBe('u8');
     expect(document.getElementById('uniSel')?.textContent).toContain('Universum 7 (ended)');
     expect([...document.querySelectorAll('.place')].map((p) => (p as HTMLElement).dataset.rank)).toEqual(['2', '1', '3']);
@@ -196,18 +208,31 @@ describe('single charts page', () => {
     (document.querySelector('#topSeg [data-top="5"]') as HTMLButtonElement).click();
     (document.querySelector('#periodSeg [data-period="month"]') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(document.querySelectorAll('.chart-list .row')).toHaveLength(5));
-    expect(urls.at(-1)).toBe('/hub/api/public/battle-charts/u8?top=5&period=month');
+    expect(urls.at(-1)).toBe('/hub/api/public/battle-charts/u8?kind=single&top=5&period=month');
     expect(document.getElementById('detailsCard')?.hidden).toBe(true);
     expect(document.querySelectorAll('.row.open')).toHaveLength(1);
     (document.querySelector('.row-head[data-rank="4"]') as HTMLButtonElement).click();
     expect(document.querySelector('.row.open .badge')?.textContent).toBe('4');
     expect(document.querySelector('.row.open')?.textContent).toContain('not archived yet');
-    expect(JSON.parse(localStorage.getItem('pr0charts.state.v1')!)).toEqual({ uni: 'u8', top: 5, period: 'month' });
+    expect(JSON.parse(localStorage.getItem('pr0kbcharts.state.v1')!)).toEqual({ uni: 'u8', kind: 'single', top: 5, period: 'month', draws: false });
+  });
+
+  it('switches to the album charts and counts draws on request', async () => {
+    (document.querySelector('#kindSeg [data-kind="album"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(document.querySelectorAll('.chart-list .row')).toHaveLength(1));
+    expect(urls.at(-1)).toBe('/hub/api/public/battle-charts/u8?kind=album&top=5&period=month');
+    expect(document.querySelector('.row-names')?.textContent).toContain('Kappa & Lambda');
+    const draws = document.getElementById('drawsIn') as HTMLInputElement;
+    draws.checked = true;
+    draws.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(urls.at(-1)).toBe('/hub/api/public/battle-charts/u8?kind=album&top=5&period=month&draws=true'));
+    expect(JSON.parse(localStorage.getItem('pr0kbcharts.state.v1')!)).toMatchObject({ kind: 'album', draws: true });
   });
 
   it('switches to German', () => {
     (document.querySelector('#langSeg [data-lang="de"]') as HTMLButtonElement).click();
     expect(document.querySelector('#periodSeg [aria-pressed="true"]')?.textContent).toBe('Letzte 30 Tage');
+    expect(document.querySelector('#kindSeg [aria-pressed="true"]')?.textContent).toBe('Album Charts');
     expect(document.getElementById('chart')?.textContent).toContain('9.999.999');
   });
 });

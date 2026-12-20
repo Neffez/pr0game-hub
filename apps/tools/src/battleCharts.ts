@@ -1,5 +1,6 @@
 /**
- * Single charts: the biggest battles of a universe's public battle hall, read from the hub's public API
+ * Battle report charts: the biggest battles of a universe's public battle hall as single charts (one player won
+ * alone) and album charts (the winning side had several players: ACS), read from the hub's public API
  * (`/hub/api/public/battle-charts`, same origin as the tools). State and share link, the numbers of a report and the
  * shareable image (drawn on a canvas, see `drawChart`).
  */
@@ -11,6 +12,8 @@ export type ChartReport = Schema<'BattleChartReport'>;
 export type ChartFleet = ChartReport['fleets'][number];
 export type ChartUniverse = Schema<'BattleChartUniverses'>['universes'][number];
 
+export const KINDS = ['single', 'album'] as const;
+export type Kind = (typeof KINDS)[number];
 export const TOPS = [3, 5, 10] as const;
 export type Top = (typeof TOPS)[number];
 export const PERIODS = ['all', 'week', 'month'] as const;
@@ -22,28 +25,34 @@ export const API_BASE = '/hub/api/public/battle-charts';
 export interface ChartsState {
   /** universe slug, '' = the hub's first */
   uni: string;
+  kind: Kind;
   top: Top;
   period: Period;
+  /** count draws (left out by default) */
+  draws: boolean;
 }
 
-export const emptyState = (): ChartsState => ({ uni: '', top: 3, period: 'all' });
+export const emptyState = (): ChartsState => ({ uni: '', kind: 'single', top: 3, period: 'all', draws: false });
 
 const cleanTop = (v: unknown): Top => (TOPS as readonly number[]).includes(Number(v)) ? (Number(v) as Top) : 3;
 const cleanPeriod = (v: unknown): Period => ((PERIODS as readonly unknown[]).includes(v) ? (v as Period) : 'all');
+const cleanKind = (v: unknown): Kind => ((KINDS as readonly unknown[]).includes(v) ? (v as Kind) : 'single');
 const cleanUni = (v: unknown) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : '');
 
 /** A stored or linked state with only valid values. */
 export function cleanState(raw: unknown): ChartsState {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  return { uni: cleanUni(r.uni), top: cleanTop(r.top), period: cleanPeriod(r.period) };
+  return { uni: cleanUni(r.uni), kind: cleanKind(r.kind), top: cleanTop(r.top), period: cleanPeriod(r.period), draws: r.draws === true };
 }
 
-/** Share link hash: universe, places, period. */
+/** Share link hash: universe, single or album, places, period, draws. */
 export function encodeHash(s: ChartsState): string {
   const p = new URLSearchParams();
   if (s.uni) p.set('u', s.uni);
+  p.set('k', s.kind);
   p.set('n', String(s.top));
   p.set('p', s.period);
+  if (s.draws) p.set('d', '1');
   return p.toString();
 }
 
@@ -52,14 +61,17 @@ export function applyHash(s: ChartsState, hash: string): boolean {
   const p = new URLSearchParams(hash.replace(/^#/, ''));
   let any = false;
   if (p.has('u')) (s.uni = cleanUni(p.get('u'))), (any = true);
+  if (p.has('k')) (s.kind = cleanKind(p.get('k'))), (any = true);
   if (p.has('n')) (s.top = cleanTop(p.get('n'))), (any = true);
   if (p.has('p')) (s.period = cleanPeriod(p.get('p'))), (any = true);
+  // a link with a chart says whether it counts draws
+  if (any) s.draws = p.get('d') === '1';
   return any;
 }
 
 /** API address of a chart. */
 export const chartUrl = (s: ChartsState, uni: string) =>
-  `${API_BASE}/${encodeURIComponent(uni)}?top=${s.top}&period=${s.period}`;
+  `${API_BASE}/${encodeURIComponent(uni)}?kind=${s.kind}&top=${s.top}&period=${s.period}${s.draws ? '&draws=true' : ''}`;
 
 /** GET of the public API; throws with the answer's code (or the HTTP status) on errors. */
 export async function getJson<T>(url: string, fetcher: typeof fetch = fetch): Promise<T> {
@@ -221,12 +233,13 @@ export function drawChart(ctx: Ctx2D, chart: Chart, o: ImageOptions, draw = true
 
   /* header */
   let y = PAD + 22;
-  text(o.t('imgKicker').toUpperCase(), PAD, y, font(700, 20), C.accent);
+  ctx.font = font(700, 20);
+  text(ellipsize(ctx, o.t('imgKicker', { uni: chart.universe.name }).toUpperCase(), inner), PAD, y, font(700, 20), C.accent);
   y += 56;
   ctx.font = font(700, 46);
-  text(ellipsize(ctx, o.t('imgTitle', { n: chart.top, uni: chart.universe.name }), inner), PAD, y, font(700, 46), C.text);
+  text(ellipsize(ctx, o.t('imgTitle', { n: chart.top, kind: o.t('kind_' + chart.kind) }), inner), PAD, y, font(700, 46), C.text);
   y += 38;
-  const sub = [o.t('period_' + chart.period), chart.updatedAt ? o.t('asOf', { date: o.date(chart.updatedAt) }) : ''].filter(Boolean).join(' · ');
+  const sub = [o.t('period_' + chart.period), chart.draws ? o.t('withDraws') : '', chart.updatedAt ? o.t('asOf', { date: o.date(chart.updatedAt) }) : ''].filter(Boolean).join(' · ');
   text(sub, PAD, y, font(400, 22), C.muted);
   y += 44;
 

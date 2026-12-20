@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Single Charts · pr0game</title>
-<meta name="description" content="Single charts for pr0game: the biggest battles of the public battle hall as top 3 podium or top 5 and top 10 list, all time or the last 7 or 30 days, with their battle reports and as an image to share. Die größten Kämpfe der Battle Hall als Siegertreppchen oder Liste, als Bild zum Teilen.">
+<title>Battle Report Charts · pr0game</title>
+<meta name="description" content="Battle report charts for pr0game: the biggest battles of the public battle hall as single charts (one player won alone) and album charts (ACS), top 3 podium or top 5 and top 10 list, all time or the last 7 or 30 days, with their battle reports and as an image to share. Die größten Kämpfe der Battle Hall als Single und Album Charts, als Siegertreppchen oder Liste, als Bild zum Teilen.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="pr0game tools">
-<meta property="og:title" content="Single Charts · pr0game">
-<meta property="og:description" content="The biggest battles of the pr0game battle hall: top 3 podium, top 5 and top 10, all time or the last 7 or 30 days, as an image to share.">
+<meta property="og:title" content="Battle Report Charts · pr0game">
+<meta property="og:description" content="The biggest battles of the pr0game battle hall as single and album charts: top 3 podium, top 5 and top 10, all time or the last 7 or 30 days, as an image to share.">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="de_DE">
 <meta name="theme-color" content="#0d1117">
@@ -18,9 +18,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/tools.css">
 <style>
-/* Single charts: controls, podium, list and report details (base look in ../shared/tools.css) */
+/* Battle report charts: controls, podium, list and report details (base look in ../shared/tools.css) */
 .wrap { max-width: 1080px; }
-.controls { display: grid; grid-template-columns: minmax(180px, 1fr) auto auto auto; gap: 14px; align-items: end; }
+.kind-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; }
+.kind-bar .seg { flex: 0 1 auto; }
+.kind-bar .seg button { padding: 9px 18px; font-size: 14px; font-weight: 600; }
+.kind-bar .spacer { flex: 1; }
+.controls { display: grid; grid-template-columns: minmax(180px, 1fr) auto auto; gap: 14px; align-items: end; }
 .controls .seg { flex-wrap: nowrap; }
 .controls .label-row { margin-bottom: 5px; }
 .chart-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--faint); margin: 2px 2px 12px; }
@@ -114,7 +118,8 @@
 }
 @media (max-width: 640px) {
   .controls { grid-template-columns: minmax(0, 1fr); }
-  .controls .seg button { flex: 1; }
+  .controls .seg button, .kind-bar .seg button { flex: 1; }
+  .kind-bar .seg { flex: 1 1 100%; }
   .podium { grid-template-columns: minmax(0, 1fr); }
   .place, .place.solo { grid-column: auto; flex-direction: row; align-items: stretch; }
   .place.r1 { order: 1; } .place.r2 { order: 2; } .place.r3 { order: 3; }
@@ -136,7 +141,7 @@
       <div class="brand-logo" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
       </div>
-      <div><strong data-t="title">Single Charts</strong><span data-t="brandSub"></span></div>
+      <div><strong data-t="title">Battle Report Charts</strong><span data-t="brandSub"></span></div>
     </a>
     <div class="top-actions">
       <div class="seg small" id="langSeg" role="group" data-t-aria="language">
@@ -157,6 +162,16 @@
 
   <main>
     <section class="card">
+      <div class="kind-bar">
+        <div class="seg" id="kindSeg" role="group" data-t-aria="charts">
+          <button type="button" data-kind="single" data-t="kind_single">Single Charts</button>
+          <button type="button" data-kind="album" data-t="kind_album">Album Charts</button>
+        </div>
+        <button type="button" class="tip" data-t-aria="charts" aria-label="Info" data-t-tip="kindTip"></button>
+        <span class="spacer"></span>
+        <label class="switch"><input type="checkbox" id="drawsIn"><span class="track"></span><span data-t="draws">Count draws</span></label>
+        <button type="button" class="tip" data-t-aria="draws" aria-label="Info" data-t-tip="drawsTip"></button>
+      </div>
       <div class="controls">
         <div class="field uni-field"><label for="uniSel" data-t="universe">Universe</label><select id="uniSel" disabled></select></div>
         <div>

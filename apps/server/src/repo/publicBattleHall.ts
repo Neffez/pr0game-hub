@@ -109,6 +109,20 @@ export function markPublicReport(db: DB, universeId: number, reportId: string, s
 export const CHART_PERIODS = { all: 0, week: 7, month: 30 } as const;
 export type ChartPeriod = keyof typeof CHART_PERIODS;
 
+export const CHART_KINDS = ['single', 'album'] as const;
+export type ChartKind = (typeof CHART_KINDS)[number];
+
+/**
+ * A single: one player won alone (attacking or defending, against one or more); an album: the winning side had
+ * several players (an ACS attack or an ACS defense that won). A draw has no winner (charts leave draws out unless
+ * asked): a single when one player stood on each side, else an album. A deleted account may leave a side without
+ * names: it counts as one player.
+ */
+const SINGLE = `CASE winner
+  WHEN 'attacker' THEN json_array_length(attackers) <= 1
+  WHEN 'defender' THEN json_array_length(defenders) <= 1
+  ELSE json_array_length(attackers) <= 1 AND json_array_length(defenders) <= 1 END`;
+
 export interface ChartEntry {
   rank: number;
   reportId: string;
@@ -124,11 +138,21 @@ export interface ChartEntry {
 }
 
 /**
- * The biggest battles of a universe's public hall, farewell battles left out. `all`: the hall as the latest poll
- * listed it (entries the game took out are gone); `week` / `month`: every entry ever listed whose battle took place
- * in the last 7 / 30 days before `at` (also ones pushed out of the hall since).
+ * The biggest singles or albums (see `SINGLE`) of a universe's public hall, farewell battles left out, draws only
+ * with `draws`. `all`: the hall
+ * as the latest poll listed it (entries the game took out are gone); `week` / `month`: every entry ever listed whose
+ * battle took place in the last 7 / 30 days before `at` (also ones pushed out of the hall since).
  */
-export function battleChart(db: DB, universeId: number, gameUrl: string, period: ChartPeriod, top: number, at = now()): { entries: ChartEntry[]; updatedAt: number | null } {
+export function battleChart(
+  db: DB,
+  universeId: number,
+  gameUrl: string,
+  kind: ChartKind,
+  period: ChartPeriod,
+  top: number,
+  draws = false,
+  at = now(),
+): { entries: ChartEntry[]; updatedAt: number | null } {
   const updatedAt = db
     .prepare('SELECT MAX(last_seen) FROM public_battle_hall WHERE universe_id = ? AND memorial = 0')
     .pluck()
@@ -139,7 +163,9 @@ export function battleChart(db: DB, universeId: number, gameUrl: string, period:
   const rows = db
     .prepare(
       `SELECT report_id, time, attackers, defenders, winner, units, report, report_status FROM public_battle_hall
-       WHERE universe_id = ? AND memorial = 0 AND ${where} ORDER BY units DESC, time ASC LIMIT ?`,
+       WHERE universe_id = ? AND memorial = 0 AND ${where} AND ${kind === 'single' ? '' : 'NOT '}(${SINGLE})
+         ${draws ? '' : "AND winner IN ('attacker', 'defender')"}
+       ORDER BY units DESC, time ASC LIMIT ?`,
     )
     .all(universeId, days ? at - days * 86400 : updatedAt, top) as {
     report_id: string;

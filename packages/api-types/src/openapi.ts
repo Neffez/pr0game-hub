@@ -47,9 +47,12 @@ export type paths = {
         };
         /**
          * @description The biggest battles of a universe's public battle hall (no login), farewell battles left out, with their
-         *     reports as the game's public report page shows them: no coordinates, no research. `all`: the hall as the latest
-         *     poll listed it; `week` / `month`: every battle of the last 7 / 30 days the hall ever listed (also ones pushed
-         *     out of it since). Cached for 5 minutes.
+         *     reports as the game's public report page shows them: no coordinates, no research. `single`: one player won
+         *     alone (attacking or defending, against one or more); `album`: the winning side had several players (ACS attack
+         *     or ACS defense). Draws only with `draws=true`: then a draw is a single when one player stood on each side,
+         *     else an album. `all`: the hall as the latest poll
+         *     listed it; `week` / `month`: every battle of the last 7 / 30 days the hall ever listed (also ones pushed out of
+         *     it since). Cached for 5 minutes.
          */
         get: operations["battleChart"];
         put?: never;
@@ -7545,8 +7548,12 @@ export type components = {
                 endedAt: number | null;
             };
             /** @enum {string} */
+            kind: "single" | "album";
+            /** @enum {string} */
             period: "all" | "week" | "month";
             top: number;
+            /** @description Draws are counted */
+            draws: boolean;
             /** @description Last poll of the public hall (epoch seconds) */
             updatedAt: number | null;
             entries: components["schemas"]["BattleChartEntry"][];
@@ -7710,9 +7717,12 @@ export interface operations {
     battleChart: {
         parameters: {
             query?: {
+                kind?: "single" | "album";
                 period?: "all" | "week" | "month";
                 /** @description Places (out of range values are clamped) */
                 top?: number;
+                /** @description Count draws (`true` or `1`) */
+                draws?: boolean;
             };
             header?: never;
             path: {
@@ -7732,7 +7742,7 @@ export interface operations {
                     "application/json": components["schemas"]["BattleChart"];
                 };
             };
-            /** @description Unknown period (`invalid_period`) */
+            /** @description Unknown kind (`invalid_kind`) or period (`invalid_period`) */
             400: {
                 headers: {
                     [name: string]: unknown;

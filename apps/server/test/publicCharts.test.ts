@@ -17,9 +17,12 @@ const log = { info: () => {}, warn: () => {} };
 let admin: Record<string, string>;
 
 /** The public battle hall's template (index.php?page=battleHall). */
-const row = (rank: number, rid: string, a: string, d: string, time: string, units: string) =>
+const row = (rank: number, rid: string, a: string, d: string, time: string, units: string, result: 'a' | 'r' | 'd' = 'a') =>
   `<tr><td>${rank}</td><td><a href="game.php?page=raport&amp;raport=${rid}" target="_blank">` +
-  `<span class="colorPositive">${a}</span><span style="color:#FFFFFF"><b> VS </b></span><span class="colorNegative">${d}</span>` +
+  (result === 'd'
+    ? `${a}<b> VS </b>${d}`
+    : `<span class="${result === 'a' ? 'colorPositive' : 'colorNegative'}">${a}</span><span style="color:#FFFFFF"><b> VS </b></span>` +
+      `<span class="${result === 'a' ? 'colorNegative' : 'colorPositive'}">${d}</span>`) +
   `</a></td><td>${time}</td><td>${units}</td></tr>`;
 const page = (rows: string[]) =>
   `<html><head><title>Battle Hall</title></head><body id="battleHall"><table><tr><th>Platz</th><th>Besitzer</th><th>Datum</th><th>Einheiten</th></tr>${rows.join('')}` +
@@ -28,7 +31,7 @@ const page = (rows: string[]) =>
 const REPORT = '93a44dd012ff05992739d1afd749df1d';
 const ids = { big: 'aa'.repeat(16), old: 'bb'.repeat(16), farewell: 'cc'.repeat(16), small: 'dd'.repeat(16) };
 const hall = [
-  row(1, ids.big, 'Alpha &amp; Beta', 'Gamma', '01. Nov 2026, 10:00:00', '9.000.000'),
+  row(1, ids.big, 'Alpha', 'Beta &amp; Gamma', '01. Nov 2026, 10:00:00', '9.000.000'),
   row(2, ids.old, 'Delta', 'Epsilon', '01. Nov 2026, 11:00:00', '8.000.000'),
   row(3, REPORT, 'pUsteblUme', 'Arys', '01. Nov 2026, 12:00:00', '7.000.000'),
   row(4, ids.small, 'Zeta', 'Eta', '01. Nov 2026, 13:00:00', '1.000.000'),
@@ -91,15 +94,15 @@ describe('public battle charts', () => {
     const res = await get('/u8');
     expect(res.statusCode).toBe(200);
     const chart = res.json();
-    expect(chart).toMatchObject({ universe: { slug: 'u8', name: 'Universum 8' }, period: 'all', top: 3 });
+    expect(chart).toMatchObject({ universe: { slug: 'u8', name: 'Universum 8' }, kind: 'single', period: 'all', top: 3, draws: false });
     expect(chart.entries.map((e: any) => [e.rank, e.reportId, e.units])).toEqual([
       [1, ids.big, 9000000],
       [2, ids.old, 8000000],
       [3, REPORT, 7000000],
     ]);
     expect(chart.entries[0]).toMatchObject({
-      attackers: ['Alpha', 'Beta'],
-      defenders: ['Gamma'],
+      attackers: ['Alpha'],
+      defenders: ['Beta', 'Gamma'],
       winner: 'attacker',
       time: Date.UTC(2026, 10, 1, 10) / 1000,
       report: null,
@@ -134,7 +137,33 @@ describe('public battle charts', () => {
     expect(await places('period=month')).toEqual([ids.big, ids.old, ids.small]);
     // the names stored first stay (deleted account)
     expect(await pollBattleHall(db, log, fetcherOf([hall[0].replace('Gamma', '-')]))).toEqual({});
-    expect((await get('/u8?period=week')).json().entries[0].defenders).toEqual(['Gamma']);
+    expect((await get('/u8?period=week')).json().entries[0].defenders).toEqual(['Beta', 'Gamma']);
+  });
+
+  it('tells singles (one player won alone) from albums (the winning side had several), draws only when asked', async () => {
+    const more = {
+      acsLost: 'e1'.repeat(16),
+      draw: 'e2'.repeat(16),
+      acsDefense: 'e3'.repeat(16),
+      acsWon: 'e4'.repeat(16),
+      bigDraw: 'e5'.repeat(16),
+    };
+    const extra = [
+      // an ACS attack shot down by one defender: the defender's single
+      row(5, more.acsLost, 'Omega &amp; Psi', 'Chi', '02. Nov 2026, 10:00:00', '6.000.000', 'r'),
+      row(6, more.draw, 'Phi', 'Tau', '02. Nov 2026, 11:00:00', '5.000.000', 'd'),
+      row(7, more.acsDefense, 'Rho', 'Sigma &amp; Ypsilon', '02. Nov 2026, 12:00:00', '4.000.000', 'r'),
+      row(8, more.acsWon, 'Kappa &amp; Lambda', 'My', '02. Nov 2026, 13:00:00', '3.000.000'),
+      row(9, more.bigDraw, 'Ny &amp; Xi', 'Pi', '02. Nov 2026, 14:00:00', '2.000.000', 'd'),
+    ];
+    expect(await pollBattleHall(db, log, fetcherOf([...hall, ...extra]))).toEqual({});
+    const places = async (q: string) => (await get(`/u8?top=10&${q}`)).json().entries.map((e: any) => e.reportId);
+    expect(await places('kind=single')).toEqual([ids.big, ids.old, REPORT, more.acsLost, ids.small]);
+    expect(await places('kind=single&draws=true')).toEqual([ids.big, ids.old, REPORT, more.acsLost, more.draw, ids.small]);
+    expect(await places('kind=album')).toEqual([more.acsDefense, more.acsWon]);
+    expect(await places('kind=album&draws=1')).toEqual([more.acsDefense, more.acsWon, more.bigDraw]);
+    expect((await get('/u8?kind=album&draws=1')).json()).toMatchObject({ kind: 'album', draws: true });
+    expect((await get('/u8?kind=ep')).json().code).toBe('invalid_kind');
   });
 
   it('refuses unknown periods and universes', async () => {

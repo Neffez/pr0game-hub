@@ -4521,7 +4521,7 @@ components:
               updatedAt: { type: integer, description: Last poll of the public hall (epoch seconds) }
     BattleChart:
       type: object
-      required: [universe, period, top, updatedAt, entries, unitNames]
+      required: [universe, kind, period, top, draws, updatedAt, entries, unitNames]
       properties:
         universe:
           type: object
@@ -4530,8 +4530,10 @@ components:
             slug: { type: string }
             name: { type: string }
             endedAt: { type: [integer, 'null'] }
+        kind: { type: string, enum: [single, album] }
         period: { type: string, enum: [all, week, month] }
         top: { type: integer, minimum: 1, maximum: 10 }
+        draws: { type: boolean, description: Draws are counted }
         updatedAt: { type: [integer, 'null'], description: Last poll of the public hall (epoch seconds), null when it was never read }
         entries: { type: array, items: { $ref: '#/components/schemas/BattleChartEntry' } }
         unitNames:
@@ -4636,13 +4638,18 @@ paths:
       security: []
       description: |
         The biggest battles of a universe's public battle hall (no login), farewell battles left out, with their
-        reports as the game's public report page shows them: no coordinates, no research. `all`: the hall as the latest
-        poll listed it; `week` / `month`: every battle of the last 7 / 30 days the hall ever listed (also ones pushed
-        out of it since). Cached for 5 minutes.
+        reports as the game's public report page shows them: no coordinates, no research. `single`: one player won
+        alone (attacking or defending, against one or more); `album`: the winning side had several players (ACS attack
+        or ACS defense). Draws only with `draws=true`: then a draw is a single when one player stood on each side,
+        else an album. `all`: the hall as the latest poll
+        listed it; `week` / `month`: every battle of the last 7 / 30 days the hall ever listed (also ones pushed out of
+        it since). Cached for 5 minutes.
       parameters:
         - { $ref: '#/components/parameters/Uni' }
+        - { name: kind, in: query, schema: { type: string, enum: [single, album], default: single } }
         - { name: period, in: query, schema: { type: string, enum: [all, week, month], default: all } }
         - { name: top, in: query, schema: { type: integer, minimum: 1, maximum: 10, default: 3 }, description: Places (out of range values are clamped) }
+        - { name: draws, in: query, schema: { type: boolean, default: false }, description: Count draws (`true` or `1`) }
       responses:
         '200':
           description: OK
@@ -4650,7 +4657,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/BattleChart' }
         '400':
-          description: Unknown period (`invalid_period`)
+          description: Unknown kind (`invalid_kind`) or period (`invalid_period`)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

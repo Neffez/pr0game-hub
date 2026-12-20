@@ -121,7 +121,7 @@ Player IDs, alliance IDs and rank changes are only available in HTML/page source
 ## Standalone tools
 
 Next to the hub, the deployment ships static pr0game tools (`apps/tools`) that work **without the hub**: no login,
-no server, everything is calculated in the browser (only the single charts read the hub's public API). The tools index at `/` links them and the hub. All tools are in
+no server, everything is calculated in the browser (only the battle report charts read the hub's public API). The tools index at `/` links them and the hub. All tools are in
 German and English, keep their input locally in the browser and put it into share links (URL hash).
 
 - **Flight calculator** (`/flight-calculator/`): second-exact with the game's `FleetFunctions` (the same code as the
@@ -163,9 +163,11 @@ German and English, keep their input locally in the browser and put it into shar
   game's battle simulation work too, a pasted empire page gives one fleet per planet and moon plus the ships in
   flight, and the marketplace its rate (exact from its source, estimated from copied offers); copied text and page
   source both work. Defense and missiles count only when switched on.
-- **Single charts** (`/single-charts/`): the biggest battles of a universe's public battle hall, top 3 on a podium,
-  top 5 and top 10 as a list, all time (the hall as it stands) or the last 7 or 30 days (every battle of that time the
-  hall ever listed), farewell battles left out. Each place opens its battle report as the game's public report page
+- **Battle report charts** (`/battle-report-charts/`): the biggest battles of a universe's public battle hall as
+  **single charts** (one player won alone, attacking or defending, against one or more) and **album charts** (the
+  winning side had several players: a won ACS attack or ACS defense), top 3 on a podium, top 5 and top 10 as a list,
+  all time (the hall as it stands) or the last 7 or 30 days (every battle of that time the hall ever listed), farewell
+  battles left out, draws only when switched on (then 1 against 1 is a single, else an album). Each place opens its battle report as the game's public report page
   shows it (no coordinates, no research) and links it in the game; the chart is exported as a PNG to save, copy or
   share. The data comes from the hub's public API (`/hub/api/public/battle-charts`, no login, same origin as the
   tools; the dev server proxies `/hub/api` to `HUB_URL`, default `http://localhost:3000`).
@@ -346,7 +348,7 @@ with the tools index at `/`, the flight calculator at `/flight-calculator/` (the
 `/acs-loot/`, the interplanetary missile calculator at `/ipm-calculator/` (the hub links there from spy reports), the
 battle simulator at `/battle-simulator/`, the moon destruction calculator at `/moon-destruction/` (the hub links
 there from moons), the auto plan at `/auto-plan/`, the expedition calculator at `/expedition-calculator/`, the
-fleet value calculator at `/fleet-value/` and the single charts at `/single-charts/` (they read the hub at `/hub/` of
+fleet value calculator at `/fleet-value/` and the battle report charts at `/battle-report-charts/` (they read the hub at `/hub/` of
 the same origin).
 
 Push notifications need outbound HTTPS from the hub to the browsers' push services (Google, Mozilla, Apple, Microsoft),

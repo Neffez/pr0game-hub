@@ -4,8 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-20
 
-- Single charts (`/single-charts/` in the tools): the biggest battles of a universe's public battle hall, top 3 on a
-  podium, top 5 and top 10 as a list, all time or the last 7 or 30 days, farewell battles left out. Every place opens
+- Battle report charts (`/battle-report-charts/` in the tools): the biggest battles of a universe's public battle
+  hall as single charts (one player won alone, attacking or defending, against one or more) and album charts (the
+  winning side had several players: a won ACS attack or ACS defense), top 3 on a podium, top 5 and top 10 as a list,
+  all time or the last 7 or 30 days, farewell battles left out. Draws have no winner and count only when switched on
+  (then 1 against 1 is a single, else an album). Every place opens
   its battle report as the public report page shows it (fleets before and after, losses, debris, loot, moon chance;
   no coordinates, no research) and links the report in the game. The chart can be exported as a PNG image to save,
   copy or share. Share links keep universe, places and period.
@@ -14,7 +17,7 @@ Every commit adds its changes here, newest first, grouped by date.
     archives its reports once for the public hall and the groups' halls. `All time` is the hall as the latest poll
     listed it; the periods take every battle of the hall ever seen in that time, also ones pushed out since.
   - Public API without login: `GET /api/public/battle-charts` (universes with a public hall) and
-    `GET /api/public/battle-charts/{uni}?top=&period=` (cached for 5 minutes). The public report leaves out the
+    `GET /api/public/battle-charts/{uni}?kind=single|album&top=&period=&draws=` (cached for 5 minutes). The public report leaves out the
     number of rounds, which the public page does not show.
   - The crawler no longer overwrites an archived report status of a group's hall when the same report is fetched
     again for another hall.

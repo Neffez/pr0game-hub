@@ -1,5 +1,5 @@
-/* Single charts UI: the biggest battles of the public battle hall from the hub's public API. State, numbers and the
-   image in ../src/singleCharts.ts. */
+/* Battle report charts UI: the biggest singles (one player won alone) and albums (ACS) of the public battle hall from
+   the hub's public API. State, numbers and the image in ../src/battleCharts.ts. */
 import {
   API_BASE,
   IMAGE_WIDTH,
@@ -16,11 +16,11 @@ import {
   lootTotal,
   podiumOrder,
   sideTone,
-} from '../src/singleCharts.ts';
+} from '../src/battleCharts.ts';
 import { TEXTS } from './i18n.js';
 import { $, $$, applyTexts, bindLang, bindShare, bindTips, clearHash, esc, fmtNum, initTexts, lang, load, store, t, toast } from '../shared/shell.js';
 
-var LS_STATE = 'pr0charts.state.v1';
+var LS_STATE = 'pr0kbcharts.state.v1';
 
 var S = emptyState();
 /* universes of the hub with a public battle hall; null while loading */
@@ -126,6 +126,8 @@ function buildUniverses() {
 }
 
 function renderControls() {
+  $$('#kindSeg [data-kind]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.kind === S.kind)); });
+  $('#drawsIn').checked = S.draws;
   $$('#topSeg [data-top]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.top) === S.top)); });
   $$('#periodSeg [data-period]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.period === S.period)); });
   $$('#topSeg [data-top]').forEach(function (b) { b.textContent = t('top', {n: b.dataset.top}); });
@@ -240,7 +242,7 @@ function fleetHtml(f) {
 /* ---------- image ---------- */
 
 function imageName() {
-  return 'single-charts-' + chart.universe.slug + '-top' + chart.top + '-' + chart.period + '.png';
+  return chart.kind + '-charts-' + chart.universe.slug + '-top' + chart.top + '-' + chart.period + '.png';
 }
 
 /* The chart drawn at twice the size for sharp text; resolves with the PNG. */
@@ -316,6 +318,20 @@ function bind() {
     persist();
     loadChart();
   });
+  $('#kindSeg').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-kind]');
+    if (!btn || btn.dataset.kind === S.kind) return;
+    S.kind = btn.dataset.kind;
+    openRank = 1;
+    persist();
+    loadChart();
+  });
+  $('#drawsIn').addEventListener('change', function (e) {
+    S.draws = e.target.checked;
+    openRank = 1;
+    persist();
+    loadChart();
+  });
   $('#topSeg').addEventListener('click', function (e) {
     var btn = e.target.closest('[data-top]');
     if (!btn || Number(btn.dataset.top) === S.top) return;
@@ -367,7 +383,7 @@ function bind() {
   });
 }
 
-/* A share link sets universe, places and period. */
+/* A share link sets universe, charts, places, period and draws. */
 function loadHash() {
   var hash = location.hash.replace(/^#/, '');
   if (!hash) return false;

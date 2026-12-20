@@ -1,8 +1,8 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-// Static pages: the tools index and one folder per tool, served at the domain root next to /hub/. The single charts
-// read the hub's public API at /hub/api: in development from a hub on port 3000 (`HUB_URL` for another).
+// Static pages: the tools index and one folder per tool, served at the domain root next to /hub/. The battle report
+// charts read the hub's public API at /hub/api: in development from a hub on port 3000 (`HUB_URL` for another).
 export default defineConfig({
   base: './',
   server: { port: 5174, proxy: { '/hub/api': process.env.HUB_URL || 'http://localhost:3000' } },
@@ -20,7 +20,7 @@ export default defineConfig({
         autoPlan: resolve(import.meta.dirname, 'auto-plan/index.html'),
         expeditionCalculator: resolve(import.meta.dirname, 'expedition-calculator/index.html'),
         fleetValue: resolve(import.meta.dirname, 'fleet-value/index.html'),
-        singleCharts: resolve(import.meta.dirname, 'single-charts/index.html'),
+        battleReportCharts: resolve(import.meta.dirname, 'battle-report-charts/index.html'),
       },
     },
   },
