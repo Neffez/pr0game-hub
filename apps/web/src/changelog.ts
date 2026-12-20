@@ -23,6 +23,11 @@ export const CHANGELOG: ChangelogDay[] = [
         de: 'Neues Tool: Battle Report Charts. Die größten Kämpfe aus der öffentlichen Battle Hall eines Universums, als Single Charts (ein Spieler gewinnt allein) und Album Charts (AKS), Top 3 als Siegertreppchen, Top 5 und Top 10 als Liste, für alle Zeiten oder die letzten 7 oder 30 Tage. Jeder Platz zeigt seinen Kampfbericht ohne Koordinaten und Forschungen, und die Charts lassen sich als Bild speichern, kopieren oder teilen.',
         en: 'New tool: Battle Report Charts. The biggest battles of a universe’s public battle hall, as single charts (one player wins alone) and album charts (ACS), top 3 on a podium, top 5 and top 10 as a list, for all time or the last 7 or 30 days. Every place shows its battle report without coordinates and research, and the charts can be saved, copied or shared as an image.',
       },
+      {
+        kind: 'new',
+        de: 'Statistik: Neuer Tab „Veränderung“. Er zeigt, wie sich eine Kategorie seit einem früheren Stand verändert hat, z. B. die Units aller Spieler seit dem 13.12. – mit Punkten damals und jetzt, Differenz, Prozent und Auf- oder Abstieg, sortierbar. Auch für Allianzen.',
+        en: 'Statistics: new tab “Change”. It shows how a category changed since an earlier update, e.g. the units of all players since December 13, with points then and now, the difference, percent and the move in rank, sortable. Also for alliances.',
+      },
     ],
   },
   {

@@ -12,7 +12,7 @@ Every commit adds its changes here, newest first, grouped by date.
   its battle report as the public report page shows it (fleets before and after, losses, debris, loot, moon chance;
   no coordinates, no research) and links the report in the game. The chart can be exported as a PNG image to save,
   copy or share. Share links keep universe, places and period.
-  - The hub keeps the public battle hall per universe (`public_battle_hall`, migration 114), independent of groups:
+  - The hub keeps the public battle hall per universe (`public_battle_hall`, migration 115), independent of groups:
     the hall poller fills it for every universe with a game URL, also ones without any group, and the report crawler
     archives its reports once for the public hall and the groups' halls. `All time` is the hall as the latest poll
     listed it; the periods take every battle of the hall ever seen in that time, also ones pushed out since.
@@ -21,6 +21,11 @@ Every commit adds its changes here, newest first, grouped by date.
     number of rounds, which the public page does not show.
   - The crawler no longer overwrites an archived report status of a group's hall when the same report is fetched
     again for another hall.
+- Statistics: a new tab "Change" next to players and alliances compares one category (also units and honor points)
+  of the newest stand with an earlier update: 24 hours, 7 or 30 days back or an update picked by date, for players or
+  alliances, with points then and now, the change in points and percent and the move in rank, sortable. A player
+  whose ranks page was not synced at that update is compared with their next later one (marked). New endpoint
+  `GET /api/{uni}/stats/change` (`since` or `back`); an index on the alliance scores keeps the lookups fast.
 
 ## 2026-12-19
 

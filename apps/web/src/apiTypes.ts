@@ -52,6 +52,7 @@ export type OwnSyncTimes = SyncHints['times'];
 export type IngestSummary = Schema<'IngestSummary'>;
 export type Contributors = ApiResponse<'/api/{uni}/contributors'>;
 export type Stats = ApiResponse<'/api/{uni}/stats'>;
+export type StatsChange = ApiResponse<'/api/{uni}/stats/change'>;
 export type Freshness = Schema<'Freshness'>;
 export type Activity = ApiResponse<'/api/{uni}/activity'>;
 export type HubActivity = ApiResponse<'/api/{uni}/hub-activity'>;
