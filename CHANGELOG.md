@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Tools index: the card of the battle report charts has its "Open →" link again and is a closed link of its own;
+  it lost both when the universe statistics card was added, so the browser had to repair the nested links.
 - Overview: coordinates entered in "Distance from" now sort the planet list by distance, nearest first (before, the
   list stayed sorted by points until the distance column was clicked); clearing them sorts by points again.
 - New tool: universe statistics (`/universe-stats/`). The weekly statistics file of a universe

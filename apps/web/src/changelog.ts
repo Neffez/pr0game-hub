@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Tool-Übersicht: Die Kachel „Battle Report Charts“ zeigt wieder „Öffnen →“.',
+        en: 'Tools overview: the "Battle Report Charts" card shows "Open →" again.',
+      },
+      {
+        kind: 'fix',
         de: 'Übersicht: Koordinaten bei „Entfernung von“ sortieren die Planeten jetzt gleich nach Entfernung, die nächsten zuerst.',
         en: 'Overview: coordinates in "Distance from" now sort the planets by distance right away, nearest first.',
       },
