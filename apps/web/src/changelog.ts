@@ -20,8 +20,8 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
-        de: 'Im Browser-Tab des Hubs steht jetzt das pr0game-Logo.',
-        en: 'The browser tab of the hub now shows the pr0game logo.',
+        de: 'Der Hub zeigt jetzt das pr0game-Logo: im Browser-Tab, als App-Symbol auf dem Startbildschirm und bei Push-Benachrichtigungen, dort auch klein in der Statusleiste.',
+        en: 'The hub now shows the pr0game logo: in the browser tab, as the app icon on the home screen and with push notifications, there also small in the status bar.',
       },
       {
         kind: 'fix',

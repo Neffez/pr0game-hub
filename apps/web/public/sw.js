@@ -19,7 +19,8 @@ self.addEventListener('push', (event) => {
       tag: data.tag,
       renotify: !!data.tag,
       icon: `${scope}icon-192.png`,
-      badge: `${scope}icon-192.png`,
+      // Android draws only the badge's alpha (white in the status bar): the emblem's silhouette
+      badge: `${scope}badge-96.png`,
       data: { url: data.url || scope },
     }),
   );

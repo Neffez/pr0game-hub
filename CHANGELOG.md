@@ -4,8 +4,12 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
-- Hub: the favicon is the pr0game emblem (`public/favicon.png`, the same as the tools index) instead of the "M";
-  the app icons of the manifest, home screen and push notifications stay as they are.
+- Hub app icons with the pr0game emblem instead of the "M": `icon-192.png` and `icon-512.png` (manifest, home screen,
+  `apple-touch-icon`, push notifications) show the planet with the prompt on the dark full-bleed square, inside the
+  maskable safe zone. `icon.svg` is gone from the manifest (it would have kept the "M"). Push notifications get a
+  badge of their own (`badge-96.png`, the emblem's silhouette on transparent): Android draws only the badge's alpha,
+  so the opaque app icon showed as a white square in the status bar.
+- Hub: the favicon is the pr0game emblem (`public/favicon.png`, the same as the tools index) instead of the "M".
 - Flight calculator, ACS loot calculator and IPM calculator have favicons of their own (rocket, box, crosshair like
   their cards on the tools index); all three had the generic pen icon of the old index, so they looked as if they
   had none.
