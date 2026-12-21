@@ -62,11 +62,16 @@ footer.foot { margin-top: 48px; font-size: 12.5px; }
 
 /* space style: a hero like the game's banner (heading in Orbitron, the tagline between glowing dashes) over a planet
    whose horizon glows; the tool cards lie on its dark side. The planet's body is cut off at the end of the page
-   (`overflow-y: clip` on .wrap), else the page would scroll on into empty space; its sides stay visible. The game's
-   emblem takes the place of the wrench. */
+   (`overflow-y: clip` on .wrap), else the page would scroll on into empty space; its sides stay visible. The header
+   spans the whole window and clips the planet at its edges (`overflow-x: clip`): `overflow-x: hidden` on the body
+   alone does not stop mobile browsers from widening the page to the planet and letting it scroll sideways. Its
+   padding keeps the content as wide as the .wrap. The game's emblem takes the place of the wrench. */
 .space body { overflow-x: hidden; }
 .space .wrap { max-width: 1000px; overflow-y: clip; }
-.space header { position: relative; z-index: 0; text-align: center; padding: 34px 0 150px; }
+.space header {
+  position: relative; z-index: 0; text-align: center; padding: 34px 0 150px;
+  margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); overflow-x: clip;
+}
 .space header .brand-logo { display: none; }
 .game-logo { display: none; }
 .space .game-logo {
