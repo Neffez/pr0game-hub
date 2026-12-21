@@ -4,6 +4,7 @@ import { createApp, defineComponent, h, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { session, type Me } from '../src/api';
 import ThemeIntro from '../src/components/ThemeIntro.vue';
+import ThemeIntroReset from '../src/components/ThemeIntroReset.vue';
 import ThemePreview from '../src/components/ThemePreview.vue';
 import { i18n, setLocale } from '../src/i18n';
 import { theme, THEME_KEY } from '../src/theme';
@@ -82,6 +83,27 @@ describe('introduction of the new look', () => {
     expect(document.documentElement.classList.contains('space')).toBe(false);
     expect(calls.map((c) => c.body)).toEqual([{ theme: 'classic' }]);
     expect(session.me.user!.themeAsked).toBe(true);
+  });
+
+  it("an admin showing it again to their own account brings it back right away", async () => {
+    session.me = { user: user(true), groups: [] };
+    vi.stubGlobal('fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), body: init?.body ? JSON.parse(String(init.body)) : null });
+      const body = String(url).endsWith('/admin/users') ? { users: [{ id: 1, username: 'u', theme: 'space', themeAsked: true }] } : { ok: true };
+      return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+    });
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] });
+    await router.push('/');
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    app = createApp(defineComponent({ render: () => [h(ThemeIntro), h(ThemeIntroReset)] })).use(i18n).use(router);
+    app.mount(root);
+    await settle();
+    expect(dialog()).toBeNull();
+    button('Erneut zeigen').click();
+    await settle();
+    expect(calls.at(-1)!.url).toMatch(/\/api\/admin\/users\/1\/theme-intro$/);
+    expect(dialog()).not.toBeNull();
   });
 
   it('does not come once chosen, signed out or on public pages', async () => {

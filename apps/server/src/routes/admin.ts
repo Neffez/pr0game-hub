@@ -248,6 +248,23 @@ export function adminRoutes(app: FastifyInstance, db: DB) {
     return { ok: true, username };
   });
 
+  /** Hub accounts (with a password) and their look, for showing the introduction of the new look again. */
+  app.get('/api/admin/users', async (req) => {
+    requireAdmin(req);
+    const rows = db
+      .prepare("SELECT id, username, theme, theme_asked FROM users WHERE password_hash != '' ORDER BY username COLLATE NOCASE")
+      .all() as { id: number; username: string; theme: string; theme_asked: number }[];
+    return { users: rows.map((r) => ({ id: r.id, username: r.username, theme: r.theme === 'space' ? 'space' : 'classic', themeAsked: !!r.theme_asked })) };
+  });
+
+  /** Shows the user the introduction of the new look again (on their next page load). */
+  app.post<{ Params: { userId: string } }>('/api/admin/users/:userId/theme-intro', async (req) => {
+    requireAdmin(req);
+    const res = db.prepare('UPDATE users SET theme_asked = 0 WHERE id = ?').run(Number(req.params.userId));
+    if (!res.changes) throw new HttpError(404, 'user_not_found', 'User not found');
+    return { ok: true };
+  });
+
   // ------------------------------------------------------- access requests
 
   /**

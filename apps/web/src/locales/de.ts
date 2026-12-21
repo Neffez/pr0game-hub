@@ -1034,6 +1034,7 @@ const de = {
       inactivity: { title: 'Inaktivitäts-Score prüfen', text: 'Misst an euren eigenen Daten, wie früh der Score vom Spiel markierte Inaktive erkannt hätte und wie oft er falsch lag.' },
       crawler: { title: 'Kampfbericht-Archiv', text: 'Archiviert die Berichte der Battle Hall im Hintergrund. Ist das Spiel nicht erreichbar, pausiert er; „Erneut versuchen“ startet ihn wieder.' },
       system: { title: 'System', text: 'Betriebszahlen des Hubs: Größe und Wachstum der Datenbank, Speicher, Antwortzeiten und Nutzung.' },
+      themeIntro: { title: 'Stil-Vorstellung', text: 'Zeigt einem Nutzer die einmalige Vorstellung des neuen Stils noch einmal, z. B. zum Ausprobieren. Sie kommt beim nächsten Laden des Hubs.' },
       backfill: { title: 'Aktivitätslog nachfüllen', text: 'Erzeugt Einträge im Aktivitätslog aus bereits gespeicherten Daten; mehrfaches Ausführen erzeugt keine doppelten Einträge.' },
       merge: { title: 'Spieler zusammenführen', text: 'Für Umbenennungen, die der Hub nicht erkannt hat: zwei Spieler-Einträge zu einem zusammenführen. Die interne Spieler-ID steht in der URL der Spielerseite im Hub.' },
       ingests: { title: 'Synchronisationen', text: 'Jede Synchronisation der letzten 14 Tage. „Reparse“ liest eine Seite erneut ein, „Löschen“ nimmt sie zurück, z. B. wenn sie aus einem anderen Universum stammt.' },
@@ -2960,6 +2961,15 @@ const de = {
     swipeHint: 'Wischen: System wechseln',
   },
   admin: {
+    themeIntro: {
+      title: 'Stil-Vorstellung',
+      hint: 'Die einmalige Vorstellung des neuen Stils (Neu oder Klassisch) erneut zeigen. Sie kommt beim nächsten Laden des Hubs, für dich sofort. Nutzer, die noch nicht gewählt haben, bekommen sie ohnehin.',
+      user: 'Nutzer',
+      open: 'noch nicht gewählt',
+      reset: 'Erneut zeigen',
+      done: '{name} bekommt die Vorstellung beim nächsten Laden des Hubs.',
+      doneSelf: 'Die Vorstellung erscheint jetzt.',
+    },
     samples: {
       title: 'Parser-Proben',
       hint: 'Seiten, in denen der Hub nichts gefunden hat und die Mitglieder beim Synchronisieren geschickt haben (anonymisiert). Sie werden nach der Aufbewahrungszeit der Rohdaten gelöscht.',

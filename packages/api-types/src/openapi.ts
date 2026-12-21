@@ -2634,6 +2634,40 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Hub accounts (with a password) and their look; hub admins. */
+        get: operations["listUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{userId}/theme-intro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Shows the user the one-time introduction of the new look again (clears `themeAsked`); hub admins. */
+        post: operations["resetThemeIntro"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{userId}": {
         parameters: {
             query?: never;
@@ -6022,6 +6056,15 @@ export type components = {
             theme?: "classic" | "space";
             /** @description Whether the user has chosen a look (at sign-up, or with `setTheme`); until then the hub presents the space look once */
             themeAsked?: boolean;
+        };
+        /** @description A hub account in the admin's user list */
+        AdminUser: {
+            id: number;
+            username: string;
+            /** @enum {string} */
+            theme: "classic" | "space";
+            /** @description Whether the user has chosen a look (else the introduction comes on their next visit) */
+            themeAsked: boolean;
         };
         /** @description Page tours of the hub (guided explanations shown on the first visit of a page) */
         Tours: {
@@ -14992,6 +15035,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+        };
+    };
+    listUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        users: components["schemas"]["AdminUser"][];
+                    };
+                };
+            };
+        };
+    };
+    resetThemeIntro: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Unknown user (`user_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

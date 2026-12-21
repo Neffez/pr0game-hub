@@ -1466,6 +1466,17 @@ describe('review fixes', () => {
     for (const bad of ['dark', '', 1]) expect((await setTheme(bad)).json()).toEqual({ error: 'Invalid theme', code: 'theme_invalid' });
     expect(await theme()).toBe('space');
     expect((await app.inject({ method: 'POST', url: '/hub/api/auth/theme', payload: { theme: 'space' } })).statusCode).toBe(401);
+
+    // admins can show the introduction of the new look again; others cannot
+    const daveId = db.prepare("SELECT id FROM users WHERE username = 'dave'").pluck().get() as number;
+    const users = (await app.inject({ method: 'GET', url: '/hub/api/admin/users', headers: admin })).json().users;
+    expect(users.find((u: { id: number }) => u.id === daveId)).toEqual({ id: daveId, username: 'dave', theme: 'space', themeAsked: true });
+    expect((await app.inject({ method: 'GET', url: '/hub/api/admin/users', headers: d })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: `/hub/api/admin/users/${daveId}/theme-intro`, headers: d })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: `/hub/api/admin/users/${daveId}/theme-intro`, headers: admin })).json()).toEqual({ ok: true });
+    expect(await asked()).toBe(false);
+    expect(await theme()).toBe('space');
+    expect((await app.inject({ method: 'POST', url: '/hub/api/admin/users/999999/theme-intro', headers: admin })).statusCode).toBe(404);
     expect((await setFormat('mdy')).json()).toEqual({ error: 'Invalid date format', code: 'date_format_invalid' });
     expect(await format()).toBe('ymd');
 

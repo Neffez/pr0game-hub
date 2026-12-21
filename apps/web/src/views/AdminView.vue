@@ -15,6 +15,7 @@ import DateTimeInput from '../components/DateTimeInput.vue';
 import { fromLocalInput, toLocalInput } from '../plans';
 import InactivityCheck from '../components/InactivityCheck.vue';
 import SystemMonitor from '../components/SystemMonitor.vue';
+import ThemeIntroReset from '../components/ThemeIntroReset.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -920,6 +921,11 @@ const doMerge = () => run(async () => {
             </tbody>
           </table>
         </div>
+      </Section>
+
+      <Section data-tour="admin-theme-intro" :title="t('admin.themeIntro.title')" :default-open="false" store-key="admin.themeIntro">
+        <template #hint><Hint>{{ t('admin.themeIntro.hint') }}</Hint></template>
+        <ThemeIntroReset />
       </Section>
 
       <Section data-tour="admin-backfill" :title="t('admin.backfill')" :default-open="false" store-key="admin.backfill">

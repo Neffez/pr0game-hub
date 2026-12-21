@@ -386,6 +386,7 @@ export const TOURS = {
       { key: 'inactivity', el: 'admin-inactivity', side: 'top' },
       { key: 'crawler', el: 'admin-crawler', side: 'top' },
       { key: 'system', el: 'admin-system', side: 'top' },
+      { key: 'themeIntro', el: 'admin-theme-intro', side: 'top' },
       { key: 'backfill', el: 'admin-backfill', side: 'top' },
       { key: 'merge', el: 'admin-merge', side: 'top' },
       { key: 'ingests', el: 'admin-ingests', side: 'top' },

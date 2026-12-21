@@ -1033,6 +1033,7 @@ const en: typeof de = {
       inactivity: { title: 'Check the inactivity score', text: 'Measures on your own data how early the score would have caught players the game flagged inactive, and how often it was wrong.' },
       crawler: { title: 'Battle report archive', text: 'Archives the battle hall reports in the background. If the game can\'t be reached, it pauses; "Retry" starts it again.' },
       system: { title: 'System', text: 'Operating figures of the hub: size and growth of the database, memory, response times and usage.' },
+      themeIntro: { title: 'Style introduction', text: 'Shows a user the one-time introduction of the new style again, e.g. to try it out. It comes on their next load of the hub.' },
       backfill: { title: 'Backfill activity log', text: 'Creates activity log entries from data already stored; running it again creates no duplicates.' },
       merge: { title: 'Merge players', text: 'For renames the hub did not recognize: merge two player entries into one. The internal player ID is in the URL of the player page in the hub.' },
       ingests: { title: 'Syncs', text: 'Every sync of the last 14 days. "Reparse" reads a page again, "Delete" takes it back, e.g. if it came from another universe.' },
@@ -2958,6 +2959,15 @@ const en: typeof de = {
     swipeHint: 'Swipe: change system',
   },
   admin: {
+    themeIntro: {
+      title: 'Style introduction',
+      hint: 'Show the one-time introduction of the new style (New or Classic) again. It comes on the next load of the hub, for you right away. Users who have not chosen yet get it anyway.',
+      user: 'User',
+      open: 'not chosen yet',
+      reset: 'Show again',
+      done: '{name} gets the introduction on the next load of the hub.',
+      doneSelf: 'The introduction shows now.',
+    },
     samples: {
       title: 'Parser samples',
       hint: 'Pages the hub found nothing in that members sent while syncing (anonymized). Deleted after the retention of raw syncs.',

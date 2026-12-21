@@ -2886,6 +2886,15 @@ components:
         tours: { $ref: '#/components/schemas/Tours' }
         theme: { type: string, enum: [classic, space], description: 'Look of the hub: `classic` (default) or `space` (the style of the pr0game tools)' }
         themeAsked: { type: boolean, description: 'Whether the user has chosen a look (at sign-up, or with `setTheme`); until then the hub presents the space look once' }
+    AdminUser:
+      type: object
+      description: A hub account in the admin's user list
+      required: [id, username, theme, themeAsked]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        theme: { type: string, enum: [classic, space] }
+        themeAsked: { type: boolean, description: Whether the user has chosen a look (else the introduction comes on their next visit) }
     Tours:
       type: object
       description: Page tours of the hub (guided explanations shown on the first visit of a page)
@@ -9883,6 +9892,41 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Ok' }
+  /api/admin/users:
+    get:
+      tags: [Admin]
+      operationId: listUsers
+      security: [{ sessionCookie: [] }]
+      description: Hub accounts (with a password) and their look; hub admins.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdminUser' }
+  /api/admin/users/{userId}/theme-intro:
+    post:
+      tags: [Admin]
+      operationId: resetThemeIntro
+      security: [{ sessionCookie: [] }]
+      description: Shows the user the one-time introduction of the new look again (clears `themeAsked`); hub admins.
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '404':
+          description: Unknown user (`user_not_found`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/admin/users/{userId}:
     put:
       tags: [Admin]

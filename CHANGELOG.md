@@ -4,6 +4,10 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Admin panel: section "Style introduction" (hub admins) to show a user the one-time introduction of the new style
+  again, e.g. to try it out: user list with each one's choice, `GET /api/admin/users` and
+  `POST /api/admin/users/{userId}/theme-intro` (clears `themeAsked`); for the admin's own account the dialog comes
+  right away, for others on their next load. Admin tour step added.
 - Hub style choice at sign-up and a one-time introduction of the new style for existing members.
   - Server: `users.theme_asked` (migration 119; already set for members who picked the new style), `themeAsked` in
     the user of `GET /api/auth/me`; `POST /api/invites/{token}/accept` takes `theme` for new accounts (sets it and

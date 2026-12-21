@@ -17,6 +17,10 @@ const route = useRoute();
 const answered = ref(false);
 // another account signed in in this tab: its own answer counts
 watch(() => session.me?.user?.id, () => (answered.value = false));
+// shown again by an admin (own account, admin panel): it comes back right away
+watch(() => session.me?.user?.themeAsked, (v) => {
+  if (v === false) answered.value = false;
+});
 const open = computed({
   get: () => !answered.value && !route.meta.public && session.me?.user?.themeAsked === false,
   set: (v) => {
