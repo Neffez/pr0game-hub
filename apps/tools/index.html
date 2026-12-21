@@ -99,6 +99,8 @@ footer.foot { margin-top: 48px; font-size: 12.5px; }
   background: radial-gradient(closest-side, rgba(255,225,190,.95), rgba(255,120,60,.55) 35%, rgba(255,60,30,0) 100%);
 }
 .space .tools { position: relative; z-index: 1; margin-top: -40px; gap: 18px; }
+/* the planet's dark body reaches far below the cards: the footer lies above it like they do */
+.space footer.foot { position: relative; z-index: 1; }
 .space .tool {
   background: linear-gradient(180deg, rgba(20,20,30,.86), rgba(10,10,16,.86)); border-radius: 16px;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.04);

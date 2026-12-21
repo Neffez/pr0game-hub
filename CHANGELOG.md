@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Tools index: the footer ("pr0game tools · Source code") shows again in the space style; the planet's dark body
+  below the header covered it, now it lies above the planet like the tool cards.
 - Universe statistics: the poster can be drawn in the new "space" look, with a "Style: New / Classic" switch next to
   the other poster settings (default: the page's current style; the choice goes into the share link as `st`).
   - Space look: near black with red and violet nebulae and stars, red-orange neon frames, table heads with a red

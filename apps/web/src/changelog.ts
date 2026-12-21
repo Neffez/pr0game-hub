@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'fix',
+        de: 'Tool-Übersicht: Im neuen Look ist die Fußzeile mit dem Link zum Quellcode wieder zu sehen.',
+        en: 'Tools overview: in the new look the footer with the link to the source code shows again.',
+      },
+      {
         kind: 'new',
         de: 'Universums-Statistik: Das Bild gibt es jetzt auch im neuen Look mit rot-orange leuchtenden Rahmen und Planetenhorizont. Bei den Einstellungen lässt sich der Stil wählen (Neu oder Klassisch); der geteilte Link behält die Wahl.',
         en: 'Universe statistics: the picture now also comes in the new look with glowing red-orange frames and a planet horizon. Pick the style in the settings (New or Classic); a shared link keeps the choice.',
