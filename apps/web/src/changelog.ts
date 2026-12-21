@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'new',
+        de: 'Tool-Übersicht: Im Browser-Tab steht jetzt das pr0game-Logo.',
+        en: 'Tools overview: the browser tab now shows the pr0game logo.',
+      },
+      {
         kind: 'fix',
         de: 'Tool-Übersicht im neuen Look: Die Seite endet wieder unter der Fußzeile statt in leerem Schwarz weiterzuscrollen, und über der Überschrift steht jetzt das pr0game-Logo.',
         en: 'Tools overview in the new look: the page ends below the footer again instead of scrolling on into empty black, and the pr0game logo now sits above the heading.',
