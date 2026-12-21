@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Overview: coordinates entered in "Distance from" now sort the planet list by distance, nearest first (before, the
+  list stayed sorted by points until the distance column was clicked); clearing them sorts by points again.
 - New tool: universe statistics (`/universe-stats/`). The weekly statistics file of a universe
   (`stats_Universe_N.json`) as a poster in the browser, to download, copy or share as a PNG for Reddit, Discord or
   the forum, like the battle report charts with a switch "With source" (the tool's address and the data source).

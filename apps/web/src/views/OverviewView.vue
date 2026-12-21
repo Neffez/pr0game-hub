@@ -311,6 +311,20 @@ const planetSort = useSort(
   },
   'p:1',
 );
+// coordinates in "distance from" sort the planets by distance, nearest first; cleared, back to the points
+watch(
+  () => origin.value?.join(':') ?? null,
+  (from) => {
+    if (from) {
+      planetSort.key.value = 'dist';
+      planetSort.descending.value = true;
+    } else if (planetSort.key.value === 'dist') {
+      planetSort.key.value = 'p:1';
+      planetSort.descending.value = true;
+    }
+  },
+  { immediate: true },
+);
 
 const playerSort = useSort(
   filteredPlayers,
