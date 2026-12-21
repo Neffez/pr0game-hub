@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'new',
+        de: 'Im Browser-Tab des Hubs steht jetzt das pr0game-Logo.',
+        en: 'The browser tab of the hub now shows the pr0game logo.',
+      },
+      {
         kind: 'fix',
         de: 'Flugzeitrechner, AKS-Beuterechner und IRak-Rechner haben im Browser-Tab jetzt ein eigenes Symbol (Rakete, Kiste, Fadenkreuz).',
         en: 'Flight calculator, ACS loot calculator and IPM calculator now have their own icon in the browser tab (rocket, box, crosshair).',

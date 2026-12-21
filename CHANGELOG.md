@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Hub: the favicon is the pr0game emblem (`public/favicon.png`, the same as the tools index) instead of the "M";
+  the app icons of the manifest, home screen and push notifications stay as they are.
 - Flight calculator, ACS loot calculator and IPM calculator have favicons of their own (rocket, box, crosshair like
   their cards on the tools index); all three had the generic pen icon of the old index, so they looked as if they
   had none.
