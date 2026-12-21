@@ -4,6 +4,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Flight calculator, ACS loot calculator and IPM calculator have favicons of their own (rocket, box, crosshair like
+  their cards on the tools index); all three had the generic pen icon of the old index, so they looked as if they
+  had none.
 - Tools index: the favicon is the pr0game emblem (planet with `>_` on a dark circle, `shared/pr0game-favicon.png`)
   instead of the tool shape, in both styles.
 - Tools index in the space style: the page ends below the footer again (the planet's body below the header made it
