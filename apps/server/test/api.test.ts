@@ -1449,6 +1449,15 @@ describe('review fixes', () => {
     const setFormat = (dateFormat: string) => app.inject({ method: 'POST', url: '/hub/api/auth/date-format', headers: d, payload: { dateFormat } });
     expect((await setFormat('ymd')).statusCode).toBe(200);
     expect(await format()).toBe('ymd');
+
+    const theme = async () => (await app.inject({ method: 'GET', url: '/hub/api/auth/me', headers: d })).json().user.theme;
+    expect(await theme()).toBe('classic');
+    const setTheme = (theme: unknown) => app.inject({ method: 'POST', url: '/hub/api/auth/theme', headers: d, payload: { theme } as any });
+    expect((await setTheme('space')).json()).toEqual({ ok: true, theme: 'space' });
+    expect(await theme()).toBe('space');
+    for (const bad of ['dark', '', 1]) expect((await setTheme(bad)).json()).toEqual({ error: 'Invalid theme', code: 'theme_invalid' });
+    expect(await theme()).toBe('space');
+    expect((await app.inject({ method: 'POST', url: '/hub/api/auth/theme', payload: { theme: 'space' } })).statusCode).toBe(401);
     expect((await setFormat('mdy')).json()).toEqual({ error: 'Invalid date format', code: 'date_format_invalid' });
     expect(await format()).toBe('ymd');
 

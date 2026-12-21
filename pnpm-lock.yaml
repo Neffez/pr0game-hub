@@ -117,6 +117,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/chakra-petch':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/exo-2':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/orbitron':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@pr0hub/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
@@ -547,6 +556,15 @@ packages:
     resolution: {integrity: sha512-043dyEKD9TDSfz080YH2vobubgg+NIo/9Fw4RAl7sEMpD8Am1DNrrSTl/GpMBjyGHoD/FbJY2QLawY+HSQsEIA==}
     peerDependencies:
       vue: '>=3.3.0'
+
+  '@fontsource/chakra-petch@5.3.1':
+    resolution: {integrity: sha512-iaiiswPq+z+jp4eNJBheTqhEnU3ykOHTqHBVYqk/g1qOJBfWAFdzTR7d1iFGmL38ZEFdNIPw7PbYkADYdwb7UA==}
+
+  '@fontsource/exo-2@5.3.1':
+    resolution: {integrity: sha512-PII1owCHusdROlZFIG+wIXlgIzWDXr3vGsYFrCNFpADvBwxwXiEdpZ75Ia12xE+YKCQ4btuOLiNPH+mbIF9rPA==}
+
+  '@fontsource/orbitron@5.3.1':
+    resolution: {integrity: sha512-0dsV3MHJq9rI6MECGxD1h8ls/3U9vVUTcl/u7EhbhGmSe3LxxM472Fpheau7WCrmSvtmKldUgZO7B1yDv5sSGQ==}
 
   '@intlify/core-base@11.5.2':
     resolution: {integrity: sha512-pUqQ1/7mge9QUinpKfBnucyQxblHyYiX8+5r5wZvqzmOycphD6cZyWS4olAwpq6ZFnHGojTII+ZqVs35hKD1YQ==}
@@ -2257,6 +2275,12 @@ snapshots:
       '@floating-ui/dom': 1.8.0
       '@floating-ui/utils': 0.2.12
       vue: 3.5.47(typescript@6.0.3)
+
+  '@fontsource/chakra-petch@5.3.1': {}
+
+  '@fontsource/exo-2@5.3.1': {}
+
+  '@fontsource/orbitron@5.3.1': {}
 
   '@intlify/core-base@11.5.2':
     dependencies:

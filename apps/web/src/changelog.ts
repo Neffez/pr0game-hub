@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'new',
+        de: 'Neuer Stil für den Hub: Unter Konto → Allgemein kannst du „Neu“ wählen, den Look der pr0game-Tools (fast schwarz, leuchtende Akzente, eigene Schriften). „Klassisch“ bleibt Standard; die Wahl gilt auf all deinen Geräten.',
+        en: 'New style for the hub: under Account → General you can choose "New", the look of the pr0game tools (near black, glowing accents, own fonts). "Classic" stays the default; the choice applies on all your devices.',
+      },
+      {
         kind: 'fix',
         de: 'Flottenwert-Rechner: Die Flotten aus der Imperiumsseite wechseln jetzt mit der Sprache, auf Englisch steht nicht mehr „Im Flug“.',
         en: 'Fleet value calculator: the fleets from the empire page now follow the language, English no longer shows "Im Flug".',

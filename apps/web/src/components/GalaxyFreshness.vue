@@ -62,12 +62,12 @@ const stats = computed(() => {
     <template #hint><Hint>{{ t('freshness.hint') }} {{ t('freshness.clickHint') }}</Hint></template>
     <p class="muted small known">{{ t('freshness.known', { seen: stats.seen, total: stats.total, day: stats.day }) }}</p>
     <div class="row small legend">
-      <span><span class="sw" style="background: #2ea043" /> &lt; 6 h</span>
-      <span><span class="sw" style="background: #3fb95099" /> &lt; 24 h</span>
-      <span><span class="sw" style="background: #d2992299" /> &lt; 3 d</span>
-      <span><span class="sw" style="background: #f8514966" /> &lt; 7 d</span>
-      <span><span class="sw" style="background: #f8514933" /> {{ t('freshness.older') }}</span>
-      <span><span class="sw" style="background: var(--surface-2)" /> {{ t('freshness.never') }}</span>
+      <span><span class="sw" :style="{ background: color(0) }" /> &lt; 6 h</span>
+      <span><span class="sw" :style="{ background: color(6 * 3600) }" /> &lt; 24 h</span>
+      <span><span class="sw" :style="{ background: color(24 * 3600) }" /> &lt; 3 d</span>
+      <span><span class="sw" :style="{ background: color(72 * 3600) }" /> &lt; 7 d</span>
+      <span><span class="sw" :style="{ background: color(7 * 24 * 3600) }" /> {{ t('freshness.older') }}</span>
+      <span><span class="sw" :style="{ background: color(null) }" /> {{ t('freshness.never') }}</span>
     </div>
     <div class="heatmap">
       <div v-for="r in rows" :key="`${r.g}:${r.start}`" class="hm-row">

@@ -357,6 +357,7 @@ export const TOURS = {
     steps: [
       { key: 'intro' },
       { key: 'general', el: 'account-general', side: 'right' },
+      { key: 'theme', el: 'account-theme', side: 'right' },
       { key: 'push', el: 'account-push', side: 'left' },
       { key: 'discord', el: 'account-discord', side: 'top' },
       { key: 'sharing', el: 'account-sharing', side: 'top' },

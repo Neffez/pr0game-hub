@@ -382,11 +382,11 @@ export function battleSimLink(
 export function freshnessColor(age: number | null) {
   if (age == null) return 'var(--surface-2)';
   const h = age / 3600;
-  if (h < 6) return '#2ea043';
-  if (h < 24) return '#3fb95099';
-  if (h < 72) return '#d2992299';
-  if (h < 24 * 7) return '#f8514966';
-  return '#f8514933';
+  if (h < 6) return 'var(--fresh)';
+  if (h < 24) return 'color-mix(in srgb, var(--pos) 60%, transparent)';
+  if (h < 72) return 'color-mix(in srgb, var(--warn) 60%, transparent)';
+  if (h < 24 * 7) return 'color-mix(in srgb, var(--neg) 40%, transparent)';
+  return 'color-mix(in srgb, var(--neg) 20%, transparent)';
 }
 
 /** Phalanx range in systems with the universe's factor (`phalanxRange` of @pr0hub/flight). */

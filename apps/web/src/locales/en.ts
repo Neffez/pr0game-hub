@@ -987,6 +987,7 @@ const en: typeof de = {
     account: {
       intro: { title: 'Account', text: 'Your settings. Except for push they apply to your account on all devices.' },
       general: { title: 'General', text: 'Language, date format, hints and these tutorials (switch them off or on, show all again). Also your display name and what others see of you: online status, which page you are on, your syncs.' },
+      theme: { title: 'Style', text: 'How the hub looks: “Classic” or “New” in the style of the pr0game tools, near black with glowing accents. Applies on all your devices.' },
       push: { title: 'Push', text: 'Notifications on this device, even when the hub is not open: attacks, invitations, comments and launch times. Below you choose which kinds you get, with rules (espionage, mentions only, storages per planet) and quiet hours for this device.' },
       discord: { title: 'Discord', text: 'Your notifications also in a Discord channel of your choice, with their own settings. With your Discord user ID the hub mentions you in your alliance\'s channel.' },
       sharing: { title: 'Sharing', text: 'Whether the alliance sees your fleets and your player messages. Single fleets and messages can be shared differently in the empire or under in-game messages.' },
@@ -1041,6 +1042,10 @@ const en: typeof de = {
     dateFormat: 'Date format',
     dateFormatHint: 'For all dates shown and the date fields on desktop; on mobile the fields use the format of the device. Stored on the account.',
     dateFormatChanged: 'Date format changed.',
+    theme: 'Style',
+    themeHint: 'Classic is the familiar look of the hub, New the style of the pr0game tools. Stored on the account, applies on all your devices.',
+    themes: { classic: 'Classic', space: 'New' },
+    themeChanged: 'Style changed.',
     dateFormats: { auto: 'Automatic (by language)', 'dmy.': 'DD.MM.YYYY', 'dmy/': 'DD/MM/YYYY', ymd: 'YYYY-MM-DD' },
     displayName: 'Display name',
     displayNameHint: 'What others see of you in the hub (online list, comments). Empty: your username. Applies in every universe.',

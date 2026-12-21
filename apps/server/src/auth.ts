@@ -17,7 +17,12 @@ export interface SessionUser {
   dateFormat: string;
   /** page tours of the web app (set when loaded from a session or token) */
   tours?: Tours;
+  /** look of the web app: classic or space (set when loaded from a session or token) */
+  theme?: Theme;
 }
+
+export const THEMES = ['classic', 'space'] as const;
+export type Theme = (typeof THEMES)[number];
 
 export interface Tours {
   enabled: boolean;
@@ -183,10 +188,10 @@ export function revokeAccessIfOrphaned(db: DB, userId: number) {
   db.prepare('DELETE FROM api_tokens WHERE user_id = ?').run(userId);
 }
 
-type UserRow = { id: number; username: string; is_admin: number; lang: string; date_format: string; tours: string };
+type UserRow = { id: number; username: string; is_admin: number; lang: string; date_format: string; tours: string; theme: string };
 
 function sessionUser(row: UserRow): SessionUser {
-  return { id: row.id, username: row.username, isAdmin: !!row.is_admin, lang: row.lang, dateFormat: row.date_format, tours: parseTours(row.tours) };
+  return { id: row.id, username: row.username, isAdmin: !!row.is_admin, lang: row.lang, dateFormat: row.date_format, tours: parseTours(row.tours), theme: row.theme === 'space' ? 'space' : 'classic' };
 }
 
 export function loadSessionUser(db: DB, req: FastifyRequest): SessionUser | null {
@@ -194,7 +199,7 @@ export function loadSessionUser(db: DB, req: FastifyRequest): SessionUser | null
   if (!token) return null;
   const row = db
     .prepare(
-      `SELECT u.id, u.username, u.is_admin, u.lang, u.date_format, u.tours FROM sessions s JOIN users u ON u.id = s.user_id
+      `SELECT u.id, u.username, u.is_admin, u.lang, u.date_format, u.tours, u.theme FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ? AND s.expires_at > ?`,
     )
     .get(sha256(token), now()) as UserRow | undefined;
@@ -209,7 +214,7 @@ function loadBearerUser(db: DB, req: FastifyRequest): { user: SessionUser; write
   const hash = sha256(token);
   const row = db
     .prepare(
-      `SELECT u.id, u.username, u.is_admin, u.lang, u.date_format, u.tours, t.id AS token_id, t.can_write FROM api_tokens t JOIN users u ON u.id = t.user_id
+      `SELECT u.id, u.username, u.is_admin, u.lang, u.date_format, u.tours, u.theme, t.id AS token_id, t.can_write FROM api_tokens t JOIN users u ON u.id = t.user_id
        WHERE t.token_hash = ?`,
     )
     .get(hash) as (UserRow & { token_id: number; can_write: number }) | undefined;

@@ -10,7 +10,7 @@ import CommentThread from './CommentThread.vue';
 import PresenceBadge from './PresenceBadge.vue';
 import BadgeIcon from './BadgeIcon.vue';
 import { achievements, loadAchievements, topBadges } from '../achievements';
-import { Chart } from '../chart';
+import { Chart, chartColors } from '../chart';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { readError, uniApi } from '../api';
@@ -103,6 +103,7 @@ function draw() {
       yAxisID: type === 1 ? 'y' : 'y2',
     } as (typeof datasets)[number]);
   }
+  const c = chartColors();
   chart = new Chart(canvas.value, {
     type: 'line',
     data: { datasets },
@@ -115,14 +116,14 @@ function draw() {
       scales: {
         x: {
           type: 'linear',
-          ticks: { color: '#8b98a9', callback: (v) => numDate(new Date(Number(v)), 'none') },
-          grid: { color: '#283241' },
+          ticks: { color: c.muted, callback: (v) => numDate(new Date(Number(v)), 'none') },
+          grid: { color: c.grid },
         },
-        y: { position: 'left', ticks: { color: '#8b98a9' }, grid: { color: '#283241' }, title: { display: true, text: STATS_TYPES[1], color: '#8b98a9' } },
-        y2: { position: 'right', ticks: { color: '#8b98a9' }, grid: { display: false }, title: { display: true, text: t('player.categories'), color: '#8b98a9' } },
+        y: { position: 'left', ticks: { color: c.muted }, grid: { color: c.grid }, title: { display: true, text: STATS_TYPES[1], color: c.muted } },
+        y2: { position: 'right', ticks: { color: c.muted }, grid: { display: false }, title: { display: true, text: t('player.categories'), color: c.muted } },
       },
       plugins: {
-        legend: { labels: { color: '#e6edf3' } },
+        legend: { labels: { color: c.text } },
         tooltip: { callbacks: { title: (items) => dateTime((items[0].parsed.x ?? 0) / 1000), label: (i) => `${i.dataset.label}: ${fmt(i.parsed.y ?? 0)}` } },
       },
     },

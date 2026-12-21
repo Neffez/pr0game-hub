@@ -988,6 +988,7 @@ const de = {
     account: {
       intro: { title: 'Konto', text: 'Deine Einstellungen. Bis auf Push gelten sie für dein Konto auf allen Geräten.' },
       general: { title: 'Allgemein', text: 'Sprache, Datumsformat, Hinweise und diese Tutorials (aus- oder einschalten, alle erneut zeigen). Dazu dein Anzeigename und, was andere von dir sehen: Online-Status, auf welcher Seite du bist, deine Synchronisierungen.' },
+      theme: { title: 'Stil', text: 'Wie der Hub aussieht: „Klassisch“ oder „Neu“ im Stil der pr0game-Tools, fast schwarz mit leuchtenden Akzenten. Gilt auf all deinen Geräten.' },
       push: { title: 'Push', text: 'Benachrichtigungen auf diesem Gerät, auch wenn der Hub nicht offen ist: Angriffe, Einladungen, Kommentare und Starttermine. Welche Arten du bekommst, stellst du darunter ein, mit Regeln (Spionage, nur Erwähnungen, Lager pro Planet) und Ruhezeiten für dieses Gerät.' },
       discord: { title: 'Discord', text: 'Deine Benachrichtigungen zusätzlich in einem Discord-Kanal deiner Wahl, mit eigenen Einstellungen. Mit deiner Discord-User-ID erwähnt dich der Hub im Kanal deiner Allianz.' },
       sharing: { title: 'Freigaben', text: 'Ob die Allianz deine Flotten und deine Spielernachrichten sieht. Einzelne Flotten und Nachrichten gibst du im Imperium bzw. unter Ingame-Nachrichten abweichend frei.' },
@@ -1042,6 +1043,10 @@ const de = {
     dateFormat: 'Datumsformat',
     dateFormatHint: 'Für alle angezeigten Daten und die Eingabefelder am Desktop; am Handy zeigen die Eingabefelder das Format des Geräts. Wird am Konto gespeichert.',
     dateFormatChanged: 'Datumsformat geändert.',
+    theme: 'Stil',
+    themeHint: 'Klassisch ist der gewohnte Look des Hubs, Neu der Stil der pr0game-Tools. Wird am Konto gespeichert und gilt auf all deinen Geräten.',
+    themes: { classic: 'Klassisch', space: 'Neu' },
+    themeChanged: 'Stil geändert.',
     dateFormats: { auto: 'Automatisch (nach Sprache)', 'dmy.': 'TT.MM.JJJJ', 'dmy/': 'TT/MM/JJJJ', ymd: 'JJJJ-MM-TT' },
     displayName: 'Anzeigename',
     displayNameHint: 'Was andere von dir im Hub sehen (Online-Liste, Kommentare). Leer: dein Benutzername. Gilt in jedem Universum.',

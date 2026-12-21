@@ -355,7 +355,7 @@ function deltaStyle(points: number | undefined, d: Delta | undefined) {
   if (!d || d.delta === 0) return {};
   const rel = Math.min(1, Math.abs(d.delta) / Math.max(1, points ?? 1) / 0.05);
   const alpha = 0.35 + rel * 0.65;
-  return { color: d.delta > 0 ? `rgba(63,185,80,${alpha})` : `rgba(248,81,73,${alpha})`, fontStyle: d.partial ? 'italic' : undefined };
+  return { color: `color-mix(in srgb, var(${d.delta > 0 ? '--pos' : '--neg'}) ${Math.round(alpha * 100)}%, transparent)`, fontStyle: d.partial ? 'italic' : undefined };
 }
 const deltaTitle = (d: Delta | undefined, w: string) =>
   d ? (d.partial ? t('overview.deltaPartial', { window: windowLabel(w) }) : '') + t('overview.since', { time: dateTime(d.since) }) : t('overview.noOlderStats');

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
   checkDisplayName, checkPassword, checkUsername, createApiToken, createSession, destroyOtherSessions, destroySession, hashPassword, HttpError, loginBlocked, loginFailed,
-  loginRetracted, loginSucceeded, MAX_SEEN_TOURS, parseTours, passwordForVerify, requireCookieSession, requireUser, serializeTours, TOUR_ID, verifyPassword,
+  loginRetracted, loginSucceeded, MAX_SEEN_TOURS, parseTours, passwordForVerify, requireCookieSession, requireUser, serializeTours, THEMES, TOUR_ID, verifyPassword,
   tokenHash, verifyPasswordOrDummy,
 } from '../auth.js';
 import { now, type DB } from '../db.js';
@@ -154,6 +154,15 @@ export function authRoutes(app: FastifyInstance, db: DB) {
     if (!['auto', 'dmy.', 'dmy/', 'ymd'].includes(dateFormat)) throw new HttpError(400, 'date_format_invalid', 'Invalid date format');
     db.prepare('UPDATE users SET date_format = ? WHERE id = ?').run(dateFormat, user.id);
     return { ok: true, dateFormat };
+  });
+
+  /** Look of the hub (classic or space), the same on every device. */
+  app.post<{ Body: { theme: string } }>('/api/auth/theme', async (req) => {
+    const user = requireUser(req);
+    const theme = String(req.body?.theme ?? '');
+    if (!(THEMES as readonly string[]).includes(theme)) throw new HttpError(400, 'theme_invalid', 'Invalid theme');
+    db.prepare('UPDATE users SET theme = ? WHERE id = ?').run(theme, user.id);
+    return { ok: true, theme };
   });
 
   /** Page tours: switch them on/off, mark one as seen, or forget all seen tours. */

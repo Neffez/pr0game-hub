@@ -13,6 +13,8 @@
   --neg: #f85149;
   --warn: #d29922;
   --info: #58a6ff;
+  /* galaxy views younger than 6 h (freshness heat map) */
+  --fresh: #2ea043;
   --radius: 10px;
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -386,3 +388,112 @@ button.chip:hover { border-color: var(--accent); }
 .driver-popover.hub-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--surface); }
 .driver-popover.hub-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--surface); }
 .driver-popover.hub-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--surface); }
+
+/* ==========================================================================================================
+   Space look (account setting "New", src/theme.ts): the style of the pr0game tools. Near black with a touch of
+   blue, red-orange accents with glow, Exo 2 for text, Chakra Petch for numbers, Orbitron for big headings. Active
+   when <html> has the class `space` (set before the first paint by the inline script of index.html); without it
+   the classic look above applies unchanged. Rules that should outrank the scoped styles
+   of the components use `:root.space`; base rules that components may refine use `:where(:root.space)`.
+   ========================================================================================================== */
+:root.space {
+  --bg: #06060a;
+  --surface: #0d0d14;
+  --surface-2: #14141d;
+  --border: #22222d;
+  --border-strong: #363644;
+  --text: #f4f4f6;
+  --muted: #9a9aa8;
+  --faint: #63636f;
+  --accent: #ff3b1f;
+  --accent-hot: #ff5a2e;
+  --accent-soft: rgba(255, 59, 31, 0.13);
+  --pos: #7ce3a6;
+  --neg: #ff6a55;
+  --warn: #ffb547;
+  --info: #6cb6ff;
+  --fresh: #3fbf7f;
+  --glow: 0 0 18px rgba(255, 59, 31, 0.45);
+  --glow-strong: 0 0 28px rgba(255, 59, 31, 0.6);
+  --radius: 12px;
+  --sans: 'Exo 2', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'Chakra Petch', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --display: 'Orbitron', 'Exo 2', system-ui, sans-serif;
+}
+/* a red dawn at the top, nebula haze left and right, stars: on <html>, so they fill the window on short pages too */
+:root.space body { background: transparent; }
+:root.space {
+  background:
+    radial-gradient(900px 380px at 50% -140px, rgba(255, 70, 30, 0.16), transparent 70%),
+    radial-gradient(700px 600px at 0% 30%, rgba(120, 18, 14, 0.18), transparent 70%),
+    radial-gradient(700px 700px at 100% 20%, rgba(70, 40, 120, 0.12), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+:root.space body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .7;
+  background-image:
+    radial-gradient(1px 1px at 23px 41px, rgba(255,255,255,.7), transparent),
+    radial-gradient(1px 1px at 157px 93px, rgba(255,255,255,.45), transparent),
+    radial-gradient(1.5px 1.5px at 271px 211px, rgba(255,240,230,.8), transparent),
+    radial-gradient(1px 1px at 88px 260px, rgba(255,255,255,.35), transparent),
+    radial-gradient(1px 1px at 333px 31px, rgba(255,255,255,.5), transparent),
+    radial-gradient(1px 1px at 201px 330px, rgba(255,255,255,.4), transparent),
+    radial-gradient(1.5px 1.5px at 377px 377px, rgba(255,255,255,.6), transparent);
+  background-size: 400px 400px;
+}
+:root.space .mono, :root.space td.num { font-variant-numeric: tabular-nums; }
+
+/* headings: Orbitron for the page titles and the brand, section headings spaced out */
+:root.space h1, :root.space .brand { font-family: var(--display); font-weight: 700; letter-spacing: .03em; }
+:root.space h1 { font-size: 19px; }
+:root.space .sidebar .brand, :root.space .topbar .brand { font-size: 15px; }
+:root.space .brand a > span, :root.space .brand span, :root.space h1 span { color: var(--accent-hot); text-shadow: 0 0 12px rgba(255, 59, 31, .55); }
+:root.space h2 { letter-spacing: .01em; }
+:root.space .sidebar .section, :root.space .filter-group > .filter-title { letter-spacing: .14em; }
+
+/* chrome: sidebar, top bar and tab bar as dark glass */
+:root.space .sidebar { background: rgba(10, 10, 16, .88); border-right-color: var(--border); }
+:root.space .sidebar nav a.router-link-active { box-shadow: inset 2px 0 0 var(--accent), 0 0 14px rgba(255, 59, 31, .12); }
+:root.space .sidebar nav a.router-link-active > .icon { filter: drop-shadow(0 0 4px rgba(255, 59, 31, .7)); }
+:root.space .sidebar-search { background: rgba(6, 6, 10, .6); }
+
+/* cards: dark glass with a thin top light */
+:where(:root.space) .card {
+  background: linear-gradient(180deg, rgba(20, 20, 30, .82), rgba(10, 10, 16, .82));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 20px 50px rgba(0, 0, 0, .35);
+}
+:where(:root.space) .card > h2:first-child { text-transform: uppercase; letter-spacing: .12em; font-size: 13px; }
+
+/* fields and buttons */
+:where(:root.space) :is(input, select, textarea) { background-color: rgba(6, 6, 10, .6); }
+:root.space input:focus, :root.space select:focus, :root.space textarea:focus { box-shadow: 0 0 0 3px rgba(255, 59, 31, .15); }
+:root.space button.primary, :root.space a.btn.primary {
+  background: linear-gradient(180deg, var(--accent-hot), var(--accent)); border-color: transparent; box-shadow: var(--glow); letter-spacing: .02em;
+}
+:root.space button.primary:hover, :root.space a.btn.primary:hover { box-shadow: var(--glow-strong); filter: brightness(1.06); }
+:root.space button.primary:disabled { box-shadow: none; }
+:root.space .tabs button.active, :root.space .seg button.active, :root.space .alert-btn.active {
+  color: #fff; border-color: rgba(255, 59, 31, .7); box-shadow: inset 0 0 0 1px rgba(255, 59, 31, .7), 0 0 14px rgba(255, 59, 31, .25);
+}
+:where(:root.space) .seg { background: rgba(6, 6, 10, .6); }
+:root.space .starts-countdown { font-family: var(--mono); text-shadow: 0 0 14px rgba(255, 59, 31, .5); }
+
+/* tables */
+:where(:root.space) .table-wrap { background: rgba(6, 6, 10, .55); }
+:where(:root.space) table.data th { background: #101018; text-transform: uppercase; letter-spacing: .1em; font-size: 10.5px; }
+:root.space table.data td.num { font-size: 12.5px; }
+
+/* tooltips, sheets, dialogs, tours */
+:root.space .hint-body, :root.space .touch-tip { background: #15151f; border-color: var(--border-strong); }
+:root.space :is(.sheet, .modal, .search-panel) { background: #0b0b12; border-color: var(--border-strong); box-shadow: 0 0 0 1px rgba(255, 59, 31, .15), 0 30px 80px rgba(0, 0, 0, .6); }
+:root.space :is(.sheet-backdrop, .modal-backdrop, .search-backdrop) { background: rgba(3, 3, 6, .75); }
+:root.space .driver-popover.hub-tour { background: #0b0b12; box-shadow: 0 0 0 1px rgba(255, 59, 31, .15), 0 20px 50px rgba(0, 0, 0, .6); }
+:root.space .driver-popover.hub-tour .driver-popover-title { font-family: var(--display); font-size: 14px; letter-spacing: .03em; }
+
+@media (max-width: 800px) {
+  :root.space .topbar, :root.space .tabbar { background: rgba(10, 10, 16, .92); backdrop-filter: blur(8px); }
+  :root.space .tabbar > a.router-link-active .icon, :root.space .tabbar > button.active .icon { filter: drop-shadow(0 0 5px rgba(255, 59, 31, .7)); }
+  :root.space .tabbar .sync-dot { background: linear-gradient(180deg, var(--accent-hot), var(--accent)); box-shadow: var(--glow); }
+  :root.space h1 { font-size: 17px; }
+}

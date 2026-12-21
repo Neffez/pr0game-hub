@@ -4,7 +4,7 @@ import Section from './Section.vue';
 import Hint from './Hint.vue';
 import Icon from './Icon.vue';
 import DateTimeInput from './DateTimeInput.vue';
-import { Chart, type ChartDataset } from '../chart';
+import { Chart, chartColors, type ChartDataset } from '../chart';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { readError, uniApi } from '../api';
@@ -105,6 +105,7 @@ function draw() {
       };
     }),
   );
+  const c = chartColors();
   chart = new Chart(canvas.value, {
     type: 'scatter',
     data: { datasets },
@@ -118,14 +119,14 @@ function draw() {
           type: 'linear',
           min: 0,
           max: 24,
-          ticks: { color: '#8b98a9', stepSize: 3, callback: (v) => `${String(v).padStart(2, '0')}:00` },
-          grid: { color: '#283241' },
+          ticks: { color: c.muted, stepSize: 3, callback: (v) => `${String(v).padStart(2, '0')}:00` },
+          grid: { color: c.grid },
         },
         y: { min: -0.12, max: 1.05, display: false },
       },
       plugins: {
         // the curve needs no legend entry, the point layer and the sources do
-        legend: { labels: { color: '#e6edf3', filter: (item) => item.text !== t('player.activity.title') } },
+        legend: { labels: { color: c.text, filter: (item) => item.text !== t('player.activity.title') } },
         tooltip: {
           filter: (item) => !!(item.raw as { e?: ActivityEvent }).e,
           callbacks: {

@@ -12,6 +12,7 @@ import { vStack } from '../composables';
 import { DATE_FORMATS, dateFormat, setDateFormat, type DateFormat } from '../format';
 import { currentLang, LANGS, setLocale, type Lang } from '../i18n';
 import { liveHints } from '../live';
+import { applyTheme, theme, THEMES, type Theme } from '../theme';
 import { resetTours, setToursEnabled, startTour, tours, useAutoTour } from '../tours';
 import { deviceQuiet, disablePush, enablePush, loadPushStatus, pushStatus, setDeviceQuiet, testPush } from '../push';
 
@@ -254,6 +255,15 @@ const saveDateFormat = () =>
     if (session.me?.user) session.me.user.dateFormat = format.value;
   }, () => t('account.dateFormatChanged'));
 
+// the look: shown right away, stored on the account (other devices follow when they load the account)
+const look = ref<Theme>(theme.value);
+const saveTheme = () =>
+  run(async () => {
+    applyTheme(look.value);
+    await api('/auth/theme', { body: { theme: look.value } });
+    if (session.me?.user) session.me.user.theme = look.value;
+  }, () => t('account.themeChanged'));
+
 // page tours: stored on the account by tours.ts
 async function saveTours(e: Event) {
   const box = e.target as HTMLInputElement;
@@ -293,6 +303,12 @@ useAutoTour('account', loaded);
           <span class="field-label">{{ t('account.dateFormat') }} <Hint>{{ t('account.dateFormatHint') }}</Hint></span>
           <select v-model="format" @change="saveDateFormat">
             <option v-for="f in DATE_FORMATS" :key="f" :value="f">{{ t(`account.dateFormats.${f}`) }}</option>
+          </select>
+        </div>
+        <div class="field" data-tour="account-theme">
+          <span class="field-label">{{ t('account.theme') }} <Hint>{{ t('account.themeHint') }}</Hint></span>
+          <select v-model="look" @change="saveTheme">
+            <option v-for="v in THEMES" :key="v" :value="v">{{ t(`account.themes.${v}`) }}</option>
           </select>
         </div>
         <div class="field">

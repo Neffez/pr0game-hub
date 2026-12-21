@@ -1,11 +1,12 @@
 import { reactive } from 'vue';
 import { setDateFormat } from './format';
 import { i18n, setLocale, t } from './i18n';
+import { applyTheme } from './theme';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '') + '/api';
 
 export interface Me {
-  user: { id: number; username: string; isAdmin: boolean; lang: string; dateFormat: string; tours: { enabled: boolean; seen: string[] } } | null;
+  user: { id: number; username: string; isAdmin: boolean; lang: string; dateFormat: string; tours: { enabled: boolean; seen: string[] }; theme?: string } | null;
   groups: { id: number; name: string; tag: string | null; role: string; universe: string; universe_name: string; universe_starts_at: number | null; universe_ended_at: number | null }[];
   defaultUniverse?: string | null;
 }
@@ -158,6 +159,8 @@ export async function loadMe() {
     // the router waits for this: the page shows in the account's language right away
     await setLocale(session.me.user.lang).catch(() => {});
     setDateFormat(session.me.user.dateFormat);
+    // the account's look wins over this device's copy (chosen on another device)
+    applyTheme(session.me.user.theme);
     const id = session.me.user.id;
     import('./push').then((push) => push.checkPushOwner(id)).catch(() => {});
   }

@@ -2884,6 +2884,7 @@ components:
           enum: [auto, dmy., dmy/, ymd]
           description: Date format of the hub; `auto` follows `lang` (de DD.MM.YYYY, en DD/MM/YYYY)
         tours: { $ref: '#/components/schemas/Tours' }
+        theme: { type: string, enum: [classic, space], description: 'Look of the hub: `classic` (default) or `space` (the style of the pr0game tools)' }
     Tours:
       type: object
       description: Page tours of the hub (guided explanations shown on the first visit of a page)
@@ -4844,6 +4845,37 @@ paths:
                   dateFormat: { type: string }
         '400':
           description: Unknown date format (`date_format_invalid`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/auth/theme:
+    post:
+      tags: [Auth]
+      operationId: setTheme
+      description: Look of the hub, stored on the account (the same on every device).
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [theme]
+              properties:
+                theme: { type: string, enum: [classic, space] }
+      responses:
+        '200':
+          description: Stored on the account
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, theme]
+                properties:
+                  ok: { type: boolean }
+                  theme: { type: string, enum: [classic, space] }
+        '400':
+          description: Unknown theme (`theme_invalid`)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

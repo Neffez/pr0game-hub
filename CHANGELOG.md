@@ -4,6 +4,20 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Hub: optional "New" style (the space look of the pr0game tools) next to "Classic", chosen under Account → General
+  and stored on the account like language and date format; classic stays the default and unchanged.
+  - Server: column `users.theme` (`classic`/`space`, migration 118), `POST /api/auth/theme`, `theme` in the user of
+    `GET /api/auth/me` (OpenAPI and api-types updated).
+  - Web: an inline script in `index.html` sets the class `space` on `<html>` and the `theme-color` before the first
+    paint from this device's last choice (`hub.theme` in localStorage); after loading the account the hub follows its
+    choice, so other devices pick it up. `src/theme.ts` applies it; `:root.space` in `style.css` sets the variables
+    (near black, #ff3b1f/#ff5a2e accent with glow, wins #7ce3a6, losses #ff6a55) and a few overrides (starry
+    background, glass cards, glowing buttons and active tabs, dialogs, mobile tab bar).
+  - Fonts Exo 2, Chakra Petch and Orbitron are served with the app (`@fontsource`, latin woff2); browsers fetch them
+    only in the new style. Chart axes and legends (player chart, activity pattern) read their colours from the CSS
+    variables; galaxy freshness colours and the overview's deltas use `--pos`/`--neg`/`--warn` (classic values
+    unchanged). The recap image keeps the classic colours.
+  - Account tour: a step for the style setting.
 - Fleet value calculator: the fleets of a pasted empire page follow the language. "In flight" and the moon tag were
   fixed in the language of the paste (and kept in saved state and share links), so English showed "Im Flug"; they
   are now translated on a language switch and when a saved state or link is loaded.

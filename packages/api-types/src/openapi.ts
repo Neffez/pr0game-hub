@@ -127,6 +127,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Look of the hub, stored on the account (the same on every device). */
+        post: operations["setTheme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/tours": {
         parameters: {
             query?: never;
@@ -5998,6 +6015,11 @@ export type components = {
              */
             dateFormat: "auto" | "dmy." | "dmy/" | "ymd";
             tours?: components["schemas"]["Tours"];
+            /**
+             * @description Look of the hub: `classic` (default) or `space` (the style of the pr0game tools)
+             * @enum {string}
+             */
+            theme?: "classic" | "space";
         };
         /** @description Page tours of the hub (guided explanations shown on the first visit of a page) */
         Tours: {
@@ -8015,6 +8037,46 @@ export interface operations {
                 };
             };
             /** @description Unknown date format (`date_format_invalid`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setTheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    theme: "classic" | "space";
+                };
+            };
+        };
+        responses: {
+            /** @description Stored on the account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        /** @enum {string} */
+                        theme: "classic" | "space";
+                    };
+                };
+            };
+            /** @description Unknown theme (`theme_invalid`) */
             400: {
                 headers: {
                     [name: string]: unknown;
