@@ -4,6 +4,10 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Tools index in the space style: the page ends below the footer again (the planet's body below the header made it
+  scroll on into about 1,100 px of empty space on wide screens; `.wrap` now clips it vertically), and the game's
+  emblem (`shared/pr0game-logo.webp`, cut out of the pr0game artwork with a transparent background and a red glow)
+  replaces the wrench above the heading. The classic style keeps the wrench.
 - Tools index: the footer ("pr0game tools · Source code") shows again in the space style; the planet's dark body
   below the header covered it, now it lies above the planet like the tool cards.
 - Universe statistics: the poster can be drawn in the new "space" look, with a "Style: New / Classic" switch next to

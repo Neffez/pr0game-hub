@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Tool-Übersicht im neuen Look: Die Seite endet wieder unter der Fußzeile statt in leerem Schwarz weiterzuscrollen, und über der Überschrift steht jetzt das pr0game-Logo.',
+        en: 'Tools overview in the new look: the page ends below the footer again instead of scrolling on into empty black, and the pr0game logo now sits above the heading.',
+      },
+      {
+        kind: 'fix',
         de: 'Tool-Übersicht: Im neuen Look ist die Fußzeile mit dem Link zum Quellcode wieder zu sehen.',
         en: 'Tools overview: in the new look the footer with the link to the source code shows again.',
       },
