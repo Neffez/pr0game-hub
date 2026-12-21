@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'new',
+        de: 'Ein Ladebalken oben und der angeklickte Menüpunkt zeigen sofort, dass eine Seite lädt, statt dass erst mal nichts passiert.',
+        en: 'A loading bar at the top and the clicked menu item show right away that a page is loading, instead of nothing happening at first.',
+      },
+      {
         kind: 'fix',
         de: 'Der Hub ist schneller: Seiten wie Aktivität, Übersicht und Statistik laden spürbar zügiger, vor allem nach einer Pause.',
         en: 'The hub is faster: pages like Activity, Overview and Statistics load noticeably quicker, especially after a break.',

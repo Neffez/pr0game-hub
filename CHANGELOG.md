@@ -4,6 +4,12 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Hub: feedback while a page loads and calmer reloads when a tab comes back.
+  - A thin bar at the top (`NavProgress`, after 120 ms) and the clicked menu item (`nav-pending`, sidebar and mobile
+    tab bar) show a navigation under way until the new page is there (`navProgress.ts`); before, nothing changed
+    until the page's code had loaded, and members clicked again.
+  - A tab shown again reloads its page first; the layout's data (context, plans, notifications, claims, comment
+    counts, farm marks) follows two seconds later, spread out (`useBackgroundReload` in `live.ts`).
 - Inactivity signals of groups with the hub open are collected again in the background before they expire
   (`RENEW_BEFORE`, checked every minute, `EventBus.connectedGroups`). Before, a quiet group's signals ran out after
   ten minutes and the next overview, farm finder or player page collected them in its request, holding up every

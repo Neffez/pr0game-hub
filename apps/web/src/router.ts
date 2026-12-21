@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { loadMe, session } from './api';
+import { trackNavigation } from './navProgress';
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -75,6 +76,8 @@ export const router = createRouter({
     },
   ],
 });
+
+trackNavigation(router);
 
 router.beforeEach(async (to) => {
   if (!session.loaded) {

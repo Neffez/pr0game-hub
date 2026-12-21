@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { session } from '../src/api';
-import { dispatch, tables, useLiveReload, type DataEvent } from '../src/live';
+import { dispatch, tables, useBackgroundReload, useLiveReload, type DataEvent } from '../src/live';
 
 const listeners = new Map<string, () => void>();
 const doc = document as unknown as { hidden: boolean; addEventListener: unknown; removeEventListener: unknown };
@@ -52,6 +52,22 @@ describe('useLiveReload', () => {
     dispatch({ type: 'resync' });
     vi.advanceTimersByTime(1000);
     expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('reloads background data of a tab shown again after the page, spread out', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const load = vi.fn();
+    useBackgroundReload(load, tables('target_claims'));
+    doc.hidden = true;
+    dispatch(event('target_claims'));
+    vi.advanceTimersByTime(3000);
+    doc.hidden = false;
+    listeners.get('visibilitychange')!();
+    expect(load).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2700);
+    expect(load).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
   it("spreads reloads for other members' syncs, not for own ones", () => {

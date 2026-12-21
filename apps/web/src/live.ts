@@ -212,13 +212,18 @@ export const tables =
   (e: DataEvent) =>
     e.tables.some((t) => names.includes(t));
 
+/** A tab shown again reloads its background data (`useLiveReload`'s `background`) this long after the page itself. */
+const BACKGROUND_AFTER_MS = 2000;
+
 /**
  * Reloads a view when matching data arrives: debounced (a paste of many messages, several members syncing at
  * once), and in a hidden tab only once it is shown again. Reloads after a reconnect too. Another member's sync reaches
  * every open tab of the group at once: up to `spread` ms more at random keep their reloads from hitting the server
  * all in the same moment (an own sync reloads after `delay`).
+ * `background`: data around the page (menu badges, claims, notifications). A tab shown again after a while reloads the
+ * page first and these a moment later, spread out, so the page and a click on the menu do not wait behind them.
  */
-export function useLiveReload(load: () => unknown, match: (e: DataEvent) => boolean, delay = 1000, spread = 1500) {
+export function useLiveReload(load: () => unknown, match: (e: DataEvent) => boolean, delay = 1000, spread = 1500, background = false) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
   const run = () => {
@@ -229,7 +234,12 @@ export function useLiveReload(load: () => unknown, match: (e: DataEvent) => bool
   const onVisible = () => {
     if (document.hidden || !dirty) return;
     dirty = false;
-    load();
+    if (!background) {
+      load();
+      return;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(run, BACKGROUND_AFTER_MS + Math.random() * spread);
   };
   useLive((e) => {
     if (!(e.type === 'resync' || (e.type === 'data' && match(e)))) return;
@@ -243,3 +253,6 @@ export function useLiveReload(load: () => unknown, match: (e: DataEvent) => bool
     document.removeEventListener('visibilitychange', onVisible);
   });
 }
+
+/** `useLiveReload` for data around the page (layout): reloaded after the page when a tab is shown again. */
+export const useBackgroundReload = (load: () => unknown, match: (e: DataEvent) => boolean, delay = 1000) => useLiveReload(load, match, delay, 1500, true);

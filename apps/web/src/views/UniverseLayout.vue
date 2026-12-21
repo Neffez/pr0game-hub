@@ -25,7 +25,8 @@ import Countdown from '../components/Countdown.vue';
 import { clearCommentCounts, loadCommentCounts } from '../comments';
 import { attacks, clearNotifications, loadNotifications } from '../notifications';
 import { planCounts, type AttackPlan } from '../plans';
-import { startLive, stopLive, tables, useLiveReload, useWhereabouts } from '../live';
+import { startLive, stopLive, tables, useBackgroundReload, useWhereabouts } from '../live';
+import { pendingPath } from '../navProgress';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -107,10 +108,10 @@ function load() {
   loadPlans();
   return fetchContext();
 }
-useLiveReload(() => loadClaims(uni.value), tables('target_claims'));
-useLiveReload(() => loadFarmMarks(uni.value), tables('farm_marks'));
-useLiveReload(() => loadCommentCounts(uni.value), tables('comments'), 300);
-useLiveReload(() => loadNotifications(uni.value), tables('fleets', 'attack_plans', 'comments', 'empire', 'overview', 'buildings', 'research', 'shipyard', 'building_alerts', 'fleet_alerts'), 300);
+useBackgroundReload(() => loadClaims(uni.value), tables('target_claims'));
+useBackgroundReload(() => loadFarmMarks(uni.value), tables('farm_marks'));
+useBackgroundReload(() => loadCommentCounts(uni.value), tables('comments'), 300);
+useBackgroundReload(() => loadNotifications(uni.value), tables('fleets', 'attack_plans', 'comments', 'empire', 'overview', 'buildings', 'research', 'shipyard', 'building_alerts', 'fleet_alerts'), 300);
 // launches come up by the clock (an hour ahead), without any data event
 const notifyTimer = setInterval(() => !document.hidden && loadNotifications(uni.value), 5 * 60_000);
 onBeforeUnmount(() => clearInterval(notifyTimer));
@@ -128,10 +129,10 @@ async function loadPlans() {
   }
 }
 const planCount = computed(() => planCounts(plans.value, minute.value));
-useLiveReload(loadPlans, tables('attack_plans', 'fleets'), 300);
+useBackgroundReload(loadPlans, tables('attack_plans', 'fleets'), 300);
 onBeforeUnmount(stopLive);
 // own research and planets for flight times come from the own empire page, the own points (noob protection) from the statistics
-useLiveReload(fetchContext, (e) => (tables('empire')(e) && e.userId === ctx.value?.me.id) || tables('group_members', 'player_scores', 'market_rates', 'universe')(e));
+useBackgroundReload(fetchContext, (e) => (tables('empire')(e) && e.userId === ctx.value?.me.id) || tables('group_members', 'player_scores', 'market_rates', 'universe')(e));
 // the start opens the pages: claims, comments and plans may have come in meanwhile
 watch(started, (now, before) => {
   if (now && before === false) {
@@ -323,7 +324,7 @@ const tabs = computed(() => (started.value ? TABS : [{ to: 'paste', label: 'sync
       <nav>
         <template v-for="l in visibleLinks" :key="l.to ?? l.section">
           <div v-if="l.section" class="section">{{ t(`nav.${l.section}`) }}</div>
-          <RouterLink v-else :to="`/${uni}/${l.to}`">
+          <RouterLink v-else :to="`/${uni}/${l.to}`" :class="{ 'nav-pending': pendingPath === `/${uni}/${l.to}` }">
             <Icon :name="l.icon!" />{{ t(`nav.${l.label}`) }}
             <span v-if="l.to === 'fleet' && attacks" class="nav-alarm" :title="t('notify.attacks', { n: attacks }, attacks)"><Icon name="attack" :size="11" /> {{ attacks }}</span>
             <span v-if="l.to === 'raid-planner' && (planCount.planning || planCount.running)" class="nav-badges">
@@ -372,11 +373,11 @@ const tabs = computed(() => (started.value ? TABS : [{ to: 'paste', label: 'sync
       <Loading v-else :lines="5" />
     </main>
     <nav class="tabbar" :aria-label="t('nav.menu')">
-      <RouterLink v-for="tb in tabs.slice(0, 2)" :key="tb.to" :to="`/${uni}/${tb.to}`"><Icon :name="tb.icon" />{{ t(`nav.${tb.label}`) }}</RouterLink>
+      <RouterLink v-for="tb in tabs.slice(0, 2)" :key="tb.to" :to="`/${uni}/${tb.to}`" :class="{ 'nav-pending': pendingPath === `/${uni}/${tb.to}` }"><Icon :name="tb.icon" />{{ t(`nav.${tb.label}`) }}</RouterLink>
       <button v-if="running" class="tab-sync" :class="{ active: syncOpen }" :aria-label="t('nav.quickSync')" @click="syncOpen = !syncOpen">
         <span class="sync-dot"><Icon name="sync" /></span>{{ t('nav.syncShort') }}
       </button>
-      <RouterLink v-for="tb in tabs.slice(2)" :key="tb.to" :to="`/${uni}/${tb.to}`"><Icon :name="tb.icon" />{{ t(`nav.${tb.label}`) }}</RouterLink>
+      <RouterLink v-for="tb in tabs.slice(2)" :key="tb.to" :to="`/${uni}/${tb.to}`" :class="{ 'nav-pending': pendingPath === `/${uni}/${tb.to}` }"><Icon :name="tb.icon" />{{ t(`nav.${tb.label}`) }}</RouterLink>
       <button :class="{ active: navOpen }" aria-controls="sidebar" :aria-expanded="navOpen" :title="moreTitle" @click="navOpen = !navOpen">
         <span class="tab-icon">
           <Icon name="menu" />

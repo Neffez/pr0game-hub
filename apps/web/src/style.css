@@ -50,6 +50,10 @@ h3 { font-size: 14px; margin: 14px 0 6px; color: var(--muted); }
 .sidebar nav a > .icon { flex-shrink: 0; color: var(--muted); }
 .sidebar nav a:hover > .icon, .sidebar nav a.router-link-active > .icon { color: inherit; }
 .sidebar nav a.router-link-active { background: var(--accent-soft); color: var(--accent); }
+/* the clicked item while its page loads (navProgress.ts) */
+.sidebar nav a.nav-pending { background: var(--accent-soft); color: var(--accent); animation: nav-pending 1s ease-in-out infinite alternate; }
+@keyframes nav-pending { from { opacity: 1; } to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .sidebar nav a.nav-pending { animation: none; } }
 .sidebar .section { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 12px 10px 4px; }
 /* universe name: the sidebar's heading; when linked into the game, only hover shows it (accent, underline, arrow) */
 .sidebar .section.uni-head { color: var(--muted); }
@@ -170,6 +174,7 @@ table.data tr.dim td { opacity: .55; }
   .tabbar > a:hover { text-decoration: none; }
   .tabbar .icon { width: 22px; height: 22px; }
   .tabbar > a.router-link-active, .tabbar > button.active { color: var(--accent); }
+  .tabbar > a.nav-pending { color: var(--accent); opacity: .7; }
   .tabbar .sync-dot {
     display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-top: -18px;
     border-radius: 50%; background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(242, 104, 60, .4);
