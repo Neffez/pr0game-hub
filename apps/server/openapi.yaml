@@ -7963,7 +7963,7 @@ paths:
       operationId: getMarket
       description: >-
         The group's resource market: the current market rate (`rate`, null when none is known), the last 30 rates
-        (`rates`, newest first), time and member of the latest marketplace sync (`syncedAt`, `syncedBy`, null before the
+        (`rates`, newest first), the whole rate history for the chart (`history`, oldest first), time and member of the latest marketplace sync (`syncedAt`, `syncedBy`, null before the
         first one), the offers it showed that haven't ended yet (`offers`, by end) and the synced trade history (`trades`). Rates come from pasted marketplace
         pages (`source`: exact from the page's HTML, a copied page or the page source; `text`: estimated from the
         exchange rates of plain text, not kept when an exact rate is within an hour) or are set by hand (`manual`); a
@@ -7978,13 +7978,25 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [rate, rates, syncedAt, syncedBy, offers, trades]
+                required: [rate, rates, history, syncedAt, syncedBy, offers, trades]
                 properties:
                   rate:
                     oneOf:
                       - { $ref: '#/components/schemas/MarketRate' }
                       - { type: 'null' }
                   rates: { type: array, items: { $ref: '#/components/schemas/MarketRate' } }
+                  history:
+                    type: array
+                    description: >-
+                      Every rate of the group (synced and set by hand), oldest first, at most 5000. `time` is the last
+                      sync that still saw the rate, so a rate holds from just after the point before up to its own time.
+                    items:
+                      type: object
+                      required: [time, m, k]
+                      properties:
+                        time: { type: integer, description: Epoch seconds }
+                        m: { type: number, description: Metal per 1 deuterium }
+                        k: { type: number, description: Crystal per 1 deuterium }
                   syncedAt: { type: [integer, 'null'], description: Epoch seconds (game time of the page) }
                   syncedBy: { type: [string, 'null'] }
                   offers:

@@ -100,6 +100,11 @@ describe('marketplace', () => {
     const res = await call('PUT', '/market/rate', carol, { m: 3.5, k: 1.5 });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ m: 3.5, k: 1.5, source: 'manual', by: 'carol' });
-    expect((await call('GET', '/market', carol)).json().rate).toMatchObject({ m: 3.5, k: 1.5, source: 'manual' });
+    const market = (await call('GET', '/market', carol)).json();
+    expect(market.rate).toMatchObject({ m: 3.5, k: 1.5, source: 'manual' });
+    // the chart's history: every rate, oldest first, the one set by hand last
+    expect(market.history.length).toBe(market.rates.length);
+    expect(market.history.at(-1)).toMatchObject({ m: 3.5, k: 1.5 });
+    expect(market.history.map((p: any) => p.time)).toEqual([...market.history.map((p: any) => p.time)].sort((a: number, b: number) => a - b));
   });
 });

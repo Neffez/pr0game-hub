@@ -9,6 +9,7 @@ import { readError, uniApi } from '../api';
 import type { ApiResponse, Schema } from '../apiTypes';
 import Hint from '../components/Hint.vue';
 import Icon from '../components/Icon.vue';
+import MarketChart from '../components/MarketChart.vue';
 import { useLoader, useUni, vStack, type MarketRate } from '../composables';
 import { tables, useLiveReload } from '../live';
 import { clockTime, dateTime, duration, fmt, name, rateText, timeWithAge } from '../format';
@@ -125,6 +126,11 @@ useAutoTour('market', () => !!data.value);
           </tbody>
         </table>
       </details>
+    </div>
+
+    <div v-if="data.history.length > 1" class="card" data-tour="market-chart">
+      <h2 class="mt-0">{{ t('market.chart.title') }}</h2>
+      <MarketChart :history="data.history" />
     </div>
 
     <div class="card" data-tour="market-offers">

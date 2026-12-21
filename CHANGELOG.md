@@ -4,6 +4,10 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Hub: the marketplace shows the rate history as a price chart like a stock chart: metal and crystal per deuterium as
+  steps over time (a rate holds until the next), the current rate with its change, low and high over a chosen range
+  (7 days to all, remembered per viewer), a crosshair with the rates at the hovered time, and a tour step.
+  `GET /api/{uni}/market` returns the whole rate history for it (`history`, oldest first, at most 5000).
 - Hub: the overview renders with less work in the browser. Its players and planets are `shallowRef` (thousands of
   rows replaced as a whole, no deep proxies), and `useSort` works out each row's sort value once instead of twice per
   comparison (all sortable lists). Measured in Chrome with production-sized data: about 115 ms of script per opening

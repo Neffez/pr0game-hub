@@ -1599,7 +1599,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description The group's resource market: the current market rate (`rate`, null when none is known), the last 30 rates (`rates`, newest first), time and member of the latest marketplace sync (`syncedAt`, `syncedBy`, null before the first one), the offers it showed that haven't ended yet (`offers`, by end) and the synced trade history (`trades`). Rates come from pasted marketplace pages (`source`: exact from the page's HTML, a copied page or the page source; `text`: estimated from the exchange rates of plain text, not kept when an exact rate is within an hour) or are set by hand (`manual`); a sync with the same rate moves the newest row on in time instead of adding one. */
+        /** @description The group's resource market: the current market rate (`rate`, null when none is known), the last 30 rates (`rates`, newest first), the whole rate history for the chart (`history`, oldest first), time and member of the latest marketplace sync (`syncedAt`, `syncedBy`, null before the first one), the offers it showed that haven't ended yet (`offers`, by end) and the synced trade history (`trades`). Rates come from pasted marketplace pages (`source`: exact from the page's HTML, a copied page or the page source; `text`: estimated from the exchange rates of plain text, not kept when an exact rate is within an hour) or are set by hand (`manual`); a sync with the same rate moves the newest row on in time instead of adding one. */
         get: operations["getMarket"];
         put?: never;
         post?: never;
@@ -12412,6 +12412,15 @@ export interface operations {
                     "application/json": {
                         rate: components["schemas"]["MarketRate"] | null;
                         rates: components["schemas"]["MarketRate"][];
+                        /** @description Every rate of the group (synced and set by hand), oldest first, at most 5000. `time` is the last sync that still saw the rate, so a rate holds from just after the point before up to its own time. */
+                        history: {
+                            /** @description Epoch seconds */
+                            time: number;
+                            /** @description Metal per 1 deuterium */
+                            m: number;
+                            /** @description Crystal per 1 deuterium */
+                            k: number;
+                        }[];
                         /** @description Epoch seconds (game time of the page) */
                         syncedAt: number | null;
                         syncedBy: string | null;

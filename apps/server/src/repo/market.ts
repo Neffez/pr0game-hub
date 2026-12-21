@@ -23,6 +23,24 @@ export function marketRates(db: DB, groupId: number, limit = 30): MarketRate[] {
   return db.prepare(`${RATE_SELECT} LIMIT ?`).all(groupId, limit) as MarketRate[];
 }
 
+/** One point of the rate history: metal and crystal per 1 deuterium at `time` (epoch seconds). */
+export interface MarketRatePoint {
+  time: number;
+  m: number;
+  k: number;
+}
+
+/**
+ * The group's whole rate history for the chart, oldest first. A row's time is the last sync that still saw its rate
+ * (an unchanged rate moves the newest row on), so a rate holds from just after the row before up to its own time.
+ */
+export function marketRateHistory(db: DB, groupId: number, limit = 5000): MarketRatePoint[] {
+  const rows = db
+    .prepare('SELECT time, metal AS m, crystal AS k FROM market_rates WHERE group_id = ? ORDER BY time DESC, id DESC LIMIT ?')
+    .all(groupId, limit) as MarketRatePoint[];
+  return rows.reverse();
+}
+
 export interface MarketOfferRow {
   id: number;
   offerId: number | null;

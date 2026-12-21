@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'new',
+        de: 'Marktplatz: Der Kursverlauf von Metall und Kristall ist jetzt ein Graph wie ein Aktienchart, mit aktuellem Kurs, Veränderung, Tief und Hoch für 7 Tage bis alles.',
+        en: 'Marketplace: the rate history of metal and crystal is now a chart like a stock chart, with the current rate, change, low and high from 7 days to all time.',
+      },
+      {
         kind: 'fix',
         de: 'Übersicht und Statistik laden deutlich schneller: Die Punkte-Historie wird nur noch neu berechnet, wenn neue Statistiken gesynct wurden.',
         en: 'Overview and statistics load much faster: the points history is only worked out again when new statistics were synced.',
