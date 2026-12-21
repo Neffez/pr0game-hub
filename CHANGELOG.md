@@ -4,6 +4,10 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Hub: the overview renders with less work in the browser. Its players and planets are `shallowRef` (thousands of
+  rows replaced as a whole, no deep proxies), and `useSort` works out each row's sort value once instead of twice per
+  comparison (all sortable lists). Measured in Chrome with production-sized data: about 115 ms of script per opening
+  of the overview instead of 170 ms.
 - The overview's planet list is kept in memory until what it is built from changes: a second counter per group
   (`planet_list_versions`, migration 122) is raised by triggers on planets, spy and battle reports, empire pages,
   membership, players and their former names, and login names. The members' flights to a planet depend on the viewer

@@ -12,7 +12,7 @@ import SortMark from '../components/SortMark.vue';
 import { RESOURCES } from '@pr0hub/core/tech';
 import PlayerLink from '../components/PlayerLink.vue';
 import Hint from '../components/Hint.vue';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { uniApi } from '../api';
@@ -139,9 +139,10 @@ watch(
   },
   { immediate: true },
 );
-const players = ref<Player[]>([]);
-const planets = ref<PlanetRow[]>([]);
-const coverage = ref<Schema<'Overview'>['coverage']>([]);
+// thousands of rows, replaced as a whole on every load and never changed in place: no deep reactivity (proxies)
+const players = shallowRef<Player[]>([]);
+const planets = shallowRef<PlanetRow[]>([]);
+const coverage = shallowRef<Schema<'Overview'>['coverage']>([]);
 const loading = ref(false);
 // only the newest answer is applied: the live reload can overlap a slow load
 const loader = useLoader(() => uniApi<Schema<'Overview'>>(uni.value, '/overview'));

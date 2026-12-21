@@ -38,15 +38,15 @@ export function useSort<T>(rows: Ref<T[]>, get: (row: T, key: string) => unknown
   const sorted = computed(() => {
     const k = key.value;
     const dir = descending.value ? -1 : 1;
-    return [...rows.value].sort((a, b) => {
-      const va = get(a, k);
-      const vb = get(b, k);
+    // each row's value once, not twice per comparison (long lists, values read through reactive proxies)
+    const keyed = rows.value.map((row) => ({ row, v: get(row, k) }));
+    return keyed.sort(({ v: va }, { v: vb }) => {
       if (va == null && vb == null) return 0;
       if (va == null) return 1;
       if (vb == null) return -1;
       if (typeof va === 'string' || typeof vb === 'string') return String(va).localeCompare(String(vb)) * dir;
       return ((va as number) - (vb as number)) * dir;
-    });
+    }).map((x) => x.row);
   });
   const sortBy = (k: string) => {
     if (key.value === k) descending.value = !descending.value;
