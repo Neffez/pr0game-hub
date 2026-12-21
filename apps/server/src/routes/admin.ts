@@ -12,7 +12,7 @@ import { events } from '../events.js';
 import { listSamples, sampleContent } from '../repo/samples.js';
 import { ONBOARDING_STEPS, onboardingOf } from '../repo/onboarding.js';
 import { isManualBadge } from '../repo/achievements.js';
-import { aboutRecords, backfillActivity, parseRaw, reparse, type RawIngest } from '../ingest.js';
+import { aboutRecords, backfillActivity, parseRaw, RAW_PAGE_COLUMNS, RAW_WITH_PAGE, reparse, type RawIngest } from '../ingest.js';
 import { systemInfo, vacuum } from '../monitor.js';
 import { undoIngest } from '../repo/cleanup.js';
 import { followUniverse } from '../repo/plans.js';
@@ -656,12 +656,12 @@ export function adminRoutes(app: FastifyInstance, db: DB) {
     const rows = db
       .prepare(
         `SELECT r.id, r.source, r.page_type, r.url, r.summary, r.created_at, u.username, b.username AS synced_by,
-           length(r.html_gz) AS html_size, length(r.text_gz) AS text_size
-         FROM raw_ingests r LEFT JOIN users u ON u.id = r.user_id LEFT JOIN users b ON b.id = r.synced_by WHERE r.group_id = ? ORDER BY r.id DESC LIMIT 200`,
+           length(rp.html_gz) AS html_size, length(rp.text_gz) AS text_size
+         FROM ${RAW_WITH_PAGE} LEFT JOIN users u ON u.id = r.user_id LEFT JOIN users b ON b.id = r.synced_by WHERE r.group_id = ? ORDER BY r.id DESC LIMIT 200`,
       )
       .all(groupId) as { id: number; summary: string | null; html_size: number | null; text_size: number | null }[];
     // syncs stored before the content description: described once from their page, then kept
-    const raw = db.prepare('SELECT group_id, user_id, url, html_gz, text_gz FROM raw_ingests WHERE id = ?');
+    const raw = db.prepare(`SELECT r.group_id, r.user_id, r.url, ${RAW_PAGE_COLUMNS} FROM ${RAW_WITH_PAGE} WHERE r.id = ?`);
     const save = db.prepare('UPDATE raw_ingests SET summary = ? WHERE id = ?');
     return rows.map((r) => {
       const summary = r.summary ? JSON.parse(r.summary) : {};

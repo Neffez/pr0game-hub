@@ -3,7 +3,7 @@ import { HttpError } from '../auth.js';
 import { UNIVERSE_DEFAULTS } from '../config.js';
 import type { DB } from '../db.js';
 import { catalogOfGroup } from '../context.js';
-import { parseRaw, type RawIngest } from '../ingest.js';
+import { parseRaw, RAW_PAGE_COLUMNS, RAW_WITH_PAGE, type RawIngest } from '../ingest.js';
 
 export interface UndoResult {
   /** statistics snapshots left without score rows, removed */
@@ -52,7 +52,7 @@ function references(db: DB, table: string): { table: string; column: string }[] 
 export function undoIngest(db: DB, rawId: number, dryRun: boolean): UndoResult {
   const row = db
     .prepare(
-      `SELECT r.*, u.settings FROM raw_ingests r JOIN groups g ON g.id = r.group_id JOIN universes u ON u.id = g.universe_id WHERE r.id = ?`,
+      `SELECT r.*, ${RAW_PAGE_COLUMNS}, u.settings FROM ${RAW_WITH_PAGE} JOIN groups g ON g.id = r.group_id JOIN universes u ON u.id = g.universe_id WHERE r.id = ?`,
     )
     .get(rawId) as (RawIngest & { settings: string }) | undefined;
   if (!row) throw new HttpError(404, 'not_found', 'Not found');

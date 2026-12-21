@@ -62,7 +62,7 @@ describe('data migrations', () => {
     // a galaxy page counts when the system changed, a player card once a day per player, the marketplace once a day
     const fixture = (name: string) => gzipSync(readFileSync(new URL(`../../../packages/parser/test/fixtures/${name}`, import.meta.url)));
     const page = (type: string, html: Buffer, counts: object, t: number) =>
-      db.prepare('INSERT INTO raw_ingests (group_id, user_id, source, page_type, html_gz, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(group, user, 'paste', type, html, JSON.stringify({ counts }), t);
+      db.prepare('INSERT INTO raw_ingest_pages (id, html_gz) VALUES (?, ?)').run(raw(type, counts, t).lastInsertRowid, html);
     page('galaxy', fixture('galaxy.html'), { galaxy_systems: { new: 1, duplicate: 0 } }, at + 200);
     page('galaxy', fixture('galaxy.html'), { galaxy_systems: { new: 1, duplicate: 0 } }, at + 300);
     page('playerCard', fixture('playercard.html'), { player_cards: { new: 1, duplicate: 0 } }, at + 400);

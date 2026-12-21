@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'fix',
+        de: 'Der Hub ist schneller: Seiten wie Aktivität, Übersicht und Statistik laden spürbar zügiger, vor allem nach einer Pause.',
+        en: 'The hub is faster: pages like Activity, Overview and Statistics load noticeably quicker, especially after a break.',
+      },
+      {
         kind: 'new',
         de: 'Admin-Panel: Hub-Admins können einem Nutzer die Vorstellung des neuen Stils noch einmal zeigen.',
         en: 'Admin panel: hub admins can show a user the introduction of the new style again.',

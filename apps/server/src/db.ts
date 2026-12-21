@@ -158,7 +158,7 @@ const DATA_MIGRATIONS: Record<string, (db: DB) => void> = {
          ORDER BY r.created_at, r.id`,
       )
       .all() as { id: number; group_id: number; user_id: number | null; page_type: string; summary: string | null; created_at: number; settings: string }[];
-    const page = db.prepare('SELECT url, html_gz, text_gz FROM raw_ingests WHERE id = ?');
+    const page = db.prepare('SELECT r.url, p.html_gz, p.text_gz FROM raw_ingests r LEFT JOIN raw_ingest_pages p ON p.id = r.id WHERE r.id = ?');
     const parse = (id: number): HubRecord[] => {
       const raw = page.get(id) as { url: string | null; html_gz: Buffer | null; text_gz: Buffer | null };
       try {

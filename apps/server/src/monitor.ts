@@ -148,8 +148,8 @@ function usage(db: DB) {
   const days = db
     .prepare(
       `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS syncs, COUNT(DISTINCT user_id) AS users,
-         SUM(COALESCE(length(html_gz), 0) + COALESCE(length(text_gz), 0)) AS bytes
-       FROM raw_ingests WHERE created_at >= ? GROUP BY day ORDER BY day DESC`,
+         SUM(COALESCE(length(p.html_gz), 0) + COALESCE(length(p.text_gz), 0)) AS bytes
+       FROM raw_ingests r LEFT JOIN raw_ingest_pages p ON p.id = r.id WHERE r.created_at >= ? GROUP BY day ORDER BY day DESC`,
     )
     .all(t - config.rawRetentionDays * 86400);
   const groups = db
@@ -157,7 +157,7 @@ function usage(db: DB) {
       `SELECT g.id, g.name, u.slug AS universe,
          (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members,
          (SELECT COUNT(*) FROM raw_ingests r WHERE r.group_id = g.id) AS syncs,
-         (SELECT COALESCE(SUM(COALESCE(length(html_gz), 0) + COALESCE(length(text_gz), 0)), 0) FROM raw_ingests r WHERE r.group_id = g.id) AS raw_bytes,
+         (SELECT COALESCE(SUM(COALESCE(length(p.html_gz), 0) + COALESCE(length(p.text_gz), 0)), 0) FROM raw_ingests r JOIN raw_ingest_pages p ON p.id = r.id WHERE r.group_id = g.id) AS raw_bytes,
          (SELECT COUNT(*) FROM stat_snapshots s WHERE s.group_id = g.id) AS stat_snapshots,
          (SELECT COUNT(*) FROM players p WHERE p.group_id = g.id) AS players,
          (SELECT COUNT(*) FROM spy_reports s WHERE s.group_id = g.id) AS spy_reports,

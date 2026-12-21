@@ -186,20 +186,23 @@ function ingestWith(db: DB, target: IngestTarget, input: ParseInput & { source: 
       if (parsed.pageType === 'playerCard' && unit) addCredits(db, target.groupId, by, day, [{ kind: 'playerCard', key: unit }]);
     }
     db.prepare('DELETE FROM raw_ingests WHERE group_id = ? AND created_at < ?').run(target.groupId, now() - config.rawRetentionDays * 86400);
-    db.prepare(
-      `INSERT INTO raw_ingests (group_id, user_id, synced_by, source, page_type, url, html_gz, text_gz, summary)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      target.groupId,
-      target.userId,
-      target.syncedBy ?? null,
-      input.source,
-      parsed.pageType,
-      input.url ?? null,
-      keep && input.html ? gzipSync(input.html) : null,
-      keep && input.text ? gzipSync(input.text) : null,
-      JSON.stringify({ counts: summary.counts, warnings: summary.warnings, about: aboutRecords(parsed.records), news: store.news }),
-    );
+    const rawId = db
+      .prepare(
+        `INSERT INTO raw_ingests (group_id, user_id, synced_by, source, page_type, url, summary)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        target.groupId,
+        target.userId,
+        target.syncedBy ?? null,
+        input.source,
+        parsed.pageType,
+        input.url ?? null,
+        JSON.stringify({ counts: summary.counts, warnings: summary.warnings, about: aboutRecords(parsed.records), news: store.news }),
+      ).lastInsertRowid;
+    const html = keep && input.html ? gzipSync(input.html) : null;
+    const text = keep && input.text ? gzipSync(input.text) : null;
+    if (html || text) db.prepare('INSERT INTO raw_ingest_pages (id, html_gz, text_gz) VALUES (?, ?, ?)').run(rawId, html, text);
   })();
   try {
     if (impact) {
@@ -250,6 +253,13 @@ export function foreignUniverse(html: string | null | undefined, gameUrl: string
   return null;
 }
 
+/**
+ * A raw sync with its stored page (null when the page was not kept): `SELECT r.*, ${RAW_PAGE_COLUMNS} FROM ${RAW_WITH_PAGE}`.
+ * The pages live in `raw_ingest_pages`, apart from the sync list (migration 120).
+ */
+export const RAW_WITH_PAGE = 'raw_ingests r LEFT JOIN raw_ingest_pages rp ON rp.id = r.id';
+export const RAW_PAGE_COLUMNS = 'rp.html_gz, rp.text_gz';
+
 export interface RawIngest {
   group_id: number;
   user_id: number | null;
@@ -271,7 +281,7 @@ export function parseRaw(row: RawIngest, units: UnitCatalog): ParseResult {
 
 /** Re-runs the parser over a stored raw ingest (after parser fixes). Idempotent like a normal ingest. */
 export function reparse(db: DB, rawId: number, timezone: string): IngestSummary {
-  const row = db.prepare('SELECT * FROM raw_ingests WHERE id = ?').get(rawId) as RawIngest | undefined;
+  const row = db.prepare(`SELECT r.*, ${RAW_PAGE_COLUMNS} FROM ${RAW_WITH_PAGE} WHERE r.id = ?`).get(rawId) as RawIngest | undefined;
   if (!row) throw new Error('raw ingest not found');
   const units = catalogOfGroup(db, row.group_id);
   return withUnits(units, () => reparseWith(db, row, units, timezone));
@@ -367,7 +377,9 @@ export function backfillActivity(db: DB, groupId: number, timezone: string): num
     // activity marks of the galaxy views synced as HTML (copied text lacks the system typed with it)
     const players = new Players(db, groupId);
     const byIngameId = db.prepare('SELECT id FROM players WHERE group_id = ? AND ingame_id = ?').pluck();
-    const raws = db.prepare("SELECT * FROM raw_ingests WHERE group_id = ? AND page_type = 'galaxy' ORDER BY created_at").all(groupId) as RawIngest[];
+    const raws = db
+      .prepare(`SELECT r.*, ${RAW_PAGE_COLUMNS} FROM ${RAW_WITH_PAGE} WHERE r.group_id = ? AND r.page_type = 'galaxy' ORDER BY r.created_at`)
+      .all(groupId) as RawIngest[];
     for (const raw of raws) {
       for (const r of parseRaw(raw, units).records) {
         if (r.kind !== 'galaxy') continue;

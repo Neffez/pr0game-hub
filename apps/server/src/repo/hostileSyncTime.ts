@@ -56,8 +56,8 @@ export function repairHostileSyncTimes(db: DB, parse: RawParse = parseRaw): numb
   // 1. raw messages syncs that stored foreign espionage, oldest first
   const raws = db
     .prepare(
-      `SELECT r.id, r.group_id, r.created_at, r.url, r.html_gz, r.text_gz, u.settings
-       FROM raw_ingests r JOIN groups g ON g.id = r.group_id JOIN universes u ON u.id = g.universe_id
+      `SELECT r.id, r.group_id, r.created_at, r.url, p.html_gz, p.text_gz, u.settings
+       FROM raw_ingests r LEFT JOIN raw_ingest_pages p ON p.id = r.id JOIN groups g ON g.id = r.group_id JOIN universes u ON u.id = g.universe_id
        WHERE r.page_type = 'messages' AND COALESCE(json_extract(r.summary, '$.counts.hostile_spying.new'), 0) > 0
        ORDER BY r.created_at, r.id`,
     )

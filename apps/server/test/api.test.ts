@@ -1568,11 +1568,16 @@ describe('review fixes', () => {
   it('keeps pasted pages for a while, universe.json uploads not at all', async () => {
     const groupX = (await app.inject({ method: 'POST', url: '/hub/api/admin/groups', headers: admin, payload: { universe: 'u8', name: 'Raw' } })).json().id;
     const headers = { ...admin, 'x-hub-group': String(groupX) };
-    db.prepare("INSERT INTO raw_ingests (group_id, source, page_type, text_gz, created_at) VALUES (?, 'paste', 'stats', x'00', 1)").run(groupX);
+    const old = db.prepare("INSERT INTO raw_ingests (group_id, source, page_type, created_at) VALUES (?, 'paste', 'stats', 1)").run(groupX).lastInsertRowid;
+    db.prepare("INSERT INTO raw_ingest_pages (id, text_gz) VALUES (?, x'00')").run(old);
     await app.inject({ method: 'POST', url: '/hub/api/u8/universe-json', headers, payload: { text: fixture('universe.json') } });
     await app.inject({ method: 'POST', url: '/hub/api/u8/ingest', headers, payload: { html: fixture('galaxy.html') } });
-    const raw = db.prepare('SELECT page_type, html_gz IS NOT NULL AS html, text_gz IS NOT NULL AS text FROM raw_ingests WHERE group_id = ? ORDER BY id').all(groupX);
+    const raw = db
+      .prepare('SELECT page_type, p.html_gz IS NOT NULL AS html, p.text_gz IS NOT NULL AS text FROM raw_ingests r LEFT JOIN raw_ingest_pages p ON p.id = r.id WHERE group_id = ? ORDER BY r.id')
+      .all(groupX);
     expect(raw).toEqual([{ page_type: 'galaxy', html: 0, text: 0 }, { page_type: 'galaxy', html: 1, text: 0 }]);
+    // the page of the deleted old sync went with it
+    expect(db.prepare('SELECT COUNT(*) FROM raw_ingest_pages WHERE id = ?').pluck().get(old)).toBe(0);
   });
 
   it('keeps the newest overview page and the empire pages of the last week', async () => {

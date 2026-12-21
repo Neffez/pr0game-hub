@@ -4,6 +4,12 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Raw syncs keep their pasted pages in a table of their own, `raw_ingest_pages` (migration 120 rebuilds
+  `raw_ingests` without `html_gz`/`text_gz`). The pages sat in front of `summary`, `created_at` and `synced_by`, so
+  reading those walked every row's page blobs, and the sync list took about 90 % of the database: the hub activity of
+  a week read some 100 MB, member activity and the sync hints scanned the whole table, and pushed the data of the
+  other pages out of the cache. The sync list is now a few megabytes; deleting a sync deletes its page (foreign key).
+  The space freed by the move can be given back with "Vacuum" on the admin system page.
 - Admin panel: section "Style introduction" (hub admins) to show a user the one-time introduction of the new style
   again, e.g. to try it out: user list with each one's choice, `GET /api/admin/users` and
   `POST /api/admin/users/{userId}/theme-intro` (clears `themeAsked`); for the admin's own account the dialog comes
