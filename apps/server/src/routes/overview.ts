@@ -8,7 +8,7 @@ import { scoreEntry, SLOT, SLOT_TOLERANCE, SLOTS, statSlots, TOLERANCE, TYPES, W
 import { latestEmpire, latestEmpires } from '../repo/empire.js';
 import { latestMarketRate } from '../repo/market.js';
 import { sharedFleets } from '../repo/fleets.js';
-import { pointsStalls, stallSince, stallUnlessProven } from '../repo/stats.js';
+import { byScores, pointsStallsCached, stallSince, stallUnlessProven } from '../repo/stats.js';
 import { memberPlayer, memberPlayers } from '../repo/members.js';
 import { latestScores } from '../repo/stats.js';
 import { ownSyncTimes, syncHints } from '../repo/syncHints.js';
@@ -87,47 +87,8 @@ export function overviewRoutes(app: FastifyInstance, db: DB) {
   app.get<{ Params: { uni: string } }>('/api/:uni/overview', async (req) => {
     const ctx = ctxOf(req);
 
-    const players = new Map<number, any>();
-    /** Δ column sections per type (synced updates on the 6 h grid) */
-    const sections: Record<number, ReturnType<typeof statSlots>> = {};
-    for (const type of TYPES) {
-      const newest = db
-        .prepare("SELECT MAX(stat_time) FROM stat_snapshots WHERE group_id = ? AND who = 'player' AND type = ?")
-        .pluck()
-        .get(ctx.groupId, type) as number | null;
-      if (newest == null) {
-        sections[type] = statSlots([]);
-        continue;
-      }
-      sections[type] = statSlots(
-        db
-          .prepare("SELECT stat_time FROM stat_snapshots WHERE group_id = ? AND who = 'player' AND type = ? AND stat_time >= ?")
-          .pluck()
-          .all(ctx.groupId, type, newest - ((SLOTS + 1) * SLOT - SLOT_TOLERANCE)) as number[],
-      );
-      // Only the history the widest Δ window needs, plus each player's newest score before it: that is the
-      // reference when nothing newer is old enough, and the current score of players missing from recent updates.
-      const since = newest - WINDOWS['7d'] - TOLERANCE;
-      const rows = db
-        .prepare(
-          `SELECT ps.player_id, ps.points, ps.rank, ps.rank_change, s.stat_time
-           FROM player_scores ps JOIN stat_snapshots s ON s.id = ps.snapshot_id
-           WHERE s.group_id = ? AND s.who = 'player' AND s.type = ? AND s.stat_time >= ?
-           UNION ALL
-           -- one index lookup per player (see migration 055)
-           SELECT ps.player_id, ps.points, ps.rank, ps.rank_change, ps.stat_time FROM players p
-           JOIN player_scores ps ON ps.rowid = (
-             SELECT rowid FROM player_scores WHERE player_id = p.id AND type = ? AND stat_time < ? ORDER BY stat_time DESC LIMIT 1)
-           WHERE p.group_id = ?
-           ORDER BY player_id, stat_time DESC`,
-        )
-        .all(ctx.groupId, type, since, type, since, ctx.groupId) as (ScoreRow & { player_id: number })[];
-      for (const [playerId, history] of groupBy(rows, (r) => r.player_id)) {
-        const entry = players.get(playerId) ?? { scores: {} };
-        entry.scores[type] = scoreEntry(history, sections[type]);
-        players.set(playerId, entry);
-      }
-    }
+    // the Δ columns come from the scores alone: worked out once per change of the group's statistics
+    const { players, sections } = byScores(db, ctx.groupId, 'overview', () => overviewScores(db, ctx.groupId));
 
     const info = db
       .prepare(
@@ -143,7 +104,7 @@ export function overviewRoutes(app: FastifyInstance, db: DB) {
 
     // every known player (also from galaxy views and spy reports), with the latest synced points they have, if any
     const newestTotal = db.prepare("SELECT MAX(stat_time) FROM stat_snapshots WHERE group_id = ? AND who = 'player' AND type = 1").pluck().get(ctx.groupId) as number | null;
-    const stalls = newestTotal == null ? new Map() : pointsStalls(db, ctx.groupId, { since: stallSince(ctx, newestTotal) });
+    const stalls = newestTotal == null ? new Map() : pointsStallsCached(db, ctx.groupId, stallSince(ctx, newestTotal));
     const inactive = inactivities(db, ctx);
     const result = info.map((p) => {
       const inactivity = inactive.get(p.id) ?? null;
@@ -155,6 +116,52 @@ export function overviewRoutes(app: FastifyInstance, db: DB) {
 
     return { players: result, planets: planetRows(db, ctx), coverage: coverage(db, ctx), slots: sections[1] };
   });
+}
+
+/** Score history of the overview per player and type (Δ columns) and the update slots per type; scores only. */
+function overviewScores(db: DB, groupId: number) {
+  const players = new Map<number, any>();
+  /** Δ column sections per type (synced updates on the 6 h grid) */
+  const sections: Record<number, ReturnType<typeof statSlots>> = {};
+  for (const type of TYPES) {
+    const newest = db
+      .prepare("SELECT MAX(stat_time) FROM stat_snapshots WHERE group_id = ? AND who = 'player' AND type = ?")
+      .pluck()
+      .get(groupId, type) as number | null;
+    if (newest == null) {
+      sections[type] = statSlots([]);
+      continue;
+    }
+    sections[type] = statSlots(
+      db
+        .prepare("SELECT stat_time FROM stat_snapshots WHERE group_id = ? AND who = 'player' AND type = ? AND stat_time >= ?")
+        .pluck()
+        .all(groupId, type, newest - ((SLOTS + 1) * SLOT - SLOT_TOLERANCE)) as number[],
+    );
+    // Only the history the widest Δ window needs, plus each player's newest score before it: that is the
+    // reference when nothing newer is old enough, and the current score of players missing from recent updates.
+    const since = newest - WINDOWS['7d'] - TOLERANCE;
+    const rows = db
+      .prepare(
+        `SELECT ps.player_id, ps.points, ps.rank, ps.rank_change, s.stat_time
+         FROM player_scores ps JOIN stat_snapshots s ON s.id = ps.snapshot_id
+         WHERE s.group_id = ? AND s.who = 'player' AND s.type = ? AND s.stat_time >= ?
+         UNION ALL
+         -- one index lookup per player (see migration 055)
+         SELECT ps.player_id, ps.points, ps.rank, ps.rank_change, ps.stat_time FROM players p
+         JOIN player_scores ps ON ps.rowid = (
+           SELECT rowid FROM player_scores WHERE player_id = p.id AND type = ? AND stat_time < ? ORDER BY stat_time DESC LIMIT 1)
+         WHERE p.group_id = ?
+         ORDER BY player_id, stat_time DESC`,
+      )
+      .all(groupId, type, since, type, since, groupId) as (ScoreRow & { player_id: number })[];
+    for (const [playerId, history] of groupBy(rows, (r) => r.player_id)) {
+      const entry = players.get(playerId) ?? { scores: {} };
+      entry.scores[type] = scoreEntry(history, sections[type]);
+      players.set(playerId, entry);
+    }
+  }
+  return { players, sections };
 }
 
 /** Latest snapshots per type with covered rank range, so the UI can show which pages are missing. */

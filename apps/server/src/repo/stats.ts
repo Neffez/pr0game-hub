@@ -4,6 +4,34 @@ import type { DB } from '../db.js';
 
 export type Score = { points: number; rank: number; time: number };
 
+/** Version of a group's statistics: raised by triggers on every write to its scores and updates (migration 121). */
+export function scoreVersion(db: DB, groupId: number): number {
+  return (db.prepare('SELECT version FROM score_versions WHERE group_id = ?').pluck().get(groupId) as number | undefined) ?? 0;
+}
+
+/** Results per database, group and key, with the statistics version they were worked out at. */
+const memos = new WeakMap<DB, Map<string, { version: number; value: unknown }>>();
+/** Keys kept per database (the keys carry a time that moves with the newest update, so old ones fall out). */
+const MEMO_MAX = 64;
+
+/**
+ * `compute()` once per version of the group's statistics and `key`, for what depends on nothing but the group's
+ * scores and updates (and what the key holds). The result is shared by the requests: callers must not change it.
+ */
+export function byScores<T>(db: DB, groupId: number, key: string, compute: () => T): T {
+  let memo = memos.get(db);
+  if (!memo) memos.set(db, (memo = new Map()));
+  const k = `${groupId}:${key}`;
+  const version = scoreVersion(db, groupId);
+  const hit = memo.get(k);
+  if (hit && hit.version === version) return hit.value as T;
+  const value = compute();
+  memo.delete(k);
+  if (memo.size >= MEMO_MAX) memo.delete(memo.keys().next().value!);
+  memo.set(k, { version, value });
+  return value;
+}
+
 /**
  * Newest synced score per category (1 total … 5 defense) of the given players: player id → type → score; with `before`
  * (Unix seconds) the newest from a statistics update before then.
@@ -107,6 +135,21 @@ export function pointsStalls(db: DB, groupId: number, opts: { playerIds?: number
     let time = list[0].time;
     for (let i = 1; i < list.length; i++) if (pointsGain(list[i - 1], list[i]) > 0) time = list[i].time;
     if (time < list[list.length - 1].time) out.set(id, { time, atLeast: time === list[0].time });
+  }
+  return out;
+}
+
+/**
+ * `pointsStalls` of the group from `since` on, kept until its statistics change (`byScores`); `playerIds` picks from
+ * them (a player's stall depends on their own updates only).
+ */
+export function pointsStallsCached(db: DB, groupId: number, since: number, playerIds?: number[]): Map<number, PointsStall> {
+  const all = byScores(db, groupId, `stalls:${since}`, () => pointsStalls(db, groupId, { since }));
+  if (!playerIds) return all;
+  const out = new Map<number, PointsStall>();
+  for (const id of playerIds) {
+    const stall = all.get(id);
+    if (stall) out.set(id, stall);
   }
   return out;
 }

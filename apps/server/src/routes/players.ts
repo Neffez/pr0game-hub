@@ -9,7 +9,7 @@ import { ACTIVITY_DAYS, activityScores, addActivity, playerActivity } from '../r
 import { latestEmpires } from '../repo/empire.js';
 import { playerFleet } from '../repo/playerFleet.js';
 import { memberPlayer, memberPlayers } from '../repo/members.js';
-import { latestScores, pointsStalls, referenceScores, stallSince, stallUnlessProven, type ReferenceScore } from '../repo/stats.js';
+import { latestScores, pointsStalls, pointsStallsCached, referenceScores, stallSince, stallUnlessProven, type ReferenceScore } from '../repo/stats.js';
 import { inactivities } from '../repo/inactivity.js';
 import { inactivityCheck } from '../repo/inactivityCheck.js';
 import { allianceHealth } from '../repo/health.js';
@@ -101,7 +101,7 @@ export function playersRoutes(app: FastifyInstance, db: DB) {
         : [],
     );
     const points = latestPoints(rows.map((r) => r.id));
-    const stalls = pointsStalls(db, ctx.groupId, { playerIds: rows.map((r) => r.id), since: stallSince(ctx, snap.stat_time) });
+    const stalls = pointsStallsCached(db, ctx.groupId, stallSince(ctx, snap.stat_time), rows.map((r) => r.id));
     return {
       ...base,
       statTime: snap.stat_time,

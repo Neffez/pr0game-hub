@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'fix',
+        de: 'Übersicht und Statistik laden deutlich schneller: Die Punkte-Historie wird nur noch neu berechnet, wenn neue Statistiken gesynct wurden.',
+        en: 'Overview and statistics load much faster: the points history is only worked out again when new statistics were synced.',
+      },
+      {
         kind: 'new',
         de: 'Ein Ladebalken oben und der angeklickte Menüpunkt zeigen sofort, dass eine Seite lädt, statt dass erst mal nichts passiert.',
         en: 'A loading bar at the top and the clicked menu item show right away that a page is loading, instead of nothing happening at first.',

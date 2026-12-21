@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Overview and statistics no longer work out the score history on every load. A counter per group
+  (`score_versions`, migration 121) is raised by triggers on every write to its scores and updates; what depends on
+  nothing else is kept in memory until it changes (`byScores` in `repo/stats.ts`): the points stalls of the group
+  (`pointsStallsCached`, used by the overview and `GET /api/{uni}/stats`) and the overview's Δ columns. With
+  production-sized data the overview took about 100 ms instead of 250 ms locally, the statistics 10 ms instead of 160 ms.
 - Hub: feedback while a page loads and calmer reloads when a tab comes back.
   - A thin bar at the top (`NavProgress`, after 120 ms) and the clicked menu item (`nav-pending`, sidebar and mobile
     tab bar) show a navigation under way until the new page is there (`navProgress.ts`); before, nothing changed
