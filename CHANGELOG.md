@@ -4,6 +4,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Tools index: in the space style the page no longer scrolls sideways on phones. The glowing planet below the
+  heading is much wider than the screen; `overflow-x: hidden` on the body did not stop mobile browsers from widening
+  the page to it. The header now spans the window and clips the planet at its edges (`overflow-x: clip`).
 - Hub: the marketplace shows the rate history as a price chart like a stock chart: metal and crystal per deuterium as
   steps over time (a rate holds until the next), the current rate with its change, low and high over a chosen range
   (7 days to all, remembered per viewer), a crosshair with the rates at the hovered time, and a tour step.

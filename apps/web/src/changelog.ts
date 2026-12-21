@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'fix',
+        de: 'pr0game Tools: Die Übersicht lässt sich auf dem Handy nicht mehr nach rechts scrollen, der Planet im Hintergrund endet am Bildschirmrand.',
+        en: 'pr0game tools: the overview no longer scrolls sideways on phones, the planet in the background ends at the edge of the screen.',
+      },
+      {
         kind: 'new',
         de: 'Marktplatz: Der Kursverlauf von Metall und Kristall ist jetzt ein Graph wie ein Aktienchart, mit aktuellem Kurs, Veränderung, Tief und Hoch für 7 Tage bis alles.',
         en: 'Marketplace: the rate history of metal and crystal is now a chart like a stock chart, with the current rate, change, low and high from 7 days to all time.',
