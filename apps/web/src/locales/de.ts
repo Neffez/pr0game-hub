@@ -616,6 +616,14 @@ const de = {
     sent: 'Anfrage gesendet. Sobald ein Admin sie deinem Spieler zugewiesen hat, kannst du dich mit diesem Nutzernamen und Passwort einloggen.',
     toLogin: 'Zurück zur Anmeldung',
   },
+  themeIntro: {
+    title: 'Neuer Stil für den Hub',
+    text: 'Der Hub kann jetzt auch im Look der pr0game-Tools erscheinen: fast schwarz, mit leuchtenden Akzenten, Sternenhimmel und eigenen Schriften. Willst du ihn nehmen oder beim gewohnten Look bleiben?',
+    take: 'Neuen Stil nehmen',
+    keep: 'Beim klassischen bleiben',
+    hint: 'Du kannst den Stil jederzeit unter Konto → Allgemein ändern.',
+    sample: 'Übersicht',
+  },
   invite: {
     title: 'Einladung',
     recoverTitle: 'Passwort zurücksetzen',
@@ -624,6 +632,7 @@ const de = {
     recover: 'Setze ein neues Passwort für {user} ({name}, Allianz {group}, {universe}).',
     recoverWrongUser: 'Du bist als {user} angemeldet – melde dich ab und öffne den Link erneut.',
     claimMerge: 'Angemeldet als {user} – dein Konto übernimmt {name} in dieser Allianz (Pläne und Reservierungen gehen mit).',
+    theme: 'Stil',
     passwordHint: 'Passwort (min. 8 Zeichen)',
     addToAccount: 'Angemeldet als {name} – die Allianz wird deinem Konto hinzugefügt.',
     join: 'Beitreten',

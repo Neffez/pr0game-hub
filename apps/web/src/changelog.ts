@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Bei der Registrierung wählst du jetzt gleich deinen Stil, „Klassisch“ oder „Neu“. Wer schon dabei ist, bekommt den neuen Stil einmal vorgestellt und kann ihn übernehmen oder beim gewohnten bleiben.',
+        en: 'When signing up you now pick your style right away, "Classic" or "New". Existing members get the new style presented once and can take it or keep the familiar one.',
+      },
+      {
+        kind: 'new',
         de: 'Das Recap-Bild zum Teilen übernimmt den neuen Stil, wenn du ihn gewählt hast.',
         en: 'The recap image for sharing takes on the new style if you chose it.',
       },

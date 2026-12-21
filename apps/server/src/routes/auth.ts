@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
   checkDisplayName, checkPassword, checkUsername, createApiToken, createSession, destroyOtherSessions, destroySession, hashPassword, HttpError, loginBlocked, loginFailed,
-  loginRetracted, loginSucceeded, MAX_SEEN_TOURS, parseTours, passwordForVerify, requireCookieSession, requireUser, serializeTours, THEMES, TOUR_ID, verifyPassword,
+  loginRetracted, loginSucceeded, MAX_SEEN_TOURS, parseTours, passwordForVerify, requireCookieSession, requireUser, serializeTours, signupTheme, THEMES, TOUR_ID, verifyPassword,
   tokenHash, verifyPasswordOrDummy,
 } from '../auth.js';
 import { now, type DB } from '../db.js';
@@ -156,12 +156,12 @@ export function authRoutes(app: FastifyInstance, db: DB) {
     return { ok: true, dateFormat };
   });
 
-  /** Look of the hub (classic or space), the same on every device. */
+  /** Look of the hub (classic or space), the same on every device; also the answer to the hub's introduction of it. */
   app.post<{ Body: { theme: string } }>('/api/auth/theme', async (req) => {
     const user = requireUser(req);
     const theme = String(req.body?.theme ?? '');
     if (!(THEMES as readonly string[]).includes(theme)) throw new HttpError(400, 'theme_invalid', 'Invalid theme');
-    db.prepare('UPDATE users SET theme = ? WHERE id = ?').run(theme, user.id);
+    db.prepare('UPDATE users SET theme = ?, theme_asked = 1 WHERE id = ?').run(theme, user.id);
     return { ok: true, theme };
   });
 
@@ -317,10 +317,15 @@ export function authRoutes(app: FastifyInstance, db: DB) {
    * Accepts an invite: creates an account (username + password) or, when logged in,
    * adds the current account to the invite's group.
    */
-  app.post<{ Params: { token: string }; Body: { username?: string; password?: string; lang?: string } }>('/api/invites/:token/accept', async (req, reply) => {
+  app.post<{ Params: { token: string }; Body: { username?: string; password?: string; lang?: string; theme?: string } }>('/api/invites/:token/accept', async (req, reply) => {
     const inv = openInvite(db, req.params.token);
     let userId = req.user?.id;
     let newSession = false;
+    /** look chosen in the sign-up form (new accounts only) */
+    const theme = signupTheme(req.body?.theme);
+    const setTheme = (id: number) => {
+      if (theme) db.prepare('UPDATE users SET theme = ?, theme_asked = 1 WHERE id = ?').run(theme, id);
+    };
     db.transaction(() => {
       if (inv.user_id) {
         const hash = db.prepare('SELECT password_hash FROM users WHERE id = ?').pluck().get(inv.user_id) as string | undefined;
@@ -337,6 +342,7 @@ export function authRoutes(app: FastifyInstance, db: DB) {
               req.body?.lang === 'en' ? 'en' : 'de',
               inv.user_id,
             );
+            setTheme(inv.user_id);
             userId = inv.user_id;
             newSession = true;
           }
@@ -362,6 +368,7 @@ export function authRoutes(app: FastifyInstance, db: DB) {
               .prepare('INSERT INTO users (username, password_hash, is_admin, lang) VALUES (?, ?, 0, ?)')
               .run(username, hashPassword(password), req.body?.lang === 'en' ? 'en' : 'de').lastInsertRowid,
           );
+          setTheme(userId);
           newSession = true;
         }
         if (inv.group_id) {

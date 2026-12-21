@@ -615,6 +615,14 @@ const en: typeof de = {
     sent: 'Request sent. As soon as an admin has assigned it to your player, you can log in with this username and password.',
     toLogin: 'Back to login',
   },
+  themeIntro: {
+    title: 'A new style for the hub',
+    text: 'The hub can now also look like the pr0game tools: near black, with glowing accents, a starry sky and fonts of its own. Do you want to take it or stay with the familiar look?',
+    take: 'Take the new style',
+    keep: 'Stay with classic',
+    hint: 'You can change the style any time under Account → General.',
+    sample: 'Overview',
+  },
   invite: {
     title: 'Invite',
     recoverTitle: 'Reset password',
@@ -623,6 +631,7 @@ const en: typeof de = {
     recover: 'Set a new password for {user} ({name}, alliance {group}, {universe}).',
     recoverWrongUser: 'You are logged in as {user} – log out and open the link again.',
     claimMerge: 'Logged in as {user} – your account takes over {name} in this alliance (plans and claims move with it).',
+    theme: 'Style',
     passwordHint: 'Password (min. 8 characters)',
     addToAccount: 'Logged in as {name} – the alliance will be added to your account.',
     join: 'Join',

@@ -19,10 +19,14 @@ export interface SessionUser {
   tours?: Tours;
   /** look of the web app: classic or space (set when loaded from a session or token) */
   theme?: Theme;
+  /** whether the user has chosen a look; until then the web app presents the space look once */
+  themeAsked?: boolean;
 }
 
 export const THEMES = ['classic', 'space'] as const;
 export type Theme = (typeof THEMES)[number];
+/** A look chosen at sign-up; anything else leaves it to the hub's introduction (null). */
+export const signupTheme = (value: unknown): Theme | null => ((THEMES as readonly unknown[]).includes(value) ? (value as Theme) : null);
 
 export interface Tours {
   enabled: boolean;
@@ -188,10 +192,10 @@ export function revokeAccessIfOrphaned(db: DB, userId: number) {
   db.prepare('DELETE FROM api_tokens WHERE user_id = ?').run(userId);
 }
 
-type UserRow = { id: number; username: string; is_admin: number; lang: string; date_format: string; tours: string; theme: string };
+type UserRow = { id: number; username: string; is_admin: number; lang: string; date_format: string; tours: string; theme: string; theme_asked: number };
 
 function sessionUser(row: UserRow): SessionUser {
-  return { id: row.id, username: row.username, isAdmin: !!row.is_admin, lang: row.lang, dateFormat: row.date_format, tours: parseTours(row.tours), theme: row.theme === 'space' ? 'space' : 'classic' };
+  return { id: row.id, username: row.username, isAdmin: !!row.is_admin, lang: row.lang, dateFormat: row.date_format, tours: parseTours(row.tours), theme: row.theme === 'space' ? 'space' : 'classic', themeAsked: !!row.theme_asked };
 }
 
 export function loadSessionUser(db: DB, req: FastifyRequest): SessionUser | null {
@@ -199,7 +203,7 @@ export function loadSessionUser(db: DB, req: FastifyRequest): SessionUser | null
   if (!token) return null;
   const row = db
     .prepare(
-      `SELECT u.id, u.username, u.is_admin, u.lang, u.date_format, u.tours, u.theme FROM sessions s JOIN users u ON u.id = s.user_id
+      `SELECT u.id, u.username, u.is_admin, u.lang, u.date_format, u.tours, u.theme, u.theme_asked FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ? AND s.expires_at > ?`,
     )
     .get(sha256(token), now()) as UserRow | undefined;
@@ -214,7 +218,7 @@ function loadBearerUser(db: DB, req: FastifyRequest): { user: SessionUser; write
   const hash = sha256(token);
   const row = db
     .prepare(
-      `SELECT u.id, u.username, u.is_admin, u.lang, u.date_format, u.tours, u.theme, t.id AS token_id, t.can_write FROM api_tokens t JOIN users u ON u.id = t.user_id
+      `SELECT u.id, u.username, u.is_admin, u.lang, u.date_format, u.tours, u.theme, u.theme_asked, t.id AS token_id, t.can_write FROM api_tokens t JOIN users u ON u.id = t.user_id
        WHERE t.token_hash = ?`,
     )
     .get(hash) as (UserRow & { token_id: number; can_write: number }) | undefined;

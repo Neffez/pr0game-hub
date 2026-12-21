@@ -944,9 +944,12 @@ row(1, 'aa'.repeat(16), 'Alpha', 'Beta', '01. Nov 2026, 10:00:00', '9.000.000'))
     const inv = (
       await app.inject({ method: 'POST', url: `/hub/api/admin/groups/${groupB}/members`, headers: admin, payload: { name: 'Bob' } })
     ).json();
-    const res = await app.inject({ method: 'POST', url: `/hub/api/invites/${inv.token}/accept`, payload: { username: 'bob', password: 'bobpass12' } });
+    const res = await app.inject({ method: 'POST', url: `/hub/api/invites/${inv.token}/accept`, payload: { username: 'bob', password: 'bobpass12', theme: 'space' } });
     expect(res.statusCode).toBe(200);
     const bob = await login('bob', 'bobpass12');
+    // the look chosen at sign-up: no introduction of the new look afterwards
+    const me = (await app.inject({ method: 'GET', url: '/hub/api/auth/me', headers: bob })).json().user;
+    expect([me.theme, me.themeAsked]).toEqual(['space', true]);
     const forbidden = await app.inject({ method: 'GET', url: '/hub/api/u8/overview', headers: { ...bob, 'x-hub-group': String(groupA) } });
     expect(forbidden.statusCode).toBe(403);
     const ok = await app.inject({ method: 'GET', url: '/hub/api/u8/context', headers: bob });
@@ -989,6 +992,8 @@ row(1, 'aa'.repeat(16), 'Alpha', 'Beta', '01. Nov 2026, 10:00:00', '9.000.000'))
     expect(accept.statusCode).toBe(200);
     expect(db.prepare('SELECT id FROM users WHERE username = ?').pluck().get('phantom')).toBe(phId);
     const phantom = await login('phantom', 'phantompass');
+    // signed up without choosing a look (older clients): the hub introduces the new look later
+    expect((await app.inject({ method: 'GET', url: '/hub/api/auth/me', headers: phantom })).json().user).toMatchObject({ theme: 'classic', themeAsked: false });
     expect((await app.inject({ method: 'GET', url: '/hub/api/u8/context', headers: phantom })).json().group.id).toBe(groupA);
 
     const ph2 = (await app.inject({ method: 'POST', url: `${ga}/members`, headers: admin, payload: { name: 'Merge Me' } })).json().id;
@@ -1451,10 +1456,13 @@ describe('review fixes', () => {
     expect(await format()).toBe('ymd');
 
     const theme = async () => (await app.inject({ method: 'GET', url: '/hub/api/auth/me', headers: d })).json().user.theme;
+    const asked = async () => (await app.inject({ method: 'GET', url: '/hub/api/auth/me', headers: d })).json().user.themeAsked;
     expect(await theme()).toBe('classic');
+    expect(await asked()).toBe(false);
     const setTheme = (theme: unknown) => app.inject({ method: 'POST', url: '/hub/api/auth/theme', headers: d, payload: { theme } as any });
     expect((await setTheme('space')).json()).toEqual({ ok: true, theme: 'space' });
     expect(await theme()).toBe('space');
+    expect(await asked()).toBe(true);
     for (const bad of ['dark', '', 1]) expect((await setTheme(bad)).json()).toEqual({ error: 'Invalid theme', code: 'theme_invalid' });
     expect(await theme()).toBe('space');
     expect((await app.inject({ method: 'POST', url: '/hub/api/auth/theme', payload: { theme: 'space' } })).statusCode).toBe(401);

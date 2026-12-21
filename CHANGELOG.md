@@ -4,6 +4,14 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Hub style choice at sign-up and a one-time introduction of the new style for existing members.
+  - Server: `users.theme_asked` (migration 119; already set for members who picked the new style), `themeAsked` in
+    the user of `GET /api/auth/me`; `POST /api/invites/{token}/accept` takes `theme` for new accounts (sets it and
+    `themeAsked`), `POST /api/auth/theme` sets `themeAsked` too. OpenAPI and api-types updated.
+  - Web: the invite sign-up form shows both styles as small mock-ups to pick from (`ThemePreview`, applied right
+    away as a preview); members without a choice get a dialog on entering the hub (`ThemeIntro`, in `App.vue`):
+    take the new style or stay with classic, closing counts as classic; the answer is stored on the account, so it
+    comes once. Page tours wait until it is answered.
 - Recap image (Health → Recap) follows the viewer's style: in the new style it uses the space colours, a red dawn
   with stars, glow on the accents and the fonts Exo 2, Chakra Petch and Orbitron, embedded in the SVG as data URLs
   (an SVG drawn as an image loads nothing from outside; fetched once from the app's own assets). Classic unchanged.

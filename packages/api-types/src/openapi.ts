@@ -136,7 +136,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** @description Look of the hub, stored on the account (the same on every device). */
+        /** @description Look of the hub, stored on the account (the same on every device); marks the look as chosen (`themeAsked`). */
         post: operations["setTheme"];
         delete?: never;
         options?: never;
@@ -6020,6 +6020,8 @@ export type components = {
              * @enum {string}
              */
             theme?: "classic" | "space";
+            /** @description Whether the user has chosen a look (at sign-up, or with `setTheme`); until then the hub presents the space look once */
+            themeAsked?: boolean;
         };
         /** @description Page tours of the hub (guided explanations shown on the first visit of a page) */
         Tours: {
@@ -14909,7 +14911,26 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description New accounts only */
+                    username?: string;
+                    /** @description New accounts and recovery */
+                    password?: string;
+                    /**
+                     * @description New accounts only
+                     * @enum {string}
+                     */
+                    lang?: "de" | "en";
+                    /**
+                     * @description New accounts only: the look chosen at sign-up (sets `themeAsked`); without it the hub presents the space look once
+                     * @enum {string}
+                     */
+                    theme?: "classic" | "space";
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {

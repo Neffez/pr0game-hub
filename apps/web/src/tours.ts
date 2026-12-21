@@ -531,7 +531,8 @@ export function useAutoTour(id: MaybeRefOrGetter<TourId>, ready: MaybeRefOrGette
   const where = () => (alive ? `${toValue(id)}|${tabOf() ?? ''}` : '');
   const registered: TourId[] = [];
   watch(
-    () => [toValue(id), tabOf(), toValue(ready) && !!session.me?.user] as const,
+    // not over the one-time introduction of the new look (ThemeIntro): the tour starts once it is answered
+    () => [toValue(id), tabOf(), toValue(ready) && !!session.me?.user && session.me.user.themeAsked !== false] as const,
     async ([tid, tb, ok], old) => {
       if (tab != null && !openTab.has(tid)) {
         openTab.set(tid, tabOf);

@@ -2885,6 +2885,7 @@ components:
           description: Date format of the hub; `auto` follows `lang` (de DD.MM.YYYY, en DD/MM/YYYY)
         tours: { $ref: '#/components/schemas/Tours' }
         theme: { type: string, enum: [classic, space], description: 'Look of the hub: `classic` (default) or `space` (the style of the pr0game tools)' }
+        themeAsked: { type: boolean, description: 'Whether the user has chosen a look (at sign-up, or with `setTheme`); until then the hub presents the space look once' }
     Tours:
       type: object
       description: Page tours of the hub (guided explanations shown on the first visit of a page)
@@ -4852,7 +4853,7 @@ paths:
     post:
       tags: [Auth]
       operationId: setTheme
-      description: Look of the hub, stored on the account (the same on every device).
+      description: Look of the hub, stored on the account (the same on every device); marks the look as chosen (`themeAsked`).
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -9825,6 +9826,16 @@ paths:
       description: Accepts a claim or recovery invite.
       parameters:
         - { name: token, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string, description: New accounts only }
+                password: { type: string, description: New accounts and recovery }
+                lang: { type: string, enum: [de, en], description: New accounts only }
+                theme: { type: string, enum: [classic, space], description: 'New accounts only: the look chosen at sign-up (sets `themeAsked`); without it the hub presents the space look once' }
       responses:
         '200':
           content:

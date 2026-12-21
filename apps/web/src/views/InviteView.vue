@@ -3,7 +3,9 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api, loadMe, readError, session } from '../api';
+import ThemePreview from '../components/ThemePreview.vue';
 import { currentLang } from '../i18n';
+import { applyTheme, theme as shownTheme, type Theme } from '../theme';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -19,6 +21,12 @@ const info = ref<{
 const username = ref('');
 const password = ref('');
 const error = ref('');
+/** look of the new account: shown right away as a preview, stored with the account */
+const look = ref<Theme>(shownTheme.value);
+function pickLook(v: Theme) {
+  look.value = v;
+  applyTheme(v);
+}
 
 const wrongAccount = computed(
   () => !!info.value?.recovery && !!session.me?.user && session.me.user.username !== info.value?.username,
@@ -43,7 +51,7 @@ async function accept() {
         : {}
       : recovery
         ? { password: password.value, lang: currentLang() }
-        : { username: username.value, password: password.value, lang: currentLang() };
+        : { username: username.value, password: password.value, lang: currentLang(), theme: look.value };
     await api(`/invites/${token}/accept`, { body });
     await loadMe();
     router.replace('/');
@@ -85,6 +93,9 @@ async function accept() {
           <input v-model="username" autocomplete="username" />
           <label>{{ t('invite.passwordHint') }}</label>
           <input v-model="password" type="password" autocomplete="new-password" />
+          <label>{{ t('invite.theme') }}</label>
+          <ThemePreview class="invite-theme" :model-value="look" @update:model-value="pickLook" />
+          <p class="muted small invite-theme-hint">{{ t('themeIntro.hint') }}</p>
         </template>
         <p v-else class="muted">{{
           info.member
@@ -99,3 +110,8 @@ async function accept() {
     <div v-if="error" class="error">{{ error }}</div>
   </div>
 </template>
+
+<style scoped>
+.invite-theme { margin: 6px 0 4px; }
+.invite-theme-hint { margin: 0 0 12px; }
+</style>
