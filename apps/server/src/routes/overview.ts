@@ -19,6 +19,7 @@ import { HttpError } from '../auth.js';
 import { myOnboarding } from '../repo/onboarding.js';
 import { inactivities } from '../repo/inactivity.js';
 import { clampInt, contextOf, DISPLAY, groupBy, type Q } from './util.js';
+import { byVersion } from '../repo/versions.js';
 
 export function overviewRoutes(app: FastifyInstance, db: DB) {
   const ctxOf = contextOf(db);
@@ -181,10 +182,26 @@ const ATTACK_MISSIONS = [1, 2, 9];
 const SPY_MISSION = 6;
 
 /**
- * One row per known planet/moon (galaxy view or spy report) with the latest spy values.
- * Each section comes from the newest report that contains it, as low-level reports only show resources.
+ * One row per known planet/moon (galaxy view or spy report) with the latest spy values, and the members' attacks and
+ * spying still flying to it. The rows without the flights are kept until their tables change (`planetBase`); the
+ * flights depend on the viewer and the clock and are added to copies of the rows they touch.
  */
 function planetRows(db: DB, ctx: GroupContext) {
+  const universeKey = `${ctx.universe.settings.positions}:${JSON.stringify(ctx.universe.units)}`;
+  const base = byVersion(db, 'planet_list_versions', ctx.groupId, universeKey, () => planetBase(db, ctx));
+  const flights = planetFlights(db, ctx);
+  if (!flights.size) return base;
+  return base.map((r) => {
+    const f = flights.get(`${r.g}:${r.s}:${r.p}:${r.type}`);
+    return f ? { ...r, ...f } : r;
+  });
+}
+
+/**
+ * The planet list without flights (shared by the requests of the group, never changed after).
+ * Each section comes from the newest report that contains it, as low-level reports only show resources.
+ */
+function planetBase(db: DB, ctx: GroupContext) {
   const rows = new Map<string, any>();
   const key = (g: number, s: number, p: number, type: string) => `${g}:${s}:${p}:${type}`;
   const add = (g: number, s: number, p: number, type: string, name: string | null, playerId: number | null) => {
@@ -256,8 +273,18 @@ function planetRows(db: DB, ctx: GroupContext) {
     if (row) row.last_battle = b.last;
   }
 
-  // Attacks and spying of the members still flying to a planet (as far as they share them, like FF-Hub): the next
-  // arrival and who flies. Without a report afterwards the flight counts as recalled, so arrived flights are left out.
+  return [...rows.values()].filter((r) => r.player_id != null);
+}
+
+type NextFlight = { arrival: number; members: string[] };
+
+/**
+ * Attacks and spying of the members still flying to a planet (as far as they share them with the viewer, like
+ * FF-Hub): per planet key the next arrival and who flies. Without a report afterwards the flight counts as recalled,
+ * so arrived flights are left out.
+ */
+function planetFlights(db: DB, ctx: GroupContext) {
+  const out = new Map<string, { next_attack?: NextFlight; next_spy?: NextFlight }>();
   const t = ctx.now;
   const names = db
     .prepare(`SELECT m.user_id, ${DISPLAY} AS name FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?`)
@@ -266,12 +293,13 @@ function planetRows(db: DB, ctx: GroupContext) {
     for (const f of sharedFleets(db, ctx.groupId, m.user_id, ctx.user.id)?.data ?? []) {
       const field = f.mission != null && ATTACK_MISSIONS.includes(f.mission) ? 'next_attack' : f.mission === SPY_MISSION ? 'next_spy' : null;
       if (!field || f.owner !== 'own' || f.phase !== 'out' || !f.to || f.arrival <= t) continue;
-      const row = rows.get(key(f.to.coords.g, f.to.coords.s, f.to.coords.p, f.to.type === 'moon' ? 'moon' : 'planet'));
-      if (!row) continue;
+      const k = `${f.to.coords.g}:${f.to.coords.s}:${f.to.coords.p}:${f.to.type === 'moon' ? 'moon' : 'planet'}`;
+      let row = out.get(k);
+      if (!row) out.set(k, (row = {}));
       const next = (row[field] ??= { arrival: f.arrival, members: [] });
       next.arrival = Math.min(next.arrival, f.arrival);
       if (!next.members.includes(m.name)) next.members.push(m.name);
     }
   }
-  return [...rows.values()].filter((r) => r.player_id != null);
+  return out;
 }

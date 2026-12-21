@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { openDb } from '../src/db.js';
 import { byScores, pointsStallsCached, scoreVersion } from '../src/repo/stats.js';
+import { groupVersion } from '../src/repo/versions.js';
 
 function setup() {
   const db = openDb(':memory:');
@@ -59,5 +60,24 @@ describe('statistics version per group', () => {
     score(snapshot(a, 1, 1000), 100, 1000);
     db.prepare('DELETE FROM groups WHERE id = ?').run(a);
     expect(db.prepare('SELECT COUNT(*) FROM score_versions WHERE group_id = ?').pluck().get(a)).toBe(0);
+  });
+
+  it('counts every change the overview planet list is built from, per group', () => {
+    const { db, a, b, player } = setup();
+    const v = () => groupVersion(db, 'planet_list_versions', a);
+    const steps: [string, () => unknown][] = [
+      ['planet', () => db.prepare('INSERT INTO planets (group_id, g, s, p, player_id) VALUES (?, 1, 2, 3, ?)').run(a, player)],
+      ['spy report', () => db.prepare("INSERT INTO spy_reports (group_id, g, s, p, planet_type, report_time, sections) VALUES (?, 1, 2, 3, 'planet', 1, '{}')").run(a)],
+      ['alias', () => db.prepare("INSERT INTO player_aliases (player_id, name, seen_until) VALUES (?, 'Old', 1)").run(player)],
+      ['player', () => db.prepare("UPDATE players SET name = 'Q' WHERE id = ?").run(player)],
+    ];
+    for (const [what, step] of steps) {
+      const before = v();
+      step();
+      expect(v(), what).toBeGreaterThan(before);
+    }
+    expect(groupVersion(db, 'planet_list_versions', b)).toBe(0);
+    db.prepare('DELETE FROM groups WHERE id = ?').run(a);
+    expect(db.prepare('SELECT COUNT(*) FROM planet_list_versions WHERE group_id = ?').pluck().get(a)).toBe(0);
   });
 });

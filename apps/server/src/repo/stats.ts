@@ -1,36 +1,18 @@
 import { inactiveDaysOf } from '../config.js';
 import type { GroupContext } from '../context.js';
 import type { DB } from '../db.js';
+import { byVersion, groupVersion } from './versions.js';
 
 export type Score = { points: number; rank: number; time: number };
 
 /** Version of a group's statistics: raised by triggers on every write to its scores and updates (migration 121). */
-export function scoreVersion(db: DB, groupId: number): number {
-  return (db.prepare('SELECT version FROM score_versions WHERE group_id = ?').pluck().get(groupId) as number | undefined) ?? 0;
-}
-
-/** Results per database, group and key, with the statistics version they were worked out at. */
-const memos = new WeakMap<DB, Map<string, { version: number; value: unknown }>>();
-/** Keys kept per database (the keys carry a time that moves with the newest update, so old ones fall out). */
-const MEMO_MAX = 64;
+export const scoreVersion = (db: DB, groupId: number) => groupVersion(db, 'score_versions', groupId);
 
 /**
  * `compute()` once per version of the group's statistics and `key`, for what depends on nothing but the group's
  * scores and updates (and what the key holds). The result is shared by the requests: callers must not change it.
  */
-export function byScores<T>(db: DB, groupId: number, key: string, compute: () => T): T {
-  let memo = memos.get(db);
-  if (!memo) memos.set(db, (memo = new Map()));
-  const k = `${groupId}:${key}`;
-  const version = scoreVersion(db, groupId);
-  const hit = memo.get(k);
-  if (hit && hit.version === version) return hit.value as T;
-  const value = compute();
-  memo.delete(k);
-  if (memo.size >= MEMO_MAX) memo.delete(memo.keys().next().value!);
-  memo.set(k, { version, value });
-  return value;
-}
+export const byScores = <T>(db: DB, groupId: number, key: string, compute: () => T): T => byVersion(db, 'score_versions', groupId, key, compute);
 
 /**
  * Newest synced score per category (1 total … 5 defense) of the given players: player id → type → score; with `before`

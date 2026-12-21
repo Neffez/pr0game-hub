@@ -4,6 +4,11 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- The overview's planet list is kept in memory until what it is built from changes: a second counter per group
+  (`planet_list_versions`, migration 122) is raised by triggers on planets, spy and battle reports, empire pages,
+  membership, players and their former names, and login names. The members' flights to a planet depend on the viewer
+  and the clock and are still added on every load. Memo helper generalised to `repo/versions.ts` (`byVersion`). With
+  production-sized data the overview took about 40 ms instead of 100 ms locally.
 - Overview and statistics no longer work out the score history on every load. A counter per group
   (`score_versions`, migration 121) is raised by triggers on every write to its scores and updates; what depends on
   nothing else is kept in memory until it changes (`byScores` in `repo/stats.ts`): the points stalls of the group
