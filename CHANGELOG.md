@@ -4,6 +4,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Fleet value calculator: the fleets of a pasted empire page follow the language. "In flight" and the moon tag were
+  fixed in the language of the paste (and kept in saved state and share links), so English showed "Im Flug"; they
+  are now translated on a language switch and when a saved state or link is loaded.
 - Hub app icons with the pr0game emblem instead of the "M": `icon-192.png` and `icon-512.png` (manifest, home screen,
   `apple-touch-icon`, push notifications) show the planet with the prompt on the dark full-bleed square, inside the
   maskable safe zone. `icon.svg` is gone from the manifest (it would have kept the "M"). Push notifications get a

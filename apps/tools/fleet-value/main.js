@@ -16,6 +16,7 @@ import {
   lostAmounts,
   parsePaste,
   parseRate,
+  relabelEmpireFleets,
   unitValue,
 } from '../src/fleetValue.ts';
 import { elementLabel, parseAmount } from '../src/core.ts';
@@ -331,13 +332,22 @@ function bind() {
     return location.origin + location.pathname + '#' + encodeHash(S, R) + (units ? '&' + UNITS_HASH + '=' + units : '');
   });
   bindLang(function () {
+    relabel();
     buildFleet();
     render();
   });
   onUnitsChange(function () { buildFleet(); render(); });
   window.addEventListener('hashchange', function () {
-    if (loadHash()) { buildFleet(); update(); toast(t('linkLoaded')); }
+    if (loadHash()) { relabel(); buildFleet(); update(); toast(t('linkLoaded')); }
   });
+}
+
+/* Fleets of an empire page carry "in flight" and "moon" in the language they were pasted in: follow the current one. */
+function relabel() {
+  var others = Object.keys(TEXTS).filter(function (l) { return l !== lang(); }).map(function (l) {
+    return {moon: TEXTS[l].moon, flying: TEXTS[l].flying};
+  });
+  relabelEmpireFleets(S.fleets, others, {moon: t('moon'), flying: t('flying')});
 }
 
 /* A share link replaces the fleets and the rate it carries. */
@@ -363,6 +373,7 @@ function init() {
   loadRate();
   S = cleanState(load(LS_STATE));
   var fromLink = loadHash();
+  relabel();
   mountUnitsButton();
   buildFleet();
   bind();

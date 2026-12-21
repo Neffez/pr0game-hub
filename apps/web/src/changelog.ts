@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'fix',
+        de: 'Flottenwert-Rechner: Die Flotten aus der Imperiumsseite wechseln jetzt mit der Sprache, auf Englisch steht nicht mehr „Im Flug“.',
+        en: 'Fleet value calculator: the fleets from the empire page now follow the language, English no longer shows "Im Flug".',
+      },
+      {
         kind: 'new',
         de: 'Der Hub zeigt jetzt das pr0game-Logo: im Browser-Tab, als App-Symbol auf dem Startbildschirm und bei Push-Benachrichtigungen, dort auch klein in der Statusleiste.',
         en: 'The hub now shows the pr0game logo: in the browser tab, as the app icon on the home screen and with push notifications, there also small in the status bar.',

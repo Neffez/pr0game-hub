@@ -17,6 +17,7 @@ import {
   parseFleetLines,
   parsePaste,
   parseRate,
+  relabelEmpireFleets,
   unitValue,
 } from '../src/fleetValue';
 
@@ -123,6 +124,16 @@ describe('fleet value', () => {
     expect(fleets.map((f) => f.name)).toEqual(['Ares [1:100:12]', 'Osirious (Mond) [1:100:12]', 'Hephaistos [3:200:1]', 'Im Flug']);
     expect(fleets[0].ships).toEqual({ 215: 38 });
     expect(fleets[2].ships).toMatchObject({ 203: 13, 401: 36 });
+  });
+
+  it('relabels the fleets of an empire page in the current language', () => {
+    const fleets = empireFleets(
+      [{ name: 'Osirious', moon: true, coords: [1, 100, 12], ships: { 203: 1 } }, { name: 'Im Flug', moon: false, coords: [2, 1, 1], ships: { 203: 1 } }] as never,
+      { 203: 5 },
+      { moon: 'Mond', flying: 'Im Flug' },
+    );
+    relabelEmpireFleets(fleets, [{ moon: 'Mond', flying: 'Im Flug' }], { moon: 'Moon', flying: 'In flight' });
+    expect(fleets.map((f) => f.name)).toEqual(['Osirious (Moon) [1:100:12]', 'Im Flug [2:1:1]', 'In flight']);
   });
 
   it('reads plain lines and the marketplace', () => {

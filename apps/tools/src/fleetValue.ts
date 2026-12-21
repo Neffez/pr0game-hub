@@ -325,6 +325,19 @@ export function empireFleets(planets: PastedPlanet[], flying: Amounts, labels: {
   return fleets.slice(0, MAX_FLEETS);
 }
 
+/**
+ * Names `empireFleets` gave in another language, in the language of `labels`: the fleet in flight and the moon tag
+ * of "Name (Moon) [1:2:3]". Other names stay as they are.
+ */
+export function relabelEmpireFleets(fleets: Fleet[], others: { moon: string; flying: string }[], labels: { moon: string; flying: string }): void {
+  for (const f of fleets) {
+    for (const o of others) {
+      if (f.name === o.flying) f.name = labels.flying;
+      else if (f.name.includes(` (${o.moon}) [`)) f.name = f.name.replace(` (${o.moon}) [`, ` (${labels.moon}) [`).slice(0, MAX_NAME);
+    }
+  }
+}
+
 // ---- rate input -------------------------------------------------------------------------------------------------
 
 /** "2,48", "2.48" or "2" as a rate; NaN when it is none. */
