@@ -4,6 +4,14 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Server: the inactivity check of the admin panel no longer slows the hub down for everyone. It replays the score at a
+  few hundred past times, each collecting the signals of every player: minutes of synchronous work in a big
+  universe, which held up every other request, ended in a gateway timeout for the admin and kept running after it
+  (a second click started a second run). It now runs as a job per group in a worker thread with its own database
+  connection (`openWorkerDb`); `GET /api/{uni}/inactivity-check` starts it and answers its state at once
+  (`running`, `startedAt`, `error`, `report`, the report itself is the schema `InactivityCheckReport`), asking
+  again joins the running job, and the admin panel asks every 5 seconds until it ends. In-memory databases (tests)
+  run it in-process.
 - Tools index: in the space style the page no longer scrolls sideways on phones. The glowing planet below the
   heading is much wider than the screen; `overflow-x: hidden` on the body did not stop mobile browsers from widening
   the page to it. The header now spans the window and clips the planet at its edges (`overflow-x: clip`).

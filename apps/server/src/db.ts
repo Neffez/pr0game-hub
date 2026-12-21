@@ -33,6 +33,18 @@ export function openDb(file: string): DB {
   return db;
 }
 
+/**
+ * A second connection to the hub's database for a worker thread (no migrations: the server's connection ran them),
+ * with the same settings and statement cache as `openDb`.
+ */
+export function openWorkerDb(file: string): DB {
+  const db = new Database(file, { fileMustExist: true });
+  db.pragma('busy_timeout = 5000');
+  db.pragma('foreign_keys = ON');
+  cacheStatements(db);
+  return db;
+}
+
 /** Upper bound of cached statements (SQL with generated `IN (?, …)` lists varies with the input). */
 const STATEMENT_CACHE = 1000;
 

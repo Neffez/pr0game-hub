@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'fix',
+        de: 'Admin-Bereich: Die Prüfung des Inaktivitäts-Scores bricht nicht mehr mit einem Fehler ab und macht den Hub währenddessen nicht mehr für alle langsam. Sie läuft jetzt im Hintergrund, die Seite zeigt das Ergebnis, sobald es fertig ist.',
+        en: 'Admin area: the inactivity score check no longer fails with an error or slows the hub down for everyone while it runs. It now runs in the background, and the page shows the result once it is done.',
+      },
+      {
+        kind: 'fix',
         de: 'pr0game Tools: Die Übersicht lässt sich auf dem Handy nicht mehr nach rechts scrollen, der Planet im Hintergrund endet am Bildschirmrand.',
         en: 'pr0game tools: the overview no longer scrolls sideways on phones, the planet in the background ends at the edge of the screen.',
       },

@@ -1045,7 +1045,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description Alliance admins: how well the inactivity score (see `Inactivity`) fits the group's data. Players the game flagged `inactive` in the last 45 days (at most 40) were last online the universe's inactive days before the flag appeared; that login lies between the sightings without and with the flag (at most 7 days apart), or after a proof of activity before it, and is used when known within 2 days; the score is replayed 12, 24, 48, 72 and 120 hours after that (only data up to then): `detection` gives per offset the players evaluated, the share scored at least likely (≥ 50) and inactive (≥ 85) and the median score. `falseAlarms` samples the score once a day over 30 days and counts scores of at least likely that were followed by proof of activity or a relevant points gain within 3 days, with up to 15 examples. `weights` are the weights in use. Computed in steps and kept for 15 minutes; `fresh=1` computes anew. */
+        /** @description Alliance admins: how well the inactivity score (see `Inactivity`) fits the group's data. Players the game flagged `inactive` in the last 45 days (at most 40) were last online the universe's inactive days before the flag appeared; that login lies between the sightings without and with the flag (at most 7 days apart), or after a proof of activity before it, and is used when known within 2 days; the score is replayed 12, 24, 48, 72 and 120 hours after that (only data up to then): `detection` gives per offset the players evaluated, the share scored at least likely (≥ 50) and inactive (≥ 85) and the median score. `falseAlarms` samples the score once a day over 30 days and counts scores of at least likely that were followed by proof of activity or a relevant points gain within 3 days, with up to 15 examples. `weights` are the weights in use. Minutes of work: a request starts a job (in a worker thread, one per group) and answers its state at once; ask again until `running` is false. The report is kept for 15 minutes; `fresh=1` starts a new job (also after a failed one, whose `error` is reported until then). */
         get: operations["getInactivityCheck"];
         put?: never;
         post?: never;
@@ -3253,6 +3253,58 @@ export type components = {
         };
         BuildOrderAnswer: {
             buildOrder: components["schemas"]["StoredBuildOrder"];
+        };
+        /** @description Result of the inactivity check (see getInactivityCheck) */
+        InactivityCheckReport: {
+            generatedAt: number;
+            weights: {
+                [key: string]: number;
+            };
+            events: number;
+            skipped: number;
+            /** @description Used events whose last login a proof of activity narrowed down */
+            narrowed: number;
+            detection: {
+                hours: number;
+                n: number;
+                likely: number;
+                inactive: number;
+                median: number | null;
+            }[];
+            falseAlarms: components["schemas"]["FalseAlarmSummary"] & {
+                /** @description Share of high scores disproved within 24 hours (the false alarm rate) */
+                rate: number | null;
+                /** @description Disproved within 72 hours, by what came first: gain or the proof source */
+                causes: {
+                    [key: string]: number;
+                };
+                examples: {
+                    playerId: number;
+                    name: string;
+                    time: number;
+                    score: number;
+                    /** @description Earliest horizon within which activity showed */
+                    hours: number;
+                    /** @description Time of the cause */
+                    activeAt: number;
+                    /** @description gain or the proof source (attack, spy, message, fleet, recall, manual, fleetGone, fleetSave) */
+                    cause: string;
+                    gain: {
+                        /** @description Points of the gain */
+                        size: number | null;
+                        /** @description Share of the median gain of the active players around the rank */
+                        ratio: number | null;
+                        /** @description Categories that grew in that update (2 fleet, 3 research, 4 buildings, 5 defense) and by how much */
+                        categories: {
+                            [key: string]: number;
+                        };
+                    } | null;
+                }[];
+            };
+            /** @description Ended universe: samples whose 72 hours of follow-up reach into the last 7 days before the end, counted apart (players come back before a universe closes); null for a running universe */
+            endPhase: (components["schemas"]["FalseAlarmSummary"] & {
+                ended: number;
+            }) | null;
         };
         FalseAlarmSummary: {
             /** @description Days sampled */
@@ -10566,55 +10618,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        generatedAt: number;
-                        weights: {
-                            [key: string]: number;
-                        };
-                        events: number;
-                        skipped: number;
-                        /** @description Used events whose last login a proof of activity narrowed down */
-                        narrowed: number;
-                        detection: {
-                            hours: number;
-                            n: number;
-                            likely: number;
-                            inactive: number;
-                            median: number | null;
-                        }[];
-                        falseAlarms: components["schemas"]["FalseAlarmSummary"] & {
-                            /** @description Share of high scores disproved within 24 hours (the false alarm rate) */
-                            rate: number | null;
-                            /** @description Disproved within 72 hours, by what came first: gain or the proof source */
-                            causes: {
-                                [key: string]: number;
-                            };
-                            examples: {
-                                playerId: number;
-                                name: string;
-                                time: number;
-                                score: number;
-                                /** @description Earliest horizon within which activity showed */
-                                hours: number;
-                                /** @description Time of the cause */
-                                activeAt: number;
-                                /** @description gain or the proof source (attack, spy, message, fleet, recall, manual, fleetGone, fleetSave) */
-                                cause: string;
-                                gain: {
-                                    /** @description Points of the gain */
-                                    size: number | null;
-                                    /** @description Share of the median gain of the active players around the rank */
-                                    ratio: number | null;
-                                    /** @description Categories that grew in that update (2 fleet, 3 research, 4 buildings, 5 defense) and by how much */
-                                    categories: {
-                                        [key: string]: number;
-                                    };
-                                } | null;
-                            }[];
-                        };
-                        /** @description Ended universe: samples whose 72 hours of follow-up reach into the last 7 days before the end, counted apart (players come back before a universe closes); null for a running universe */
-                        endPhase: (components["schemas"]["FalseAlarmSummary"] & {
-                            ended: number;
-                        }) | null;
+                        /** @description A job computes the check now; ask again until it ends */
+                        running: boolean;
+                        /** @description Start of the running job */
+                        startedAt: number | null;
+                        /** @description Why the last job failed (until fresh=1 starts the next) */
+                        error: string | null;
+                        /** @description The newest report (while a job runs, the one before); null before the first */
+                        report: components["schemas"]["InactivityCheckReport"] | null;
                     };
                 };
             };

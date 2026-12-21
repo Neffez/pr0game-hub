@@ -68,13 +68,30 @@ beforeAll(async () => {
   db.prepare('INSERT INTO player_status_log (player_id, status, seen_at) VALUES (?, ?, ?), (?, ?, ?)').run(ids.Vague, '[]', FLAG - 5 * D, ids.Vague, '["inactive"]', FLAG);
 });
 
+/** Starts the check (or takes the kept report) and asks again until the job has ended; returns the report. */
+async function check(fresh = false) {
+  let url = `/hub/api/u8/inactivity-check${fresh ? '?fresh=1' : ''}`;
+  for (let i = 0; i < 200; i++) {
+    const res = await app.inject({ method: 'GET', url, headers: admin });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    if (!body.running) {
+      expect(body.error).toBeNull();
+      return body.report;
+    }
+    url = '/hub/api/u8/inactivity-check';
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error('the check did not end');
+}
+
 describe('inactivity check', () => {
   it('is for alliance admins', async () => {
     expect((await app.inject({ method: 'GET', url: '/hub/api/u8/inactivity-check', headers: carol })).statusCode).toBe(403);
   });
 
   it('replays the score after the last login of players the game flagged later', async () => {
-    const res = (await app.inject({ method: 'GET', url: '/hub/api/u8/inactivity-check', headers: admin })).json();
+    const res = await check();
     expect(res).toMatchObject({ events: 2, skipped: 1, narrowed: 1 });
     const by = Object.fromEntries(res.detection.map((d: any) => [d.hours, d]));
     expect(by[12].likely).toBe(0);
@@ -83,7 +100,7 @@ describe('inactivity check', () => {
   });
 
   it('counts a high score followed by points gains as a false alarm', async () => {
-    const res = (await app.inject({ method: 'GET', url: '/hub/api/u8/inactivity-check?fresh=1', headers: admin })).json();
+    const res = await check(true);
     expect(res.falseAlarms.days).toBeGreaterThan(20);
     const [h12, h24, h72] = res.falseAlarms.horizons;
     expect([h12.hours, h24.hours, h72.hours]).toEqual([12, 24, 72]);
@@ -108,9 +125,19 @@ describe('inactivity check', () => {
     expect(h72.players).toBeLessThanOrEqual(res.falseAlarms.players);
   });
 
+  it('runs one job at a time and reports its state', async () => {
+    const first = (await app.inject({ method: 'GET', url: '/hub/api/u8/inactivity-check?fresh=1', headers: admin })).json();
+    expect(first).toMatchObject({ running: true, error: null });
+    expect(first.startedAt).toEqual(expect.any(Number));
+    // asking again, even with fresh=1, joins the running job instead of starting a second one
+    const again = (await app.inject({ method: 'GET', url: '/hub/api/u8/inactivity-check?fresh=1', headers: admin })).json();
+    expect(again).toMatchObject({ running: true, startedAt: first.startedAt });
+    expect((await check()).events).toBe(2);
+  });
+
   it('counts the last days of an ended universe apart', async () => {
     db.prepare("UPDATE universes SET ended_at = ? WHERE slug = 'u8'").run(T);
-    const res = (await app.inject({ method: 'GET', url: '/hub/api/u8/inactivity-check?fresh=1', headers: admin })).json();
+    const res = await check(true);
     db.prepare("UPDATE universes SET ended_at = NULL WHERE slug = 'u8'").run();
     expect(res.endPhase).toMatchObject({ ended: T });
     expect(res.endPhase.days).toBeGreaterThan(0);

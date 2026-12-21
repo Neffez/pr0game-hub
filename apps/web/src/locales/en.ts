@@ -465,7 +465,7 @@ const en: typeof de = {
     hint: "Checks the inactivity score on this alliance's data: players the game flagged inactive in the last 45 days were last online 7 days before. The hub replays the score they would have had 12 hours to 5 days after that (with the data up to then only). False alarms: computed once a day, how often a score of at least \"likely\" was disproved by activity or a points gain within 12, 24 and 72 hours, per score band; the 24-hour value counts as false alarm. In an ended universe the last 7 days before the end are counted apart. The more statistics updates the alliance pastes, the more it tells.",
     run: 'Evaluate',
     again: 'Evaluate again',
-    running: 'Evaluating …',
+    running: 'Evaluating (takes a few minutes) …',
     generated: 'As of {time}',
     detection: 'Detection',
     events: '{n} players flagged by the game evaluated ({narrowed} of them narrowed down by a proof of activity), {skipped} skipped (last login not known within 2 days, or more than 40).',

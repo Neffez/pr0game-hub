@@ -1,6 +1,10 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { inactiveDaysOf } from '../config.js';
 import type { GroupContext } from '../context.js';
 import type { DB } from '../db.js';
+import { economyOf, type Economy } from './economy.js';
 import { INACTIVITY, inactivities, namesOf, provenActivity, type ProofSource } from './inactivity.js';
 
 /**
@@ -90,18 +94,90 @@ const FOLLOW = HORIZONS[HORIZONS.length - 1] * 3600;
 const median = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : null);
 const pause = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-const cache = new Map<number, { at: number; report: InactivityCheck }>();
-const CACHE_SECONDS = 15 * 60;
-
-export async function inactivityCheck(db: DB, ctx: GroupContext, fresh = false): Promise<InactivityCheck> {
-  const hit = cache.get(ctx.groupId);
-  if (!fresh && hit && ctx.now - hit.at < CACHE_SECONDS) return hit.report;
-  const report = await run(db, ctx);
-  cache.set(ctx.groupId, { at: ctx.now, report });
-  return report;
+/**
+ * The check replays the score at a few hundred past times, each collecting the signals of every player (about a second
+ * in a big universe): minutes of work. It runs as a job per group in a worker thread with its own database
+ * connection, so the server keeps answering; the request only starts it and reports its state, and the page asks
+ * again until the report is there. One job per group at a time; the report is kept for `CACHE_SECONDS`.
+ */
+export interface InactivityCheckStatus {
+  running: boolean;
+  /** start of the running job (universe time), else null */
+  startedAt: number | null;
+  /** why the last job failed, until a new one is started */
+  error: string | null;
+  /** the newest report (while a job runs, the one before) */
+  report: InactivityCheck | null;
 }
 
-async function run(db: DB, ctx: GroupContext): Promise<InactivityCheck> {
+const cache = new Map<number, { at: number; report: InactivityCheck }>();
+const jobs = new Map<number, { startedAt: number; running: boolean; error: string | null }>();
+const CACHE_SECONDS = 15 * 60;
+/** a job taking longer is ended */
+const JOB_TIMEOUT_MS = 20 * 60_000;
+const WORKER = new URL('../inactivityCheckWorker.js', import.meta.url);
+
+/**
+ * The state of the group's check. Starts a job when none runs and there is no valid report, or with `fresh`; after a
+ * failed job only `fresh` starts the next (asking again reports the error).
+ */
+export function inactivityCheck(db: DB, ctx: GroupContext, fresh = false): InactivityCheckStatus {
+  const g = ctx.groupId;
+  const hit = cache.get(g);
+  const job = jobs.get(g);
+  if (job?.running) return { running: true, startedAt: job.startedAt, error: null, report: hit?.report ?? null };
+  const valid = hit && ctx.now - hit.at < CACHE_SECONDS ? hit.report : null;
+  if (!fresh && valid) return { running: false, startedAt: null, error: null, report: valid };
+  if (!fresh && job?.error) return { running: false, startedAt: null, error: job.error, report: hit?.report ?? null };
+  const started = { startedAt: ctx.now, running: true, error: null as string | null };
+  jobs.set(g, started);
+  void runJob(db, ctx).then(
+    (report) => {
+      cache.set(g, { at: ctx.now, report });
+      started.running = false;
+    },
+    (err: unknown) => {
+      started.error = err instanceof Error ? err.message : String(err);
+      started.running = false;
+    },
+  );
+  return { running: true, startedAt: ctx.now, error: null, report: hit?.report ?? null };
+}
+
+/** What the worker gets: the database file, the request's context and its production settings. */
+export interface InactivityCheckJob {
+  file: string;
+  ctx: GroupContext;
+  economy: Economy;
+}
+
+/** In a worker thread when the database is a file and the compiled worker exists (not in tests or `tsx` dev). */
+function runJob(db: DB, ctx: GroupContext): Promise<InactivityCheck> {
+  if (db.memory || !existsSync(fileURLToPath(WORKER))) return computeInactivityCheck(db, ctx);
+  const workerData: InactivityCheckJob = { file: db.name, ctx, economy: economyOf(db, ctx) };
+  return new Promise<InactivityCheck>((resolve, reject) => {
+    let settled = false;
+    const worker = new Worker(WORKER, { workerData });
+    const settle = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn();
+    };
+    const timer = setTimeout(() => {
+      void worker.terminate();
+      settle(() => reject(new Error('The inactivity check took too long')));
+    }, JOB_TIMEOUT_MS);
+    worker.once('message', (msg: { report?: InactivityCheck; error?: string }) =>
+      settle(() => (msg.report ? resolve(msg.report) : reject(new Error(msg.error ?? 'The inactivity check failed')))),
+    );
+    worker.once('error', (err) => settle(() => reject(err)));
+    worker.once('exit', (code) => settle(() => reject(new Error(`The inactivity check worker exited (${code})`))));
+  });
+}
+
+/** The check itself (in the worker, or in-process for an in-memory database). */
+export async function computeInactivityCheck(db: DB, ctx: GroupContext): Promise<InactivityCheck> {
   const g = ctx.groupId;
   const now = ctx.now;
   const days = inactiveDaysOf(ctx.universe.settings);

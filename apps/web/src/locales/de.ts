@@ -466,7 +466,7 @@ const de = {
     hint: 'Prüft den Inaktivitäts-Score an den Daten dieser Allianz: Spieler, die das Spiel in den letzten 45 Tagen als inaktiv markiert hat, waren 7 Tage vorher zuletzt online. Der Hub rechnet nach, welchen Score sie 12 Stunden bis 5 Tage danach gehabt hätten (nur mit den Daten bis dahin). Fehlalarme: einmal am Tag gerechnet, wie oft ein Score ab „wahrscheinlich“ innerhalb von 12, 24 und 72 Stunden durch Aktivität oder Punktezuwachs widerlegt wurde, je Score-Band; als Fehlalarm zählt der 24-Stunden-Wert. In einem beendeten Universum stehen die letzten 7 Tage vor dem Ende getrennt. Je mehr Statistik-Updates die Allianz einfügt, desto aussagekräftiger.',
     run: 'Auswerten',
     again: 'Neu auswerten',
-    running: 'Wird ausgewertet …',
+    running: 'Wird ausgewertet (dauert einige Minuten) …',
     generated: 'Stand {time}',
     detection: 'Erkennung',
     events: '{n} vom Spiel markierte Spieler ausgewertet ({narrowed} davon durch einen Aktivitätsbeleg eingegrenzt), {skipped} übersprungen (letzter Login nicht auf 2 Tage genau bekannt oder mehr als 40).',

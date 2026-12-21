@@ -1,29 +1,47 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api, readError } from '../api';
-import type { ApiResponse } from '../apiTypes';
+import type { ApiResponse, Schema } from '../apiTypes';
 import { dateTime, fmt, short, STATS_SHORT } from '../format';
 
-/** Admin panel: how well the inactivity score fits the alliance's data (server: repo/inactivityCheck.ts). */
-type Check = ApiResponse<'/api/{uni}/inactivity-check'>;
+/**
+ * Admin panel: how well the inactivity score fits the alliance's data (server: repo/inactivityCheck.ts). The server
+ * computes it as a job of some minutes; the first request starts it, then the state is asked for until it ends.
+ */
+type Check = Schema<'InactivityCheckReport'>;
 
 const props = defineProps<{ universe: string; groupId: number }>();
 const { t } = useI18n();
 const data = ref<Check | null>(null);
 const busy = ref(false);
 const error = ref('');
+const POLL_MS = 5000;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let alive = true;
+onBeforeUnmount(() => {
+  alive = false;
+  clearTimeout(timer);
+});
 
 async function run(fresh: boolean) {
   busy.value = true;
   error.value = '';
+  await ask(fresh);
+}
+async function ask(fresh: boolean) {
   try {
-    data.value = await api<ApiResponse<'/api/{uni}/inactivity-check'>>(`/${props.universe}/inactivity-check?group=${props.groupId}${fresh ? '&fresh=1' : ''}`);
+    const s = await api<ApiResponse<'/api/{uni}/inactivity-check'>>(`/${props.universe}/inactivity-check?group=${props.groupId}${fresh ? '&fresh=1' : ''}`);
+    if (s.report) data.value = s.report;
+    if (s.error) error.value = s.error;
+    if (s.running && alive) {
+      timer = setTimeout(() => void ask(false), POLL_MS);
+      return;
+    }
   } catch (e) {
     error.value = readError(e);
-  } finally {
-    busy.value = false;
   }
+  busy.value = false;
 }
 const causeLabel = (c: string) => t(`inactivityCheck.cause.${c}`);
 const causes = computed(() =>
@@ -57,7 +75,7 @@ const weights = computed(() =>
 <template>
   <div>
     <div class="row">
-      <button :disabled="busy" @click="run(!!data)">{{ busy ? t('inactivityCheck.running') : data ? t('inactivityCheck.again') : t('inactivityCheck.run') }}</button>
+      <button :disabled="busy" @click="run(!!data || !!error)">{{ busy ? t('inactivityCheck.running') : data ? t('inactivityCheck.again') : t('inactivityCheck.run') }}</button>
       <span v-if="data" class="small muted">{{ t('inactivityCheck.generated', { time: dateTime(data.generatedAt) }) }}</span>
     </div>
     <div v-if="error" class="error">{{ error }}</div>
