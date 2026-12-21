@@ -187,6 +187,11 @@ export class EventBus {
     return { connections, users: [...users] };
   }
 
+  /** Groups with at least one open connection (someone has the hub open). */
+  connectedGroups(): number[] {
+    return [...this.groups.keys()];
+  }
+
   /** Open connections of a user in a group. */
   connections(groupId: number, userId: number): number {
     let n = 0;

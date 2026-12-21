@@ -5,7 +5,7 @@ process.env.WEB_DIR = '/nonexistent';
 const { openDb } = await import('../src/db.js');
 const { getUniverse, resolveGroup } = await import('../src/context.js');
 const { groupSignals, inactivities } = await import('../src/repo/inactivity.js');
-const { currentSignals, refreshSignals, startSignalRefresh, MAX_AGE } = await import('../src/repo/inactivityCache.js');
+const { currentSignals, refreshSignals, startSignalRefresh, MAX_AGE, RENEW_BEFORE } = await import('../src/repo/inactivityCache.js');
 const { EventBus } = await import('../src/events.js');
 
 type Ctx = ReturnType<typeof resolveGroup>;
@@ -139,6 +139,44 @@ describe('precomputed inactivity signals', () => {
     const c = counting(ctxOf(alice, T + 60));
     c.get();
     expect(c.count).toBe(0);
+  });
+
+  it('renews signals about to expire on request, and only those', () => {
+    const asOf = () => db.prepare('SELECT as_of FROM inactivity_signals WHERE group_id = ?').pluck().get(group) as number;
+    const collect = (ctx: Ctx) => groupSignals(db, ctx, ctx.now);
+    const t = Math.floor(Date.now() / 1000);
+    db.prepare('DELETE FROM inactivity_signals').run();
+    counting(ctxOf(alice, t - 60)).get();
+    expect(refreshSignals(db, group, collect, true)).toBe(0);
+    db.prepare('DELETE FROM inactivity_signals').run();
+    counting(ctxOf(alice, t - (MAX_AGE - RENEW_BEFORE) - 10)).get();
+    // not dirty: only a renewal collects them
+    expect(refreshSignals(db, group, collect)).toBe(0);
+    expect(refreshSignals(db, group, collect, true)).toBe(1);
+    expect(asOf()).toBeGreaterThanOrEqual(t);
+  });
+
+  it('renews the signals of groups with the hub open every minute', () => {
+    vi.useFakeTimers();
+    try {
+      const bus = new EventBus();
+      let runs = 0;
+      const stop = startSignalRefresh(db, bus, (ctx) => (runs++, groupSignals(db, ctx, ctx.now)));
+      db.prepare('UPDATE inactivity_signals SET as_of = as_of - ?').run(MAX_AGE);
+      vi.advanceTimersByTime(60_000);
+      // nobody connected
+      expect(runs).toBe(0);
+      const leave = bus.subscribe(group, { userId: alice, isAdmin: false, send: () => {} });
+      vi.advanceTimersByTime(60_000);
+      expect(runs).toBe(1);
+      // fresh now: the next check leaves them
+      vi.advanceTimersByTime(60_000);
+      expect(runs).toBe(1);
+      leave();
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('refreshes after data events, at most once a minute per group', () => {

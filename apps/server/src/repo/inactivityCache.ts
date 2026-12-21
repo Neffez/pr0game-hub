@@ -26,6 +26,13 @@ export const MAX_AGE = 10 * 60;
 /** Background refresh: this long after a data event of a group, and at most once per this interval per group. */
 const QUIET_MS = 5_000;
 const MIN_INTERVAL_MS = 60_000;
+/**
+ * While a group has the hub open, its signals are also collected again this long (seconds) before they reach
+ * `MAX_AGE`, checked every `RENEW_CHECK_MS`: a page load after a quiet while then finds them ready, instead of
+ * collecting them in the request while every other request waits.
+ */
+export const RENEW_BEFORE = 3 * 60;
+const RENEW_CHECK_MS = 60_000;
 
 const economyKey = (e: Pick<Economy, 'resourceSpeed' | 'storageFactor'>) => `${e.resourceSpeed}:${e.storageFactor}`;
 
@@ -67,17 +74,20 @@ function store(db: DB, groupId: number, key: string, signals: GroupSignals) {
 
 /**
  * Collects the group's stored signals again that are dirty or of an older version (only those: a group nobody looks
- * at has none). Returns how many.
+ * at has none); with `renew` also those that expire within `RENEW_BEFORE`. Returns how many.
  */
-export function refreshSignals(db: DB, groupId: number, collect: (ctx: GroupContext) => GroupSignals): number {
-  const rows = db
-    .prepare('SELECT eco_key FROM inactivity_signals WHERE group_id = ? AND (dirty = 1 OR version != ?)')
-    .pluck()
-    .all(groupId, VERSION) as string[];
-  if (!rows.length) return 0;
+export function refreshSignals(db: DB, groupId: number, collect: (ctx: GroupContext) => GroupSignals, renew = false): number {
   const universe = groupUniverse(db, groupId);
+  if (!universe) return 0;
+  // as_of is on the universe's clock; without `renew` no row is old enough
+  const staleBefore = renew ? universeNow(universe) - (MAX_AGE - RENEW_BEFORE) : -Infinity;
+  const rows = db
+    .prepare('SELECT eco_key FROM inactivity_signals WHERE group_id = ? AND (dirty = 1 OR version != ? OR as_of <= ?)')
+    .pluck()
+    .all(groupId, VERSION, staleBefore) as string[];
+  if (!rows.length) return 0;
   const group = db.prepare('SELECT name, tag FROM groups WHERE id = ?').get(groupId) as { name: string; tag: string | null } | undefined;
-  if (!universe || !group) return 0;
+  if (!group) return 0;
   for (const key of rows) {
     const [resourceSpeed, storageFactor] = key.split(':').map(Number);
     // nobody's request: no own messages (they are added per viewer), the production settings of the stored row
@@ -96,7 +106,10 @@ export function refreshSignals(db: DB, groupId: number, collect: (ctx: GroupCont
   return rows.length;
 }
 
-/** Refreshes dirty signals shortly after data events of a group (at most once per minute); returns the stop. */
+/**
+ * Refreshes dirty signals shortly after data events of a group (at most once per minute), and renews the signals of
+ * groups with the hub open before they expire (see `RENEW_BEFORE`); returns the stop.
+ */
 export function startSignalRefresh(
   db: DB,
   bus: EventBus,
@@ -105,6 +118,14 @@ export function startSignalRefresh(
 ): () => void {
   const timers = new Map<number, ReturnType<typeof setTimeout>>();
   const lastRun = new Map<number, number>();
+  const run = (groupId: number, renew: boolean) => {
+    lastRun.set(groupId, Date.now());
+    try {
+      refreshSignals(db, groupId, collect, renew);
+    } catch (err) {
+      log?.warn({ err, groupId }, 'inactivity signals refresh failed');
+    }
+  };
   const stop = bus.onPublish((groupId, e) => {
     // a refresh already planned picks up whatever is dirty when it runs
     if (e.type !== 'data' || timers.has(groupId)) return;
@@ -113,17 +134,19 @@ export function startSignalRefresh(
       groupId,
       setTimeout(() => {
         timers.delete(groupId);
-        lastRun.set(groupId, Date.now());
-        try {
-          refreshSignals(db, groupId, collect);
-        } catch (err) {
-          log?.warn({ err, groupId }, 'inactivity signals refresh failed');
-        }
+        run(groupId, false);
       }, wait),
     );
   });
+  const renewal = setInterval(() => {
+    for (const groupId of bus.connectedGroups()) {
+      // a refresh after data events is planned: it runs soon anyway
+      if (!timers.has(groupId)) run(groupId, true);
+    }
+  }, RENEW_CHECK_MS);
   return () => {
     stop();
+    clearInterval(renewal);
     for (const t of timers.values()) clearTimeout(t);
     timers.clear();
   };

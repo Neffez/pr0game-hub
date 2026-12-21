@@ -4,6 +4,10 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Inactivity signals of groups with the hub open are collected again in the background before they expire
+  (`RENEW_BEFORE`, checked every minute, `EventBus.connectedGroups`). Before, a quiet group's signals ran out after
+  ten minutes and the next overview, farm finder or player page collected them in its request, holding up every
+  other request meanwhile.
 - Raw syncs keep their pasted pages in a table of their own, `raw_ingest_pages` (migration 120 rebuilds
   `raw_ingests` without `html_gz`/`text_gz`). The pages sat in front of `summary`, `created_at` and `synced_by`, so
   reading those walked every row's page blobs, and the sync list took about 90 % of the database: the hub activity of
