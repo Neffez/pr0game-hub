@@ -115,7 +115,7 @@ describe.skipIf(!hasEngine)('battle simulator page', () => {
     }
     (globalThis as unknown as { Worker: unknown }).Worker = FakeWorker;
     const html = readFileSync(resolve(import.meta.dirname, '../battle-simulator/index.html'), 'utf8');
-    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script'));
+    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script', html.indexOf('<body>')));
     const state = cleanState({
       attackers: [{ units: { 207: 100, 203: 50 }, research: { 109: 10, 110: 10, 111: 10 } }],
       defenders: [{ units: { 401: 50, 405: 10 }, research: {} }],

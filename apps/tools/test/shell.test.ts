@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyTexts, copy, fmtNum, initTexts, lang, setLang, storedLang, t } from '../shared/shell.js';
+import { applyTexts, bindLang, copy, fmtNum, initTexts, lang, setLang, setTheme, storedLang, storedTheme, t, theme } from '../shared/shell.js';
 
 const TEXTS = { de: { title: 'Rechner', hello: 'Hallo {name}' }, en: { title: 'Calculator', hello: 'Hello {name}', onlyEn: 'English only' } };
 
@@ -59,5 +59,32 @@ describe('tool shell', () => {
   it('formats numbers like the game', () => {
     expect(fmtNum(1234567, 'de')).toBe('1.234.567');
     expect(fmtNum(-1234.4, 'en')).toBe('-1,234');
+  });
+
+  it('switches between the space and the classic style next to the language switch', () => {
+    expect(storedTheme()).toBe('space');
+    document.body.innerHTML = '<div class="seg small" id="langSeg"><button data-lang="en"></button><button data-lang="de"></button></div>';
+    document.documentElement.classList.add('space');
+    initTexts(TEXTS);
+    bindLang();
+    const btn = document.getElementById('themeBtn')!;
+    expect(btn.previousElementSibling?.id).toBe('langSeg');
+    expect(btn.title).toBe('Classic style');
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    const seen: string[] = [];
+    document.addEventListener('pr0tools:theme', (e) => seen.push((e as CustomEvent<string>).detail));
+    btn.click();
+    expect(theme()).toBe('classic');
+    expect(document.documentElement.classList.contains('space')).toBe(false);
+    expect(storedTheme()).toBe('classic');
+    expect(btn.title).toBe('New style');
+    setTheme('space');
+    expect(theme()).toBe('space');
+    setTheme('neon');
+    expect(theme()).toBe('space');
+    expect(seen).toEqual(['classic', 'space']);
+    // a second binding adds no second button
+    bindLang();
+    expect(document.querySelectorAll('#themeBtn')).toHaveLength(1);
   });
 });

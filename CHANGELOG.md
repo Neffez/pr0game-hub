@@ -4,6 +4,16 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- pr0game tools: new default look "space" after the pr0game banner, with a switch next to EN/DE back to the classic
+  look (stored for all tools in `pr0tools.theme`).
+  - Near black with a touch of blue, stars and nebula haze, red-orange accents with glow; text in Exo 2, numbers and
+    the calculators' values in Chakra Petch, the heading of the tools index in Orbitron over a glowing planet horizon.
+  - The style lives in `shared/tools.css` under the class `space` on `<html>`, set by an inline script in every page
+    before the first paint; the classic look (with its light mode) is unchanged. `shell.js` adds the switch after the
+    language switch (`theme`, `setTheme`, event `pr0tools:theme`).
+  - Battle report charts: page and shared image follow the style; the image in the space style has a centered header,
+    glass cards on dark pedestals that end at the glowing rim of a planet, and glowing ranks instead of medals.
+  - The places of the podium fill their column again (Chrome aligned the button's content to the start).
 - Tools index: the card of the battle report charts has its "Open →" link again and is a closed link of its own;
   it lost both when the universe statistics card was added, so the browser had to repair the nested links.
 - Overview: coordinates entered in "Distance from" now sort the planet list by distance, nearest first (before, the

@@ -181,7 +181,7 @@ describe('fleet value', () => {
 describe('fleet value page', () => {
   beforeAll(async () => {
     const html = readFileSync(resolve(import.meta.dirname, '../fleet-value/index.html'), 'utf8');
-    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script'));
+    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script', html.indexOf('<body>')));
     localStorage.setItem('pr0tools.lang', JSON.stringify('en'));
     location.hash = '#rm=2.48&rk=0.65&fv=' + encodeURIComponent('X~a~204:47,215:130~');
     await import('../fleet-value/main.js');

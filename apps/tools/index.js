@@ -4,6 +4,9 @@ import { applyTexts, bindLang, initTexts } from './shared/shell.js';
 var TEXTS = {
   de: {
     heading: 'pr0game-Tools',
+    headingGame: 'pr0game',
+    headingJoin: '-',
+    headingTools: 'Tools',
     toolsFor: 'Tools für',
     open: 'Öffnen →',
     flightTitle: 'Flugzeitrechner',
@@ -63,6 +66,9 @@ var TEXTS = {
   },
   en: {
     heading: 'pr0game tools',
+    headingGame: 'pr0game',
+    headingJoin: ' ',
+    headingTools: 'tools',
     toolsFor: 'Tools for',
     open: 'Open →',
     flightTitle: 'Flight Calculator',

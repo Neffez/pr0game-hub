@@ -94,7 +94,7 @@ describe('moon destruction formulas', () => {
 describe('moon destruction page', () => {
   beforeAll(async () => {
     const html = readFileSync(resolve(import.meta.dirname, '../moon-destruction/index.html'), 'utf8');
-    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script'));
+    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script', html.indexOf('<body>')));
     localStorage.setItem('pr0tools.lang', JSON.stringify('en'));
     location.hash = '#d=4560&tg=3&ts=200&tp=1&mn=Ra&r=1,1';
     await import('../moon-destruction/main.js');

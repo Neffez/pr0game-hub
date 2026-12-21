@@ -79,7 +79,7 @@ describe('recycling reports', () => {
 describe('loot calculator page', () => {
   beforeAll(async () => {
     const html = readFileSync(resolve(import.meta.dirname, '../acs-loot/index.html'), 'utf8');
-    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script'));
+    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script', html.indexOf('<body>')));
     const state = emptyState();
     state.participants.push({ id: 'a', name: 'Rolf', flightDeut: 0, recDeut: 0, missiles: 0 });
     state.participants.push({ id: 'b', name: 'ballermann', flightDeut: 0, recDeut: 0, missiles: 0 });

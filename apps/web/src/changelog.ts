@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-21',
     items: [
       {
+        kind: 'new',
+        de: 'pr0game-Tools im neuen Look: dunkler Weltraum mit rot-orange leuchtenden Akzenten, neuen Schriften und einem glühenden Planetenhorizont auf der Übersicht. Die Battle Report Charts teilen ihr Bild im selben Stil. Der klassische Look lässt sich neben der Sprachwahl wieder einschalten.',
+        en: 'pr0game tools in a new look: dark space with glowing red-orange accents, new fonts and a glowing planet horizon on the overview. The battle report charts share their image in the same style. The classic look can be switched back on next to the language switch.',
+      },
+      {
         kind: 'fix',
         de: 'Tool-Übersicht: Die Kachel „Battle Report Charts“ zeigt wieder „Öffnen →“.',
         en: 'Tools overview: the "Battle Report Charts" card shows "Open →" again.',

@@ -368,3 +368,125 @@ dialog[open] { animation: pop .18s ease-out; }
   background: transparent; color: var(--muted); font-size: 18px; line-height: 1;
 }
 .ctab-add:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ==========================================================================================================
+   Space style (default): near black with a touch of blue, red-orange accents with glow, Exo 2 for text and
+   Chakra Petch for numbers. Active when <html> has the class `space` (set before the first paint by the inline
+   script of every page from the stored choice, see the theme switch in shell.js); without it the classic look
+   above applies. Dark only.
+   ========================================================================================================== */
+:root.space {
+  --bg: #06060a;
+  --bg-glow: rgba(255, 59, 31, 0.10);
+  --surface: #0d0d14;
+  --surface-2: #14141d;
+  --border: #22222d;
+  --border-strong: #363644;
+  --text: #f4f4f6;
+  --muted: #9a9aa8;
+  --faint: #63636f;
+  --accent: #ff3b1f;
+  --accent-hot: #ff5a2e;
+  --accent-soft: rgba(255, 59, 31, 0.13);
+  --accent-text: #ff6a48;
+  --out: #ff5a2e;
+  --danger: #ff6a55;
+  --ok: #7ce3a6;
+  --glow: 0 0 18px rgba(255, 59, 31, 0.45);
+  --glow-strong: 0 0 28px rgba(255, 59, 31, 0.6);
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  --radius: 14px;
+  --sans: 'Exo 2', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'Chakra Petch', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --display: 'Orbitron', 'Exo 2', system-ui, sans-serif;
+  color-scheme: dark;
+}
+/* space: a red dawn at the top, nebula haze left and right, stars */
+.space body {
+  background:
+    radial-gradient(900px 380px at 50% -140px, rgba(255, 70, 30, 0.16), transparent 70%),
+    radial-gradient(700px 600px at 0% 30%, rgba(120, 18, 14, 0.18), transparent 70%),
+    radial-gradient(700px 700px at 100% 20%, rgba(70, 40, 120, 0.12), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+.space body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .7;
+  background-image:
+    radial-gradient(1px 1px at 23px 41px, rgba(255,255,255,.7), transparent),
+    radial-gradient(1px 1px at 157px 93px, rgba(255,255,255,.45), transparent),
+    radial-gradient(1.5px 1.5px at 271px 211px, rgba(255,240,230,.8), transparent),
+    radial-gradient(1px 1px at 88px 260px, rgba(255,255,255,.35), transparent),
+    radial-gradient(1px 1px at 333px 31px, rgba(255,255,255,.5), transparent),
+    radial-gradient(1px 1px at 201px 330px, rgba(255,255,255,.4), transparent),
+    radial-gradient(1.5px 1.5px at 377px 377px, rgba(255,255,255,.6), transparent);
+  background-size: 400px 400px;
+}
+.space .wrap { position: relative; }
+.space .mono, .space td, .space .kpi-value, .space input.num, .space input.coord { font-variant-numeric: tabular-nums; }
+
+/* header */
+.space .brand-logo { color: var(--accent-hot); box-shadow: inset 0 0 0 1px rgba(255,59,31,.35), var(--glow); }
+.space .brand strong { font-size: 19px; font-weight: 700; letter-spacing: 0; }
+.space .brand span { text-transform: uppercase; letter-spacing: .18em; font-size: 10.5px; margin-top: 2px; }
+.space .intro { line-height: 1.55; }
+.space .icon-btn, .space .share-btn { background: rgba(13,13,20,.8); }
+
+/* cards: dark glass with a thin top light; section titles spaced out with a glowing dash */
+.space .card {
+  background: linear-gradient(180deg, rgba(20, 20, 30, .82), rgba(10, 10, 16, .82));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 20px 50px rgba(0,0,0,.35);
+}
+.space .card-title, .space .field > label, .space .field-label, .space .label-row > label:not(.switch),
+.space .dlg-body legend, .space .units-form h4 {
+  text-transform: uppercase; letter-spacing: .14em; font-size: 11px; font-weight: 600;
+}
+.space .card-title::before {
+  content: ''; flex: none; width: 22px; height: 2px; background: var(--accent); box-shadow: var(--glow); border-radius: 2px;
+}
+.space .card-meta { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+
+/* fields and controls */
+.space .input, .space .field input, .space .field select, .space textarea { background: rgba(6,6,10,.6); }
+.space .input:focus, .space .field input:focus, .space .field select:focus, .space textarea:focus {
+  background: rgba(6,6,10,.8); box-shadow: 0 0 0 3px rgba(255,59,31,.15);
+}
+.space .seg { background: rgba(6,6,10,.6); }
+.space .seg button[aria-pressed="true"] {
+  background: var(--accent-soft); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,59,31,.7), 0 0 14px rgba(255,59,31,.25);
+}
+.space .btn.primary {
+  background: linear-gradient(180deg, var(--accent-hot), var(--accent)); border-color: transparent;
+  box-shadow: var(--glow); font-weight: 600; letter-spacing: .02em;
+}
+.space .btn.primary:hover { box-shadow: var(--glow-strong); filter: brightness(1.06); }
+.space .btn.primary:disabled { box-shadow: none; }
+.space .switch input:checked + .track { box-shadow: 0 0 10px rgba(255,59,31,.5); }
+.space .tip-bubble { background: #15151f; color: var(--text); border: 1px solid var(--border-strong); }
+
+/* tables and results */
+.space .table-wrap { background: rgba(6,6,10,.5); }
+.space th { background: rgba(20,20,30,.9); text-transform: uppercase; letter-spacing: .1em; font-size: 10.5px; }
+.space .kpi { background: rgba(6,6,10,.55); border: 1px solid var(--border); }
+.space .kpi-label { text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; }
+.space .kpi.big {
+  background: linear-gradient(180deg, rgba(255,59,31,.16), rgba(255,59,31,.06)); border-color: rgba(255,59,31,.45);
+  box-shadow: 0 0 22px rgba(255,59,31,.15);
+}
+.space .kpi.big .kpi-value { color: var(--accent-hot); text-shadow: 0 0 14px rgba(255,59,31,.5); }
+.space .toast { background: #15151f; color: var(--text); border: 1px solid var(--border-strong); box-shadow: var(--shadow); }
+.space .toast.action b { color: var(--accent-hot); }
+
+/* dialogs, tabs, footer */
+.space dialog { background: #0b0b12; border-color: var(--border-strong); box-shadow: 0 0 0 1px rgba(255,59,31,.15), 0 30px 80px rgba(0,0,0,.6); }
+.space dialog::backdrop { background: rgba(3, 3, 6, .75); }
+.space .ctab { background: rgba(13,13,20,.8); }
+.space .ctab.active { box-shadow: 0 0 14px rgba(255,59,31,.25); }
+.space .uni-chip { background: rgba(13,13,20,.8); }
+.space .foot { letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; }
+
+/* the style switch next to the language switch (shell.js) */
+.theme-btn svg { transition: transform .3s; }
+.theme-btn:hover svg { transform: rotate(-20deg); }
+.space .theme-btn { color: var(--accent-hot); border-color: rgba(255,59,31,.45); box-shadow: 0 0 12px rgba(255,59,31,.2); }
+.space .theme-btn svg { filter: drop-shadow(0 0 4px rgba(255,59,31,.8)); }

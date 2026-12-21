@@ -3,6 +3,7 @@
 import {
   API_BASE,
   IMAGE_WIDTH,
+  SPACE_FONTS,
   applyHash,
   chartUrl,
   cleanState,
@@ -19,7 +20,7 @@ import {
   uniName,
 } from '../src/battleCharts.ts';
 import { TEXTS } from './i18n.js';
-import { $, $$, applyTexts, bindLang, bindShare, bindTips, clearHash, esc, fmtNum, initTexts, lang, load, store, t, toast } from '../shared/shell.js';
+import { $, $$, applyTexts, bindLang, bindShare, bindTips, clearHash, esc, fmtNum, initTexts, lang, load, store, t, theme, toast } from '../shared/shell.js';
 
 var LS_STATE = 'pr0kbcharts.state.v1';
 /* the image with its footer (address and source): the last choice, default on */
@@ -249,19 +250,22 @@ function imageName() {
   return chart.kind + '-charts-' + chart.universe.key + '-top' + chart.top + '-' + chart.period + '.png';
 }
 
-/* The chart drawn at twice the size for sharp text; resolves with the PNG. */
+/* The chart drawn at twice the size for sharp text in the page's style; resolves with the PNG. */
 function buildImage() {
-  var fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(function () {}) : Promise.resolve();
+  var style = theme();
+  var fonts = !document.fonts ? Promise.resolve()
+    : Promise.all((style === 'space' ? SPACE_FONTS : []).map(function (f) { return document.fonts.load(f); }))
+      .then(function () { return document.fonts.ready; }).catch(function () {});
   return fonts.then(function () {
     var canvas = document.createElement('canvas');
     var ctx = canvas.getContext && canvas.getContext('2d');
     if (!ctx) throw new Error('canvas');
-    var opts = {t: t, num: num, date: dateText, site: location.host + location.pathname, source: imageSource};
+    var opts = {t: t, num: num, date: dateText, site: location.host + location.pathname, source: imageSource, style: style};
     var height = Math.ceil(drawChart(ctx, chart, opts, false));
     canvas.width = IMAGE_WIDTH * 2;
     canvas.height = height * 2;
     ctx.scale(2, 2);
-    drawBackground(ctx, height);
+    drawBackground(ctx, height, style);
     drawChart(ctx, chart, opts, true);
     return new Promise(function (resolve, reject) {
       canvas.toBlob(function (blob) { if (blob) resolve(blob); else reject(new Error('blob')); }, 'image/png');

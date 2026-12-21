@@ -90,7 +90,7 @@ describe('auto plan page', () => {
     }
     (globalThis as unknown as { Worker: unknown }).Worker = FakeWorker;
     const html = readFileSync(resolve(import.meta.dirname, '../auto-plan/index.html'), 'utf8');
-    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script'));
+    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script', html.indexOf('<body>')));
     localStorage.setItem('pr0tools.lang', JSON.stringify('en'));
     location.hash = '#t=1:3,4:2&w=1&e=0&bsp=2';
     await import('../auto-plan/main.js');

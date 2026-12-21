@@ -104,7 +104,8 @@ pnpm build
   `poster.js`, snapshots from the hub's public archive `/hub/api/public/universe-stats`, kept by the server's
   `universeStats.ts`); each tool has its UI in `main.js`
   and its texts DE/EN in `i18n.js`. All pages share `shared/tools.css` and `shared/shell.js` (header with language
-  switch and share link, texts via `data-t*`, toast, tooltips); tabs of independent calculations (flight calculator,
+  switch, style switch and share link, texts via `data-t*`, toast, tooltips); the default "space" look is the class
+  `space` on `<html>` (set by an inline script in each page's head before the first paint), the classic look without it; tabs of independent calculations (flight calculator,
   battle simulator, loot calculator) are `shared/tabs.js`; the universe settings dialog (fields, hash keys,
   texts, one localStorage key for all tools) is `shared/uni.js`. Own values for ships and defense (one store for all tools, editor with
   pasted game pages, link key `uo`) are `shared/units.js` on top of `@pr0hub/core/units`. Docker target `tools`.

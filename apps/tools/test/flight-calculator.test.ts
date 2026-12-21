@@ -8,7 +8,7 @@ describe('flight calculator page', () => {
   beforeAll(async () => {
     vi.useFakeTimers({ toFake: ['setInterval'] });
     const html = readFileSync(resolve(import.meta.dirname, '../flight-calculator/index.html'), 'utf8');
-    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script'));
+    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script', html.indexOf('<body>')));
     location.hash = '#sg=1&ss=1&sp=1&tg=1&ts=2&tp=1&ships=202:5,222:3&h=10';
     await import('../flight-calculator/main.js');
   });

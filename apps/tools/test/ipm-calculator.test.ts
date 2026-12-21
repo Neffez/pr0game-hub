@@ -63,7 +63,7 @@ describe('IPM calculator glue', () => {
 describe('IPM calculator page', () => {
   beforeAll(async () => {
     const html = readFileSync(resolve(import.meta.dirname, '../ipm-calculator/index.html'), 'utf8');
-    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script'));
+    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script', html.indexOf('<body>')));
     localStorage.setItem('pr0tools.lang', JSON.stringify('en'));
     location.hash = '#sg=1&ss=100&sp=5&tg=1&ts=110&tp=8&i=6&w=12&sl=6&n=30&pt=404&a=11&ic=5&d401=400&d404=20&ms=400&gt=0&gs=1';
     await import('../ipm-calculator/main.js');

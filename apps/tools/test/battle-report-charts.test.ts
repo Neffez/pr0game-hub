@@ -84,6 +84,16 @@ function fakeCtx() {
     stroke: () => {},
     createLinearGradient: () => gradient,
     createRadialGradient: () => gradient,
+    shadowColor: '',
+    shadowBlur: 0,
+    globalAlpha: 1,
+    letterSpacing: '0px',
+    save: () => {},
+    restore: () => {},
+    clip: () => {},
+    closePath: () => {},
+    translate: () => {},
+    scale: () => {},
   };
   return ctx;
 }
@@ -179,13 +189,40 @@ describe('battle report charts image', () => {
     expect(empty.texts).toContain('empty');
     expect(IMAGE_WIDTH).toBe(1200);
   });
+
+  it('draws the same content in the space style', () => {
+    const space = { ...opts, style: 'space' as const };
+    const podium = fakeCtx();
+    const h3 = drawChart(podium, chartOf(3, [entry(1), entry(2), entry(3)]), space);
+    expect(drawChart(fakeCtx(), chartOf(3, [entry(1), entry(2), entry(3)]), space, false)).toBe(h3);
+    expect(podium.texts).toContain('kind_single');
+    expect(podium.texts).toContain('Top 3');
+    expect(podium.texts).toContain('IMGKICKER{"UNI":"UNIVERSE 8"}');
+    expect(podium.texts).toContain('9999999');
+    expect(podium.texts).toContain('example.org/battle-report-charts/');
+    expect(podium.texts).toContain('IMGSOURCE');
+
+    const bare = fakeCtx();
+    expect(drawChart(bare, chartOf(3, [entry(1), entry(2), entry(3)]), { ...space, source: false })).toBeLessThan(h3);
+    expect(bare.texts).not.toContain('example.org/battle-report-charts/');
+
+    const list = fakeCtx();
+    const entries = Array.from({ length: 10 }, (_, i) => entry(i + 1, i === 0 ? { report } : {}));
+    expect(drawChart(list, chartOf(10, entries), space)).toBeGreaterThan(h3);
+    expect(list.texts).toContain('10');
+    expect(list.texts.some((s) => s.includes('imgLosses'))).toBe(true);
+
+    const empty = fakeCtx();
+    drawChart(empty, chartOf(5, [], 'week'), space);
+    expect(empty.texts).toContain('empty');
+  });
 });
 
 describe('battle report charts page', () => {
   const urls: string[] = [];
   beforeAll(async () => {
     const html = readFileSync(resolve(import.meta.dirname, '../battle-report-charts/index.html'), 'utf8');
-    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script'));
+    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script', html.indexOf('<body>')));
     localStorage.setItem('pr0tools.lang', JSON.stringify('en'));
     location.hash = '#u=8&n=3&p=all';
     vi.stubGlobal('fetch', async (url: string) => {

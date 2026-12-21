@@ -1,5 +1,5 @@
 /* Shared page shell of the pr0game tools: DOM helpers, storage, language (German/English) with static texts,
-   toast, copying the share link and info tooltips. Each tool brings its own TEXTS (same keys in de and en). */
+   style switch (space or classic), toast, copying the share link and info tooltips. Each tool brings its own TEXTS (same keys in de and en). */
 
 import { UNITS_TEXTS } from './unitsTexts.js';
 
@@ -19,6 +19,8 @@ export var COMMON_TEXTS = {
     linkLoaded: 'Werte aus dem Link übernommen',
     copied: 'Kopiert: {text}',
     source: 'Quellcode',
+    themeToClassic: 'Klassischer Stil',
+    themeToSpace: 'Neuer Stil',
   },
   en: {
     share: 'Share link',
@@ -29,6 +31,8 @@ export var COMMON_TEXTS = {
     linkLoaded: 'Values loaded from link',
     copied: 'Copied: {text}',
     source: 'Source code',
+    themeToClassic: 'Classic style',
+    themeToSpace: 'New style',
   },
 };
 
@@ -102,12 +106,21 @@ export function applyTexts(root) {
   $$('[data-t-aria]', scope).forEach(function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-t-aria'))); });
   $$('[data-t-label]', scope).forEach(function (el) { el.setAttribute('data-label', t(el.getAttribute('data-t-label'))); });
   $$('#langSeg [data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === LANG)); });
+  var themeBtn = $('#themeBtn');
+  if (themeBtn) {
+    var label = t(theme() === 'space' ? 'themeToClassic' : 'themeToSpace');
+    themeBtn.title = label;
+    themeBtn.setAttribute('aria-label', label);
+    themeBtn.setAttribute('aria-pressed', String(theme() === 'space'));
+  }
 }
 
-/* The EN/DE switch in the header (#langSeg): stores the choice, applies the static texts, then `onChange`. */
+/* The EN/DE switch in the header (#langSeg): stores the choice, applies the static texts, then `onChange`. The
+   style switch is placed right after it. */
 export function bindLang(onChange) {
   var seg = $('#langSeg');
   if (!seg) return;
+  bindTheme(seg);
   seg.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-lang]');
     if (!btn || btn.getAttribute('data-lang') === LANG) return;
@@ -115,6 +128,47 @@ export function bindLang(onChange) {
     applyTexts();
     if (onChange) onChange(LANG);
   });
+}
+
+/* ---------- style ---------- */
+
+/* One style for all tools: 'space' (the default) or 'classic'. Every page sets the class `space` on <html> from the
+   stored choice in an inline script before the first paint, so the page does not flash in the other style. */
+export var THEMES = ['space', 'classic'];
+export var LS_THEME = 'pr0tools.theme';
+
+export function storedTheme() {
+  return load(LS_THEME) === 'classic' ? 'classic' : 'space';
+}
+
+export function theme() {
+  return document.documentElement.classList.contains('space') ? 'space' : 'classic';
+}
+
+/* Applies and stores a style; tells the page with the event `pr0tools:theme` (detail: the style). */
+export function setTheme(value) {
+  if (THEMES.indexOf(value) === -1) return;
+  document.documentElement.classList.toggle('space', value === 'space');
+  store(LS_THEME, value);
+  applyTexts();
+  document.dispatchEvent(new CustomEvent('pr0tools:theme', {detail: value}));
+}
+
+var THEME_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+  + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5.5"/>'
+  + '<path d="M17.6 9.2C20.6 8 22.6 8 23 8.9c.6 1.5-3.7 4.6-9.7 6.9S2.6 18.6 2 17.1c-.4-.9 1.1-2.4 3.8-4"/></svg>';
+
+/* The style switch: a button after the language switch that toggles between the space and the classic style. */
+function bindTheme(after) {
+  if ($('#themeBtn')) return;
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'themeBtn';
+  btn.className = 'icon-btn theme-btn';
+  btn.innerHTML = THEME_ICON;
+  after.insertAdjacentElement('afterend', btn);
+  btn.addEventListener('click', function () { setTheme(theme() === 'space' ? 'classic' : 'space'); });
+  applyTexts();
 }
 
 /* Thousands separators like the game: 1.234.567 (German) or 1,234,567 (English). */
