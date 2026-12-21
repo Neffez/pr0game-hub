@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Das Recap-Bild zum Teilen übernimmt den neuen Stil, wenn du ihn gewählt hast.',
+        en: 'The recap image for sharing takes on the new style if you chose it.',
+      },
+      {
+        kind: 'new',
         de: 'Neuer Stil für den Hub: Unter Konto → Allgemein kannst du „Neu“ wählen, den Look der pr0game-Tools (fast schwarz, leuchtende Akzente, eigene Schriften). „Klassisch“ bleibt Standard; die Wahl gilt auf all deinen Geräten.',
         en: 'New style for the hub: under Account → General you can choose "New", the look of the pr0game tools (near black, glowing accents, own fonts). "Classic" stays the default; the choice applies on all your devices.',
       },

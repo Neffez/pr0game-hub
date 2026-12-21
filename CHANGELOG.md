@@ -4,6 +4,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Recap image (Health → Recap) follows the viewer's style: in the new style it uses the space colours, a red dawn
+  with stars, glow on the accents and the fonts Exo 2, Chakra Petch and Orbitron, embedded in the SVG as data URLs
+  (an SVG drawn as an image loads nothing from outside; fetched once from the app's own assets). Classic unchanged.
 - Hub: optional "New" style (the space look of the pr0game tools) next to "Classic", chosen under Account → General
   and stored on the account like language and date format; classic stays the default and unchanged.
   - Server: column `users.theme` (`classic`/`space`, migration 118), `POST /api/auth/theme`, `theme` in the user of
@@ -16,7 +19,7 @@ Every commit adds its changes here, newest first, grouped by date.
   - Fonts Exo 2, Chakra Petch and Orbitron are served with the app (`@fontsource`, latin woff2); browsers fetch them
     only in the new style. Chart axes and legends (player chart, activity pattern) read their colours from the CSS
     variables; galaxy freshness colours and the overview's deltas use `--pos`/`--neg`/`--warn` (classic values
-    unchanged). The recap image keeps the classic colours.
+    unchanged).
   - Account tour: a step for the style setting.
 - Fleet value calculator: the fleets of a pasted empire page follow the language. "In flight" and the moon tag were
   fixed in the language of the paste (and kept in saved state and share links), so English showed "Im Flug"; they

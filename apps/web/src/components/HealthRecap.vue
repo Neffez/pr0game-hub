@@ -13,7 +13,8 @@ import { achievements, badgeAt, loadAchievements } from '../achievements';
 import { useStored, useUni } from '../composables';
 import { dateTime, fmt, fmtSigned, numDate } from '../format';
 import { tables, useLiveReload } from '../live';
-import { blobBase64, recapPng, recapSvg, type RecapImageTexts } from '../recapImage';
+import { blobBase64, recapCard, recapPng, type RecapImageTexts } from '../recapImage';
+import { theme } from '../theme';
 import { toast } from '../toast';
 
 /**
@@ -161,7 +162,7 @@ function imageTexts(r: Recap): RecapImageTexts {
 }
 
 async function png(): Promise<Blob> {
-  return recapPng(recapSvg(imageTexts(data.value!)));
+  return recapPng(await recapCard(imageTexts(data.value!), theme.value));
 }
 
 async function downloadImage() {
