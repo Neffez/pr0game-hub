@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-21',
+    items: [
+      {
+        kind: 'new',
+        de: 'Neues Tool „Universums-Statistik“: Die wöchentliche Statistik eines Universums als Grafik zum Teilen, etwa auf Reddit. Top-Spieler, Allianzen, Flotte, Kämpfe und im Vergleich zur Vorwoche Punktezuwachs, Rangänderungen und neue Spieler. Als PNG herunterladen, kopieren oder teilen.',
+        en: 'New tool "Universe statistics": the weekly statistics of a universe as a picture to share, for example on Reddit. Top players, alliances, fleet, battles and, compared with the week before, point gains, rank changes and new players. Download it as a PNG, copy or share it.',
+      },
+    ],
+  },
+  {
     date: '2026-12-20',
     items: [
       {

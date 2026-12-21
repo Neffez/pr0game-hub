@@ -45,6 +45,7 @@ import { playersRoutes } from './routes/players.js';
 import { publicChartsRoutes } from './routes/publicCharts.js';
 import { reportsRoutes } from './routes/reports.js';
 import { spyRoutes } from './routes/spy.js';
+import { universeStatsRoutes } from './routes/universeStats.js';
 
 declare module 'fastify' {
   // route options read by the preHandler below (named here since @fastify/compress adds options of its own)
@@ -175,6 +176,7 @@ export function buildApp(db: DB, opts: { logger?: boolean; push?: PushOptions; d
       scope.get('/api/health', async () => ({ ok: true }));
       openapiRoutes(scope);
       catalogRoutes(scope);
+      universeStatsRoutes(scope, db);
       authRoutes(scope, db);
       adminRoutes(scope, db);
       ingestRoutes(scope, db);

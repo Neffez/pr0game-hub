@@ -2939,6 +2939,64 @@ components:
           required: [token]
           properties:
             token: { type: string, description: Shown once; store securely }
+    UniverseStatsList:
+      type: object
+      required: [universes]
+      properties:
+        universes:
+          type: array
+          description: Universes with archived statistics files, by number
+          items:
+            type: object
+            required: [uni, snapshots]
+            properties:
+              uni: { type: integer, description: 'Universe number (as in `stats_Universe_8.json`)' }
+              snapshots:
+                type: array
+                description: Archived snapshots, newest first
+                items:
+                  type: object
+                  required: [takenAt, fetchedAt, players]
+                  properties:
+                    takenAt: { type: integer, description: Time of the snapshot (the rows' `timestamp`), epoch seconds }
+                    fetchedAt: { type: integer, description: When the hub first read it, epoch seconds }
+                    players: { type: integer, description: Number of players in the file }
+    UniverseStatsPlayer:
+      type: object
+      description: 'A player of the game''s statistics file (columns of the file without the always empty `real*` ones); battle columns are null for players without battles'
+      required: [playerId, playerName, allianceId, allianceName, rank, score, researchRank, researchScore, buildingRank, buildingScore, defensiveRank, defensiveScore, fleetRank, fleetScore, battlesWon, battlesLost, battlesDraw, debrisMetal, debrisCrystal, unitsDestroyed, unitsLost]
+      properties:
+        playerId: { type: integer }
+        playerName: { type: string }
+        allianceId: { type: integer, description: 0 without an alliance }
+        allianceName: { type: [string, 'null'], description: Null without an alliance, also for an alliance that no longer exists }
+        rank: { type: integer, description: Total rank }
+        score: { type: number, description: Total points }
+        researchRank: { type: integer }
+        researchScore: { type: number }
+        buildingRank: { type: integer }
+        buildingScore: { type: number }
+        defensiveRank: { type: integer }
+        defensiveScore: { type: number }
+        fleetRank: { type: integer }
+        fleetScore: { type: number }
+        battlesWon: { type: [number, 'null'] }
+        battlesLost: { type: [number, 'null'] }
+        battlesDraw: { type: [number, 'null'] }
+        debrisMetal: { type: [number, 'null'], description: Metal of the debris fields of the player's battles }
+        debrisCrystal: { type: [number, 'null'] }
+        unitsDestroyed: { type: [number, 'null'], description: Value of the enemy units the player destroyed }
+        unitsLost: { type: [number, 'null'], description: Value of the units the player lost }
+    UniverseStatsSnapshot:
+      type: object
+      required: [uni, takenAt, players]
+      properties:
+        uni: { type: integer }
+        takenAt: { type: integer, description: Time of the snapshot, epoch seconds }
+        players:
+          type: array
+          description: Players in the order of the file (total rank)
+          items: { $ref: '#/components/schemas/UniverseStatsPlayer' }
     Catalog:
       type: object
       properties:
@@ -5849,6 +5907,46 @@ paths:
                 type: object
                 properties:
                   ok: { type: boolean }
+  /api/public/universe-stats:
+    get:
+      tags: [Public]
+      operationId: listUniverseStats
+      description: |
+        Snapshots of the game's public statistics files (`stats_Universe_N.json`) the hub has archived. The game only
+        serves the newest snapshot (a week old); the hub reads the files hourly and keeps every snapshot, so weeks can
+        be compared. Public, no login (used by the universe statistics tool).
+      security: []
+      responses:
+        '200':
+          description: Archived snapshots per universe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UniverseStatsList' }
+  /api/public/universe-stats/{uni}/{takenAt}:
+    get:
+      tags: [Public]
+      operationId: getUniverseStats
+      description: One archived snapshot of a universe's statistics file. Public, no login; cacheable (a snapshot never changes).
+      security: []
+      parameters:
+        - { name: uni, in: path, required: true, schema: { type: integer }, description: Universe number }
+        - { name: takenAt, in: path, required: true, schema: { type: integer }, description: '`takenAt` of the snapshot (see `listUniverseStats`)' }
+      responses:
+        '200':
+          description: The players of the snapshot
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UniverseStatsSnapshot' }
+        '400':
+          description: Universe or time not a number (`invalid`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No such snapshot
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/catalog:
     get:
       tags: [Catalog]

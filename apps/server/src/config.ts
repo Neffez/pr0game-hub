@@ -39,7 +39,27 @@ export const config = {
     // read the public battle hall this often for new entries (0 = off)
     hallHours: Number(env.CRAWLER_HALL_HOURS ?? 6),
   },
+  /** Archive of the game's public statistics files for the universe statistics tool (universeStats.ts). */
+  universeStats: {
+    /** the file of a universe, `{uni}` its number */
+    url: env.UNIVERSE_STATS_URL ?? 'https://pr0game.com/stats_Universe_{uni}.json',
+    /** universe numbers to read, e.g. `1-12` or `1,2,6-8` */
+    universes: numbersOf(env.UNIVERSE_STATS_UNIVERSES ?? '1-12'),
+    /** read the files this often (0 = off); an unchanged file costs a 304 */
+    hours: Number(env.UNIVERSE_STATS_HOURS ?? 1),
+  },
 };
+
+/** "1-3,6" → [1, 2, 3, 6] */
+function numbersOf(v: string): number[] {
+  const out = new Set<number>();
+  for (const part of v.split(',').map((s) => s.trim()).filter(Boolean)) {
+    const m = /^(\d+)(?:-(\d+))?$/.exec(part);
+    if (!m) continue;
+    for (let n = Number(m[1]); n <= Number(m[2] ?? m[1]) && n - Number(m[1]) < 1000; n++) out.add(n);
+  }
+  return [...out].sort((a, b) => a - b);
+}
 
 function toolsUrlOf(tools?: string, publicUrl?: string): string {
   const base = (tools || publicUrl || '').replace(/\/+$/, '');

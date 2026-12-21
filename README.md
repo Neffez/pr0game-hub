@@ -174,6 +174,13 @@ German and English, keep their input locally in the browser and put it into shar
   the server (`Universum 1 · test system` for test.pr0game.com, key `test-1`). The data comes from the hub's public API
   (`/hub/api/public/battle-charts`, no login, same origin as the tools; the dev server proxies `/hub/api` to
   `HUB_URL`, default `http://localhost:3000`).
+- **Universe statistics** (`/universe-stats/`): the weekly statistics file of a universe (`stats_Universe_N.json`)
+  as a poster to view and to download or copy as a PNG (Reddit, Discord, forum): overview of the points with key
+  figures, top lists of players, alliances, fleet, research, buildings, defense, fight performance, battles won,
+  units destroyed and lost, debris and kill ratio, and against an earlier snapshot the point gains, rank changes, fleet
+  growth, new players and alliances and the battles of the week. Sections, list length (5 or 10), a wide or narrow
+  format and the minimums are adjustable. The snapshots come from the hub's archive (the game only serves the newest
+  one, so the hub reads the files hourly and keeps each: `GET /hub/api/public/universe-stats`), saved files can be opened too.
 - **Auto plan** (`/auto-plan/`): the build order that reaches target levels of buildings, research, ships and defense
   on one planet fastest, with all requirements and the mines, power plants and storages that make it faster (the
   hub's auto plan, `@pr0hub/planner`, searched in several Web Workers). A new planet starts at 0; the pasted buildings
@@ -226,9 +233,9 @@ ADMIN_BOOTSTRAP_USER=admin ADMIN_BOOTSTRAP_PASSWORD=changeme pnpm --filter @pr0h
 pnpm --filter @pr0hub/web dev
 # -> http://localhost:5173/hub/
 
-# tools (flight calculator), no server needed
+# tools (flight calculator), no server needed (the universe statistics read the server's archive via /hub/api)
 pnpm --filter @pr0hub/tools dev
-# -> http://localhost:5174/flight-calculator/, /acs-loot/, /ipm-calculator/, /battle-simulator/, /moon-destruction/, /auto-plan/, /expedition-calculator/ and /fleet-value/
+# -> http://localhost:5174/flight-calculator/, /acs-loot/, /ipm-calculator/, /battle-simulator/, /moon-destruction/, /auto-plan/, /expedition-calculator/, /fleet-value/ and /universe-stats/
 ```
 
 ```bash
@@ -338,6 +345,9 @@ Changes are recorded in [CHANGELOG.md](CHANGELOG.md). Contributions are welcome,
 | `CRAWLER_INTERVAL_MS` | `5000` | |
 | `CRAWLER_GIVE_UP_HOURS` | `6` | pause the crawler after the game was unreachable this long |
 | `CRAWLER_HALL_HOURS` | `6` | read the public battle hall of every universe with a game URL this often, keep it for the public battle charts and add new entries to all its groups (`0` = off) |
+| `UNIVERSE_STATS_URL` | `https://pr0game.com/stats_Universe_{uni}.json` | the game's public statistics file of a universe, archived for the universe statistics tool |
+| `UNIVERSE_STATS_UNIVERSES` | `1-12` | universe numbers whose statistics files are read (`1-3,6`); missing files are skipped |
+| `UNIVERSE_STATS_HOURS` | `1` | read the statistics files this often and keep every new snapshot (`0` = off) |
 | `PUBLIC_URL` | – | public origin of the hub (e.g. `https://hub.example.org`); Discord messages link to the hub's pages only when it is set |
 | `TOOLS_URL` | `PUBLIC_URL`, else `/` | base URL of the pr0game tools (e.g. `https://tools.example.org/`); the hub's tool links and the title in the menu point there. A universe can override it with its `flightCalculatorUrl` setting |
 | `PUSH_CONTACT` | – | contact for the push services (`mailto:…` or `https://…`); push notifications are off without it. The VAPID keys are created on the first start and kept in the database |
@@ -351,7 +361,8 @@ with the tools index at `/`, the flight calculator at `/flight-calculator/` (the
 `/acs-loot/`, the interplanetary missile calculator at `/ipm-calculator/` (the hub links there from spy reports), the
 battle simulator at `/battle-simulator/`, the moon destruction calculator at `/moon-destruction/` (the hub links
 there from moons), the auto plan at `/auto-plan/`, the expedition calculator at `/expedition-calculator/`, the
-fleet value calculator at `/fleet-value/` and the battle report charts at `/battle-report-charts/` (they read the hub at `/hub/` of
+fleet value calculator at `/fleet-value/`, the battle report charts at `/battle-report-charts/` and the universe statistics at `/universe-stats/` (they read
+the hub at `/hub/` of
 the same origin).
 
 Push notifications need outbound HTTPS from the hub to the browsers' push services (Google, Mozilla, Apple, Microsoft),

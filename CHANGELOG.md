@@ -2,6 +2,26 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-21
+
+- New tool: universe statistics (`/universe-stats/`). The weekly statistics file of a universe
+  (`stats_Universe_N.json`) as a poster in the browser, to download, copy or share as a PNG for Reddit, Discord or
+  the forum, like the battle report charts with a switch "With source" (the tool's address and the data source).
+  - Overview of the points (sum, average per player, maximum, share) with key figures (players, alliances, units
+    destroyed and lost, debris) and top lists: players, alliances, fleet, research, buildings, defense, fight
+    performance, battles won, units destroyed and lost, debris and kill ratio.
+  - Against an earlier snapshot (about a week before by default): changes of the sums and averages, point gains
+    (absolute and relative), point losses, rank changes, fleet growth, new players and alliances, alliance gains and
+    the units destroyed, lost and the debris of the week.
+  - Sections, 5 or 10 entries, a wide or narrow format and the minimums (battles, units destroyed, points before) are
+    adjustable and part of the share link; saved statistics files can be opened or dropped on the page.
+- Archive of the game's statistics files: the game only serves its newest snapshot, so the server reads the file of
+  every universe hourly (`UNIVERSE_STATS_URL`, `UNIVERSE_STATS_UNIVERSES`, `UNIVERSE_STATS_HOURS`, ETag so an unchanged
+  file costs a 304) and keeps each snapshot (table `universe_stats`, migration 117, gzip). Public endpoints without login:
+  `GET /api/public/universe-stats` (archived snapshots) and `GET /api/public/universe-stats/{uni}/{takenAt}` (one snapshot,
+  cacheable).
+  - The parser of the file is `@pr0hub/core/universeStats` (server and tool); an alliance that no longer exists keeps
+    its id without a name.
 ## 2026-12-20
 
 - Battle report charts: a universe of another game server than pr0game.com is told apart from the game's own: the

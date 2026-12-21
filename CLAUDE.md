@@ -99,7 +99,10 @@ pnpm build
   `src/fleetValue.ts`, page sources via `@pr0hub/core/fleetPages` loaded on demand) and `battle-report-charts/`
   (single and album charts: the biggest battles of the public battle hall from the hub's public API
   `/hub/api/public/battle-charts`, same origin; state, numbers and the canvas image in `src/battleCharts.ts`, answer
-  types from `@pr0hub/api-types`); each tool has its UI in `main.js`
+  types from `@pr0hub/api-types`) and `universe-stats/`
+  (lists in `src/universeStats.ts` on top of `@pr0hub/core/universeStats`, the poster drawn on a canvas in
+  `poster.js`, snapshots from the hub's public archive `/hub/api/public/universe-stats`, kept by the server's
+  `universeStats.ts`); each tool has its UI in `main.js`
   and its texts DE/EN in `i18n.js`. All pages share `shared/tools.css` and `shared/shell.js` (header with language
   switch and share link, texts via `data-t*`, toast, tooltips); tabs of independent calculations (flight calculator,
   battle simulator, loot calculator) are `shared/tabs.js`; the universe settings dialog (fields, hash keys,

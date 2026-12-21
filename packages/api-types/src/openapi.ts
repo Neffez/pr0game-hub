@@ -665,6 +665,44 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/public/universe-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Snapshots of the game's public statistics files (`stats_Universe_N.json`) the hub has archived. The game only
+         *     serves the newest snapshot (a week old); the hub reads the files hourly and keeps every snapshot, so weeks can
+         *     be compared. Public, no login (used by the universe statistics tool).
+         */
+        get: operations["listUniverseStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/universe-stats/{uni}/{takenAt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One archived snapshot of a universe's statistics file. Public, no login; cacheable (a snapshot never changes). */
+        get: operations["getUniverseStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog": {
         parameters: {
             query?: never;
@@ -6015,6 +6053,60 @@ export type components = {
             /** @description Shown once; store securely */
             token: string;
         };
+        UniverseStatsList: {
+            /** @description Universes with archived statistics files, by number */
+            universes: {
+                /** @description Universe number (as in `stats_Universe_8.json`) */
+                uni: number;
+                /** @description Archived snapshots, newest first */
+                snapshots: {
+                    /** @description Time of the snapshot (the rows' `timestamp`) */
+                    takenAt: number;
+                    /** @description When the hub first read it */
+                    fetchedAt: number;
+                    /** @description Number of players in the file */
+                    players: number;
+                }[];
+            }[];
+        };
+        /** @description A player of the game's statistics file (columns of the file without the always empty `real*` ones); battle columns are null for players without battles */
+        UniverseStatsPlayer: {
+            playerId: number;
+            playerName: string;
+            /** @description 0 without an alliance */
+            allianceId: number;
+            /** @description Null without an alliance */
+            allianceName: string | null;
+            /** @description Total rank */
+            rank: number;
+            /** @description Total points */
+            score: number;
+            researchRank: number;
+            researchScore: number;
+            buildingRank: number;
+            buildingScore: number;
+            defensiveRank: number;
+            defensiveScore: number;
+            fleetRank: number;
+            fleetScore: number;
+            battlesWon: number | null;
+            battlesLost: number | null;
+            battlesDraw: number | null;
+            /** @description Metal of the debris fields of the player's battles */
+            debrisMetal: number | null;
+            debrisCrystal: number | null;
+            /** @description Value of the enemy units the player destroyed */
+            unitsDestroyed: number | null;
+            /** @description Value of the units the player lost */
+            unitsLost: number | null;
+        };
+        UniverseStatsSnapshot: {
+            uni: number;
+            /** @description Time of the snapshot */
+            takenAt: number;
+            /** @description Players in the order of the file (total rank) */
+            players: components["schemas"]["UniverseStatsPlayer"][];
+        };
         Catalog: {
             /** @description Language → element id → name */
             names?: {
@@ -9443,6 +9535,69 @@ export interface operations {
                     "application/json": {
                         ok?: boolean;
                     };
+                };
+            };
+        };
+    };
+    listUniverseStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived snapshots per universe */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseStatsList"];
+                };
+            };
+        };
+    };
+    getUniverseStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Universe number */
+                uni: number;
+                /** @description `takenAt` of the snapshot (see `listUniverseStats`) */
+                takenAt: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The players of the snapshot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseStatsSnapshot"];
+                };
+            };
+            /** @description Universe or time not a number (`invalid`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such snapshot */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

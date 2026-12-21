@@ -50,6 +50,10 @@
       "types": "./dist/parsers/planetPages.d.ts",
       "default": "./dist/parsers/planetPages.js"
     },
+    "./universeStats": {
+      "types": "./dist/universeStats.d.ts",
+      "default": "./dist/universeStats.js"
+    },
     "./universe": {
       "types": "./dist/universe.d.ts",
       "default": "./dist/universe.js"

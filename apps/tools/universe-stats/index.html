@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Universe Statistics · pr0game</title>
+<meta name="description" content="Weekly statistics of a pr0game universe as a picture to share: top players, alliances, fleet, battles, point gains and rank changes against the week before. Wöchentliche Statistik eines pr0game-Universums als Grafik zum Teilen: Top-Spieler, Allianzen, Flotte, Kämpfe, Punktezuwachs und Rangänderungen zur Vorwoche.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pr0game tools">
+<meta property="og:title" content="Universe Statistics · pr0game">
+<meta property="og:description" content="Weekly statistics of a pr0game universe as a picture to share: top players, alliances, fleet, battles, point gains and rank changes against the week before. Wöchentliche Statistik eines pr0game-Universums als Grafik zum Teilen: Top-Spieler, Allianzen, Flotte, Kämpfe, Punktezuwachs und Rangänderungen zur Vorwoche.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d1117'/%3E%3Cpath d='M9 22V14M14 22V9M19 22v-6M24 22V12' stroke='%23f2683c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tools.css">
+<style>
+/* Universe statistics: controls, section switches and the poster (base look in ../shared/tools.css) */
+.intro-text { font-size: 13px; color: var(--muted); margin: -4px 0 16px; max-width: 900px; }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 12px; align-items: end; }
+.controls .seg { flex-wrap: nowrap; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.actions .spacer { flex: 1; }
+.actions .btn { display: inline-flex; align-items: center; gap: 6px; }
+.actions a { font-size: 12.5px; color: var(--accent-text); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+@media (min-width: 1100px) {
+  .layout { grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+  .side { position: sticky; top: 12px; }
+}
+.side { display: flex; flex-direction: column; gap: 16px; }
+.sections { display: flex; flex-direction: column; gap: 2px; }
+.sec { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.sec:hover { background: var(--surface-2); }
+.sec input { accent-color: var(--accent); width: 15px; height: 15px; flex: none; }
+.sec.off { color: var(--faint); cursor: not-allowed; }
+.sec small { color: var(--faint); font-size: 11px; margin-left: auto; text-align: right; }
+.sec-actions { display: flex; gap: 12px; margin-left: auto; }
+.thresholds { display: flex; flex-direction: column; gap: 10px; }
+.thresholds input { text-align: right; }
+.poster-wrap { display: flex; justify-content: center; }
+.poster-wrap canvas { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: var(--shadow); }
+.status { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 13.5px; }
+.status.err { color: var(--danger); }
+/* below the side by side layout the poster comes before the section switches */
+@media (max-width: 1099px) {
+  .poster-wrap { order: -1; }
+}
+@media (max-width: 900px) {
+  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .controls .uni-field { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .controls { grid-template-columns: minmax(0, 1fr); }
+  .actions .spacer { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/" data-t-title="allTools">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V12M10 20V5M16 20v-7M22 20V9"/></svg>
+      </div>
+      <div><strong data-t="title">Universe Statistics</strong></div>
+    </a>
+    <div class="top-actions">
+      <div class="seg small" id="langSeg" role="group" data-t-aria="language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="de">DE</button>
+      </div>
+      <button type="button" class="btn share-btn" id="shareBtn" data-t-title="shareTitle">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span class="lbl" data-t="share">Share link</span>
+      </button>
+    </div>
+  </header>
+
+  <p class="intro-text" data-t="intro"></p>
+
+  <section class="card">
+    <div class="controls">
+      <div class="field uni-field"><label for="uniSel" data-t="uniLabel">Universe</label><select id="uniSel"></select></div>
+      <div class="field"><label for="snapSel" data-t="snapLabel">Snapshot</label><select id="snapSel"></select></div>
+      <div class="field"><label for="cmpSel" data-t="cmpLabel">Compare with</label><select id="cmpSel"></select></div>
+      <div class="field"><span class="field-label" data-t="topLabel">Entries</span>
+        <div class="seg" id="topSeg" role="group"><button type="button" data-top="5">5</button><button type="button" data-top="10">10</button></div>
+      </div>
+      <div class="field"><span class="field-label" data-t="layoutLabel">Format</span>
+        <div class="seg" id="layoutSeg" role="group"><button type="button" data-cols="2" data-t="layoutWide">Wide</button><button type="button" data-cols="1" data-t="layoutNarrow">Narrow</button></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="downloadBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        <span data-t="download">Download PNG</span>
+      </button>
+      <button type="button" class="btn" id="copyBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+        <span data-t="copyImage">Copy image</span>
+      </button>
+      <button type="button" class="btn" id="shareImageBtn" hidden>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        <span data-t="shareImage">Share</span>
+      </button>
+      <label class="switch" data-t-title="imageSourceTip"><input type="checkbox" id="imageSourceIn" checked><span class="track"></span><span data-t="imageSource">With source</span></label>
+      <span class="spacer"></span>
+      <a id="gameFile" href="https://pr0game.com/" target="_blank" rel="noopener" data-t="gameFile">File in the game</a>
+      <button type="button" class="btn" id="openBtn" data-t-title="openFilesTitle">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span data-t="openFiles">Open JSON</span>
+      </button>
+      <input type="file" id="fileIn" accept=".json,application/json" multiple hidden>
+    </div>
+  </section>
+
+  <main class="layout">
+    <aside class="side">
+      <section class="card">
+        <h2 class="card-title"><span data-t="sectionsCard">Sections</span>
+          <span class="sec-actions"><button type="button" class="link-btn" id="secAll" data-t="sectionsAll">All</button><button type="button" class="link-btn" id="secDefault" data-t="sectionsDefault">Default</button></span>
+        </h2>
+        <div class="sections" id="sections"></div>
+      </section>
+      <section class="card">
+        <h2 class="card-title" data-t="thresholdsCard">Minimums</h2>
+        <div class="thresholds">
+          <div class="field"><label for="minBattles" data-t="minBattles"></label><input id="minBattles" type="text" inputmode="numeric" autocomplete="off"></div>
+          <div class="field"><label for="minDestroyed" data-t="minDestroyed"></label><input id="minDestroyed" type="text" inputmode="numeric" autocomplete="off"></div>
+          <div class="field"><label for="minPrevPoints" data-t="minPrevPoints"></label><input id="minPrevPoints" type="text" inputmode="numeric" autocomplete="off"></div>
+        </div>
+      </section>
+    </aside>
+    <div class="poster-wrap" id="posterWrap">
+      <div class="status" id="status" data-t="loading">Loading statistics …</div>
+      <canvas id="poster" role="img" hidden></canvas>
+    </div>
+  </main>
+
+  <p class="foot"><a href="https://github.com/Neffez/pr0game-hub" target="_blank" rel="noopener" data-t="source">Source code</a></p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
