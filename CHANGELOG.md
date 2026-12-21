@@ -4,6 +4,14 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-21
 
+- Universe statistics: the poster can be drawn in the new "space" look, with a "Style: New / Classic" switch next to
+  the other poster settings (default: the page's current style; the choice goes into the share link as `st`).
+  - Space look: near black with red and violet nebulae and stars, red-orange neon frames, table heads with a red
+    gradient, the title in Orbitron with a red glow, text in Exo 2, numbers in Chakra Petch, win and loss colours of
+    the space style, and a glowing planet horizon behind the footer.
+  - The violet-blue neon look stays as "classic"; colours and fonts of both looks are palettes in `poster.js`
+    (`STYLES`), the fonts of the chosen look are loaded before drawing (`POSTER_FONTS`). Switching the page's style
+    takes the poster along.
 - pr0game tools: new default look "space" after the pr0game banner, with a switch next to EN/DE back to the classic
   look (stored for all tools in `pr0tools.theme`).
   - Near black with a touch of blue, stars and nebula haze, red-orange accents with glow; text in Exo 2, numbers and

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activeSections, compareDefault, overview, table, type Snapshot, type UniverseStatsPlayer } from '../src/universeStats';
+import { POSTER_FONTS, STYLES, drawPoster, type PosterStyle } from '../universe-stats/poster.js';
 
 const WEEK = 7 * 86400;
 
@@ -100,5 +101,81 @@ describe('universe statistics', () => {
     expect(compareDefault(t, [t - 86400, t - 7 * 86400, t - 14 * 86400])).toBe(t - 7 * 86400);
     expect(compareDefault(t, [t - 86400, t - 2 * 86400])).toBe(t - 86400);
     expect(compareDefault(t, [t + 86400])).toBeNull();
+  });
+});
+
+/** A canvas whose context records every text with its font and colour; every character is 7 px wide. */
+function fakeCanvas() {
+  const texts: { text: string; font: string; color: unknown }[] = [];
+  const gradient = { addColorStop: () => {} };
+  const noop = () => {};
+  const ctx: Record<string, unknown> = {
+    font: '', fillStyle: '', strokeStyle: '', lineWidth: 1, textAlign: 'left', textBaseline: 'alphabetic',
+    shadowColor: '', shadowBlur: 0, globalAlpha: 1, letterSpacing: '0px',
+    measureText: (s: string) => ({ width: s.length * 7 }),
+    fillText: (s: string) => void texts.push({ text: s, font: ctx.font as string, color: ctx.fillStyle }),
+    createLinearGradient: () => gradient,
+    createRadialGradient: () => gradient,
+  };
+  for (const k of ['fillRect', 'beginPath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'closePath', 'fill', 'stroke', 'save', 'restore', 'translate', 'scale', 'setTransform']) ctx[k] = noop;
+  return { width: 0, height: 0, texts, getContext: () => ctx };
+}
+
+function poster(style: PosterStyle | undefined, columns: 1 | 2 = 2) {
+  const canvas = fakeCanvas();
+  const n = (v: number) => String(Math.round(v));
+  const fmt = {
+    int: n, units: n, pct: (x: number) => `${(x * 100).toFixed(2)}%`, delta: (v: number) => (v > 0 ? '+' : '') + n(v),
+    deltaPct: (x: number) => `${(x * 100).toFixed(2)}%`, cell: (v: unknown) => String(v),
+  };
+  const ids = ['players', 'gainsAbs', 'pointLosses'] as const;
+  const size = drawPoster(canvas, {
+    titleLines: ['posterTitle', 'posterUni'],
+    overview: overview(now, before),
+    sections: ['overview', ...ids],
+    tables: ids.map((id) => table(id, now, before)),
+    footer: { left: ['footPeriod', 'footCompared'], right: ['footData'] },
+    seed: 42,
+  }, { columns, scale: 1, style, t: (key) => key, fmt, sectionTitle: (id) => `sec_${id}` });
+  return { size, canvas, texts: canvas.texts };
+}
+
+describe('universe statistics poster', () => {
+  it('draws the same content in both styles', () => {
+    const classic = poster('classic');
+    const space = poster('space');
+    expect(space.texts.map((x) => x.text)).toEqual(classic.texts.map((x) => x.text));
+    expect(classic.texts.map((x) => x.text)).toEqual(expect.arrayContaining(['posterTitle', 'sec_overview', 'sec_gainsAbs', 'Cy', 'footData']));
+    // the space style leaves room for the planet's horizon above the footer
+    expect(space.size.width).toBe(1000);
+    expect(space.size.height).toBeGreaterThan(classic.size.height);
+    expect(poster('space', 1).size.width).toBe(560);
+  });
+
+  it('keeps the classic look by default', () => {
+    const fallback = poster(undefined);
+    expect(fallback.texts).toEqual(poster('classic').texts);
+    const title = fallback.texts.find((x) => x.text === 'posterTitle')!;
+    expect(title.font).toBe(`900 44px ${STYLES.classic.title}`);
+    expect(fallback.texts.find((x) => x.text === 'Cy')!.font).toContain('Inter');
+    expect(fallback.texts.find((x) => x.text === '2000')!.font).toContain('Inter');
+  });
+
+  it('draws the space style in Orbitron, Exo 2 and Chakra Petch with its win and loss colours', () => {
+    const { texts } = poster('space');
+    expect(texts.find((x) => x.text === 'posterTitle')!.font).toBe(`900 44px ${STYLES.space.title}`);
+    expect(STYLES.space.title).toMatch(/^Orbitron/);
+    // names in Exo 2, numbers in Chakra Petch
+    expect(texts.find((x) => x.text === 'Cy')!.font).toContain("'Exo 2'");
+    const gain = texts.find((x) => x.text === '2000')!;
+    expect(gain.font).toMatch(/^600 13px 'Chakra Petch'/);
+    expect(gain.color).toBe('#7ce3a6');
+    expect(texts.find((x) => x.text === '-1000')!.color).toBe('#ff6a55');
+    expect(texts.some((x) => x.color === STYLES.classic.good || x.color === STYLES.classic.text)).toBe(false);
+  });
+
+  it('names the fonts of each style to load before drawing', () => {
+    expect(POSTER_FONTS.space.join()).toMatch(/Orbitron.*Exo 2.*Chakra Petch/);
+    expect(POSTER_FONTS.classic.join()).toContain('Inter');
   });
 });

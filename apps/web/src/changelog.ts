@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Universums-Statistik: Das Bild gibt es jetzt auch im neuen Look mit rot-orange leuchtenden Rahmen und Planetenhorizont. Bei den Einstellungen lässt sich der Stil wählen (Neu oder Klassisch); der geteilte Link behält die Wahl.',
+        en: 'Universe statistics: the picture now also comes in the new look with glowing red-orange frames and a planet horizon. Pick the style in the settings (New or Classic); a shared link keeps the choice.',
+      },
+      {
+        kind: 'new',
         de: 'pr0game-Tools im neuen Look: dunkler Weltraum mit rot-orange leuchtenden Akzenten, neuen Schriften und einem glühenden Planetenhorizont auf der Übersicht. Die Battle Report Charts teilen ihr Bild im selben Stil. Der klassische Look lässt sich neben der Sprachwahl wieder einschalten.',
         en: 'pr0game tools in a new look: dark space with glowing red-orange accents, new fonts and a glowing planet horizon on the overview. The battle report charts share their image in the same style. The classic look can be switched back on next to the language switch.',
       },

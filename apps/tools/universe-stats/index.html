@@ -21,7 +21,7 @@
 <style>
 /* Universe statistics: controls, section switches and the poster (base look in ../shared/tools.css) */
 .intro-text { font-size: 13px; color: var(--muted); margin: -4px 0 16px; max-width: 900px; }
-.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 12px; align-items: end; }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto auto; gap: 12px; align-items: end; }
 .controls .seg { flex-wrap: nowrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
 .actions .spacer { flex: 1; }
@@ -93,6 +93,9 @@
       </div>
       <div class="field"><span class="field-label" data-t="layoutLabel">Format</span>
         <div class="seg" id="layoutSeg" role="group"><button type="button" data-cols="2" data-t="layoutWide">Wide</button><button type="button" data-cols="1" data-t="layoutNarrow">Narrow</button></div>
+      </div>
+      <div class="field"><span class="field-label" data-t="styleLabel">Style</span>
+        <div class="seg" id="styleSeg" role="group"><button type="button" data-style="space" data-t="styleSpace">New</button><button type="button" data-style="classic" data-t="styleClassic">Classic</button></div>
       </div>
     </div>
     <div class="actions">

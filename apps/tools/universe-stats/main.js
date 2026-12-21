@@ -1,9 +1,9 @@
 /* Universe statistics UI: picks the snapshots (the hub's archive or opened files), computes the lists with
    ../src/universeStats.ts and draws them with poster.js; the PNG is the drawn canvas. */
 import { DEFAULT_OPTIONS, SECTIONS, activeSections, compareDefault, defaultOn, overview, parseUniverseStats, table } from '../src/universeStats.ts';
-import { drawPoster } from './poster.js';
+import { POSTER_FONTS, drawPoster } from './poster.js';
 import { TEXTS } from './i18n.js';
-import { $, $$, applyTexts, bindLang, bindShare, clearHash, esc, fmtNum, initTexts, lang, load, store, t, toast } from '../shared/shell.js';
+import { $, $$, applyTexts, bindLang, bindShare, clearHash, esc, fmtNum, initTexts, lang, load, store, t, theme, toast } from '../shared/shell.js';
 
 var LS_STATE = 'pr0unistats.state.v1';
 /* the image with the tool's address and the data source at the bottom: the last choice, default on */
@@ -29,6 +29,8 @@ var S = Object.assign({
 }, load(LS_STATE) || {});
 S.snap = null;
 S.cmp = null;
+/* look of the poster ('space' or 'classic'): null follows the page's style; chosen per visit or by a share link */
+S.style = null;
 
 /* key -> { key, uni, takenAt, count, source: 'archive'|'file', name?, players? } */
 var entries = {};
@@ -36,7 +38,8 @@ var fileCount = 0;
 /* key -> Promise of the players */
 var data = {};
 var renderToken = 0;
-var fontsReady = null;
+/* style -> Promise of its fonts */
+var fontsReady = {};
 
 function persist() {
   store(LS_STATE, { uni: S.uni, top: S.top, cols: S.cols, sections: S.sections, minBattles: S.minBattles, minDestroyed: S.minDestroyed, minPrevPoints: S.minPrevPoints });
@@ -175,6 +178,7 @@ function syncControls() {
   $('#cmpSel').disabled = !older.length;
   $$('#topSeg [data-top]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-top')) === S.top)); });
   $$('#layoutSeg [data-cols]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-cols')) === S.cols)); });
+  $$('#styleSeg [data-style]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-style') === posterStyle())); });
   $('#gameFile').href = 'https://pr0game.com/stats_Universe_' + (S.uni || 1) + '.json';
   $('#minBattles').value = fmtNum(S.minBattles);
   $('#minDestroyed').value = fmtNum(S.minDestroyed);
@@ -206,13 +210,17 @@ function status(text, err) {
   $('#poster').hidden = !!text;
 }
 
-function waitFonts() {
-  if (!fontsReady) {
-    fontsReady = document.fonts && document.fonts.load
-      ? Promise.all(['900 44px Orbitron', '500 13px Inter', '600 13px Inter', '700 20px Inter'].map(function (f) { return document.fonts.load(f); })).catch(function () {})
+function posterStyle() {
+  return S.style || theme();
+}
+
+function waitFonts(style) {
+  if (!fontsReady[style]) {
+    fontsReady[style] = document.fonts && document.fonts.load
+      ? Promise.all(POSTER_FONTS[style].map(function (f) { return document.fonts.load(f); })).catch(function () {})
       : Promise.resolve();
   }
-  return fontsReady;
+  return fontsReady[style];
 }
 
 function footerLines(cur, prev, active) {
@@ -238,8 +246,9 @@ function render() {
     return Promise.resolve();
   }
   var cmpKey = compareKey();
+  var style = posterStyle();
   var slow = setTimeout(function () { if (token === renderToken) status(t('loading')); }, 150);
-  return Promise.all([playersOf(S.snap), cmpKey ? playersOf(cmpKey) : null, waitFonts()]).then(function (res) {
+  return Promise.all([playersOf(S.snap), cmpKey ? playersOf(cmpKey) : null, waitFonts(style)]).then(function (res) {
     clearTimeout(slow);
     if (token !== renderToken) return;
     var now = { uni: cur.uni, takenAt: cur.takenAt, players: res[0] };
@@ -257,7 +266,7 @@ function render() {
       tables: tables,
       footer: footerLines(now, before, active),
       seed: cur.takenAt + cur.uni,
-    }, { columns: S.cols, scale: 2, t: t, fmt: fmt, sectionTitle: function (id) { return sectionTitle(id, delta); } });
+    }, { columns: S.cols, scale: 2, style: style, t: t, fmt: fmt, sectionTitle: function (id) { return sectionTitle(id, delta); } });
     canvas.style.maxWidth = (S.cols === 2 ? 1000 : 560) + 'px';
     canvas.setAttribute('aria-label', t('posterAlt', { uni: cur.uni }));
   }).catch(function (e) {
@@ -296,6 +305,7 @@ function encodeHash() {
   }
   p.set('n', S.top);
   p.set('f', S.cols);
+  p.set('st', posterStyle());
   var delta = !!compareKey();
   p.set('s', activeSections(S.sections, delta).join(','));
   p.set('mb', S.minBattles);
@@ -311,6 +321,7 @@ function applyHash() {
   var num = function (k) { var v = Number(p.get(k)); return p.has(k) && Number.isFinite(v) && v >= 0 ? v : null; };
   if (num('n') === 5 || num('n') === 10) S.top = num('n');
   if (num('f') === 1 || num('f') === 2) S.cols = num('f');
+  if (p.get('st') === 'space' || p.get('st') === 'classic') S.style = p.get('st');
   if (num('mb') !== null) S.minBattles = num('mb');
   if (num('md') !== null) S.minDestroyed = num('md');
   if (num('mp') !== null) S.minPrevPoints = num('mp');
@@ -385,6 +396,12 @@ function bind() {
     var b = e.target.closest('[data-cols]');
     if (b) { S.cols = Number(b.getAttribute('data-cols')); update(); }
   });
+  $('#styleSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-style]');
+    if (b) { S.style = b.getAttribute('data-style'); update(); }
+  });
+  /* switching the page's style takes the poster along */
+  document.addEventListener('pr0tools:theme', function () { S.style = null; update(); });
   $('#sections').addEventListener('change', function (e) {
     var id = e.target.getAttribute('data-sec');
     if (!id) return;

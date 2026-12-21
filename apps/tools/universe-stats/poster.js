@@ -1,26 +1,83 @@
 /* The universe statistics as a poster on a canvas: the page shows it and exports it as a PNG (to post on Reddit,
    Discord or the forum). Draws what ../src/universeStats.ts computed; texts and number formats come from the page
-   (`fmt`, `t`). Layout first (heights from measured texts), then the drawing at `scale` device pixels per pixel. */
+   (`fmt`, `t`). Layout first (heights from measured texts), then the drawing at `scale` device pixels per pixel.
+   Two looks like the tools' pages: 'space' (near black, red-orange neon, planet horizon) and 'classic' (violet-blue
+   neon); colours and fonts of both are in `STYLES`. */
 
-var FONT = "Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif";
-var TITLE_FONT = "Orbitron, 'Segoe UI', system-ui, sans-serif";
-
-var C = {
-  text: '#ecebff',
-  muted: '#9b9cc8',
-  faint: '#6e6f9e',
-  good: '#5ef08a',
-  bad: '#ff5d73',
-  card: 'rgba(9, 9, 28, 0.84)',
-  cardStroke: 'rgba(132, 118, 255, 0.28)',
-  row: 'rgba(255, 255, 255, 0.035)',
-  rowLine: 'rgba(255, 255, 255, 0.05)',
-  cyan: '#38bdf8',
-  violet: '#8b5cf6',
-  magenta: '#d946ef',
-  headA: '#3b5bfd',
-  headB: '#9b3dff',
+/* Colours and fonts of a look: `font` for texts, `num` for numbers, `title` for the title. */
+export var STYLES = {
+  classic: {
+    font: "Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif",
+    num: "Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif",
+    title: "Orbitron, 'Segoe UI', system-ui, sans-serif",
+    text: '#ecebff',
+    muted: '#9b9cc8',
+    faint: '#6e6f9e',
+    good: '#5ef08a',
+    bad: '#ff5d73',
+    figure: '#5ef08a',
+    card: 'rgba(9, 9, 28, 0.84)',
+    cardStroke: 'rgba(132, 118, 255, 0.28)',
+    row: 'rgba(255, 255, 255, 0.035)',
+    rowLine: 'rgba(255, 255, 255, 0.05)',
+    neon: ['#38bdf8', '#8b5cf6', '#d946ef'],
+    headA: '#3b5bfd',
+    headB: '#9b3dff',
+    sky: ['#07071c', '#120b38', '#25104f'],
+    nebulae: ['rgba(168, 60, 255, 0.22)', 'rgba(56, 96, 255, 0.22)', 'rgba(217, 70, 239, 0.16)', 'rgba(56, 189, 248, 0.12)'],
+    starTint: '#b9c4ff',
+    titleGlow: 'rgba(160, 90, 255, 0.85)',
+    titleFill: 'rgba(14, 10, 44, 0.9)',
+    titleLine: 'rgba(190, 170, 255, 0.35)',
+    titleTextGlow: 'rgba(200, 170, 255, 0.9)',
+    pillGlow: 'rgba(150, 100, 255, 0.8)',
+    pillFill: 'rgba(16, 12, 48, 0.95)',
+    tileA: 'rgba(52, 40, 130, 0.55)',
+    tileB: 'rgba(22, 16, 60, 0.55)',
+    tileStroke: 'rgba(140, 120, 255, 0.35)',
+    planet: false,
+  },
+  space: {
+    font: "'Exo 2', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif",
+    num: "'Chakra Petch', 'Exo 2', ui-monospace, Consolas, monospace",
+    title: "Orbitron, 'Exo 2', 'Segoe UI', system-ui, sans-serif",
+    text: '#f4f4f6',
+    muted: '#a0a0ac',
+    faint: '#6a6a76',
+    good: '#7ce3a6',
+    bad: '#ff6a55',
+    figure: '#ffb08a',
+    card: 'rgba(12, 12, 17, 0.8)',
+    cardStroke: 'rgba(255, 90, 46, 0.24)',
+    row: 'rgba(255, 255, 255, 0.03)',
+    rowLine: 'rgba(255, 255, 255, 0.06)',
+    neon: ['#ff3b1f', '#ff5a2e', '#ff3b1f'],
+    headA: '#7a1209',
+    headB: '#e2381c',
+    sky: ['#06060a', '#06060a', '#08070b'],
+    nebulae: ['rgba(120, 18, 14, 0.24)', 'rgba(70, 40, 120, 0.16)', 'rgba(255, 60, 30, 0.08)', 'rgba(90, 30, 110, 0.12)'],
+    starTint: '#ffe3d6',
+    titleGlow: 'rgba(255, 59, 31, 0.85)',
+    titleFill: 'rgba(14, 9, 9, 0.92)',
+    titleLine: 'rgba(255, 140, 100, 0.32)',
+    titleTextGlow: 'rgba(255, 75, 35, 0.95)',
+    pillGlow: 'rgba(255, 59, 31, 0.7)',
+    pillFill: 'rgba(16, 10, 10, 0.95)',
+    tileA: 'rgba(70, 22, 14, 0.5)',
+    tileB: 'rgba(20, 11, 11, 0.55)',
+    tileStroke: 'rgba(255, 90, 46, 0.3)',
+    planet: true,
+  },
 };
+
+/** Fonts of a look, to load before drawing (`document.fonts.load`). */
+export var POSTER_FONTS = {
+  classic: ['900 44px Orbitron', '500 13px Inter', '600 13px Inter', '700 20px Inter'],
+  space: ['900 44px Orbitron', '500 13px "Exo 2"', '600 17px "Exo 2"', '700 11px "Exo 2"', '500 13px "Chakra Petch"', '600 13px "Chakra Petch"', '700 20px "Chakra Petch"'],
+};
+
+/* the look being drawn (set by drawPoster, which draws synchronously) */
+var C = STYLES.classic;
 
 var PAD = 36;
 var GAP = 24;
@@ -33,7 +90,7 @@ var ROW_FONT = 13;
 /* ---------- small helpers ---------- */
 
 function font(ctx, size, weight, family) {
-  ctx.font = (weight || 400) + ' ' + size + 'px ' + (family || FONT);
+  ctx.font = (weight || 400) + ' ' + size + 'px ' + (family || C.font);
 }
 
 function spacing(ctx, px) {
@@ -78,9 +135,9 @@ function hexPath(ctx, x, y, w, h, tip) {
 
 function neon(ctx, x, w) {
   var g = ctx.createLinearGradient(x, 0, x + w, 0);
-  g.addColorStop(0, C.cyan);
-  g.addColorStop(0.5, C.violet);
-  g.addColorStop(1, C.magenta);
+  g.addColorStop(0, C.neon[0]);
+  g.addColorStop(0.5, C.neon[1]);
+  g.addColorStop(1, C.neon[2]);
   return g;
 }
 
@@ -112,7 +169,7 @@ function tableColumns(ctx, tbl, w, fmt, t) {
     spacing(ctx, 1.2);
     var max = width(ctx, t(c.label).toUpperCase());
     spacing(ctx, 0);
-    font(ctx, ROW_FONT, 500);
+    font(ctx, ROW_FONT, c.tone === 'muted' ? 500 : 600, C.num);
     tbl.rows.forEach(function (r) { max = Math.max(max, width(ctx, fmt.cell(r.cells[i], c.kind))); });
     return Math.ceil(max) + 18;
   });
@@ -159,14 +216,14 @@ function layout(model, W, columns) {
 
 function background(ctx, W, H, seed) {
   var g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#07071c');
-  g.addColorStop(0.45, '#120b38');
-  g.addColorStop(1, '#25104f');
+  g.addColorStop(0, C.sky[0]);
+  g.addColorStop(0.45, C.sky[1]);
+  g.addColorStop(1, C.sky[2]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   var rand = rng(seed);
   /* nebulae */
-  var colors = ['rgba(168, 60, 255, 0.22)', 'rgba(56, 96, 255, 0.22)', 'rgba(217, 70, 239, 0.16)', 'rgba(56, 189, 248, 0.12)'];
+  var colors = C.nebulae;
   var count = Math.max(4, Math.round(H / 500));
   for (var i = 0; i < count; i++) {
     var x = rand() * W;
@@ -185,7 +242,7 @@ function background(ctx, W, H, seed) {
     var sy = rand() * H;
     var size = rand() < 0.92 ? 0.6 + rand() * 0.8 : 1.4 + rand() * 1.2;
     ctx.globalAlpha = 0.25 + rand() * 0.6;
-    ctx.fillStyle = rand() < 0.8 ? '#ffffff' : '#b9c4ff';
+    ctx.fillStyle = rand() < 0.8 ? '#ffffff' : C.starTint;
     ctx.beginPath();
     ctx.arc(sx, sy, size, 0, Math.PI * 2);
     ctx.fill();
@@ -198,22 +255,70 @@ function background(ctx, W, H, seed) {
   ctx.globalAlpha = 1;
 }
 
+/* The space look's planet below `top` (behind the footer): atmosphere glow, glowing rim, dark body, a hot spot.
+   Flatter than in the battle report charts, so the rim stays below the footer's outer lines. */
+function planet(ctx, W, H, top) {
+  var R = W * 3.2;
+  var cx = W / 2;
+  var cy = top + R;
+  ctx.save();
+  ctx.translate(cx, top);
+  ctx.scale(1, 0.32);
+  var g = ctx.createRadialGradient(0, 0, 0, 0, 0, W * 0.75);
+  g.addColorStop(0, 'rgba(255, 90, 40, 0.55)');
+  g.addColorStop(0.25, 'rgba(255, 50, 25, 0.22)');
+  g.addColorStop(1, 'rgba(255, 40, 20, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-W, -W * 3, W * 2, W * 6);
+  ctx.restore();
+  ctx.save();
+  ctx.shadowColor = 'rgba(255, 55, 25, 1)';
+  ctx.shadowBlur = 40;
+  ctx.strokeStyle = 'rgba(255, 70, 35, 0.9)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowBlur = 14;
+  ctx.stroke();
+  ctx.restore();
+  g = ctx.createLinearGradient(0, top, 0, H);
+  g.addColorStop(0, '#120807');
+  g.addColorStop(0.15, '#08080b');
+  g.addColorStop(1, '#060608');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(cx, top);
+  ctx.scale(1, 0.12);
+  var spot = W * 0.26;
+  g = ctx.createRadialGradient(0, 0, 0, 0, 0, spot);
+  g.addColorStop(0, 'rgba(255, 210, 170, 0.95)');
+  g.addColorStop(0.15, 'rgba(255, 120, 60, 0.6)');
+  g.addColorStop(1, 'rgba(255, 60, 30, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-spot, -spot, 2 * spot, 2 * spot);
+  ctx.restore();
+}
+
 function title(ctx, W, lines) {
   var size = W > 700 ? 44 : 30;
   var sub = W > 700 ? 36 : 26;
-  font(ctx, size, 900, TITLE_FONT);
+  font(ctx, size, 900, C.title);
   spacing(ctx, 3);
-  var tw = Math.max(width(ctx, lines[0]), (font(ctx, sub, 900, TITLE_FONT), width(ctx, lines[1])));
+  var tw = Math.max(width(ctx, lines[0]), (font(ctx, sub, 900, C.title), width(ctx, lines[1])));
   var w = Math.min(W - 2 * PAD, tw + 140);
   var h = size + sub + 58;
   var x = (W - w) / 2;
   var y = 34;
   /* glow, frame and an inner line */
   ctx.save();
-  ctx.shadowColor = 'rgba(160, 90, 255, 0.85)';
+  ctx.shadowColor = C.titleGlow;
   ctx.shadowBlur = 26;
   hexPath(ctx, x, y, w, h, 46);
-  ctx.fillStyle = 'rgba(14, 10, 44, 0.9)';
+  ctx.fillStyle = C.titleFill;
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.strokeStyle = neon(ctx, x, w);
@@ -221,17 +326,17 @@ function title(ctx, W, lines) {
   ctx.restore();
   hexPath(ctx, x + 12, y + 9, w - 24, h - 18, 38);
   ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgba(190, 170, 255, 0.35)';
+  ctx.strokeStyle = C.titleLine;
   ctx.stroke();
   ctx.save();
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.shadowColor = 'rgba(200, 170, 255, 0.9)';
-  ctx.shadowBlur = 12;
-  font(ctx, size, 900, TITLE_FONT);
+  ctx.shadowColor = C.titleTextGlow;
+  ctx.shadowBlur = C.planet ? 18 : 12;
+  font(ctx, size, 900, C.title);
   ctx.fillText(lines[0], W / 2, y + 26 + size * 0.86);
-  font(ctx, sub, 900, TITLE_FONT);
+  font(ctx, sub, 900, C.title);
   ctx.fillText(lines[1], W / 2, y + 34 + size + sub * 0.86);
   ctx.restore();
   spacing(ctx, 0);
@@ -261,10 +366,10 @@ function pill(ctx, b, text) {
   var x = b.x + (b.w - w) / 2;
   var y = b.y + CARD_PAD;
   ctx.save();
-  ctx.shadowColor = 'rgba(150, 100, 255, 0.8)';
+  ctx.shadowColor = C.pillGlow;
   ctx.shadowBlur = 14;
   hexPath(ctx, x, y, w, PILL_H, 22);
-  ctx.fillStyle = 'rgba(16, 12, 48, 0.95)';
+  ctx.fillStyle = C.pillFill;
   ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = neon(ctx, x, w);
@@ -358,14 +463,14 @@ function drawTable(ctx, b, tbl, ctxText) {
   tbl.rows.forEach(function (r, ri) {
     bodyRow(ctx, x, y, w, ROW_H, ri);
     var mid = y + ROW_H / 2 + 1;
-    font(ctx, ROW_FONT, 500);
+    font(ctx, ROW_FONT, 500, C.num);
     ctx.fillStyle = C.muted;
     ctx.textAlign = 'left';
     ctx.fillText(String(ri + 1), x + 12, mid);
     nameCell(ctx, r, x + cw.rank + 6, mid, cw.name - 14);
     tbl.columns.forEach(function (c, i) {
       var v = r.cells[i];
-      font(ctx, ROW_FONT, c.tone === 'muted' ? 500 : 600);
+      font(ctx, ROW_FONT, c.tone === 'muted' ? 500 : 600, C.num);
       ctx.fillStyle = toneColor(c.tone, Array.isArray(v) ? v[0] : v);
       ctx.textAlign = 'right';
       ctx.fillText(fmt.cell(v, c.kind), right[i], mid);
@@ -402,13 +507,13 @@ function drawOverview(ctx, b, model, ctxText) {
     ctx.fillText(fit(ctx, t('cat_' + r.category), first - 16), x + 12, delta ? y + rowH / 2 + 1 : mid);
     var values = { sum: fmt.int(r.sum), avg: fmt.int(r.avg), max: fmt.int(r.max), share: fmt.pct(r.share) };
     keys.forEach(function (k, j) {
-      font(ctx, ROW_FONT + 1, 600);
+      font(ctx, ROW_FONT + 1, 600, C.num);
       ctx.textAlign = 'right';
-      ctx.fillStyle = k === 'share' ? C.muted : C.good;
+      ctx.fillStyle = k === 'share' ? C.muted : C.figure;
       ctx.fillText(values[k], colX(j), mid);
     });
     if (delta && r.change) {
-      font(ctx, 11.5, 500);
+      font(ctx, 11.5, 500, C.num);
       [[r.change.sum, r.change.sumPct], [r.change.avg, r.change.avgPct]].forEach(function (d, j) {
         ctx.fillStyle = toneColor('sign', d[0]);
         ctx.fillText(fmt.delta(d[0]) + ' · ' + fmt.deltaPct(d[1]), colX(j), y + 34);
@@ -438,11 +543,11 @@ function drawOverview(ctx, b, model, ctxText) {
     var ty = y + line * (tileH + tileGap);
     roundRect(ctx, tx, ty, tw, tileH, 9);
     var g = ctx.createLinearGradient(0, ty, 0, ty + tileH);
-    g.addColorStop(0, 'rgba(52, 40, 130, 0.55)');
-    g.addColorStop(1, 'rgba(22, 16, 60, 0.55)');
+    g.addColorStop(0, C.tileA);
+    g.addColorStop(1, C.tileB);
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(140, 120, 255, 0.35)';
+    ctx.strokeStyle = C.tileStroke;
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.textAlign = 'center';
@@ -452,11 +557,11 @@ function drawOverview(ctx, b, model, ctxText) {
     ctx.fillStyle = C.muted;
     ctx.fillText(fit(ctx, t(tile[0]).toUpperCase(), tw - 12), tx + tw / 2, ty + 15);
     spacing(ctx, 0);
-    font(ctx, 20, 700);
+    font(ctx, 20, 700, C.num);
     ctx.fillStyle = C.text;
     ctx.fillText(tile[1], tx + tw / 2, ty + 37);
     if (tile[2] !== null) {
-      font(ctx, 11.5, 500);
+      font(ctx, 11.5, 500, C.num);
       ctx.fillStyle = tile[3] > 0 ? C.good : tile[3] < 0 ? C.bad : C.muted;
       ctx.fillText(fit(ctx, tile[2] + ' ' + t('thisWeek'), tw - 12), tx + tw / 2, ty + 57);
     }
@@ -486,24 +591,32 @@ function footer(ctx, W, y, lines) {
   });
 }
 
+/* Room between the last card and the footer for the planet's horizon. */
+var HORIZON = 44;
+
 /**
  * Draws the poster on `canvas`. model: { titleLines, overview, sections, tables, footer: {left, right}, seed };
- * view: { columns, scale, t, fmt, sectionTitle }. Returns the size in CSS pixels.
+ * view: { columns, scale, style ('space' or 'classic', the default), t, fmt, sectionTitle }. Returns the size in
+ * CSS pixels.
  */
 export function drawPoster(canvas, model, view) {
+  C = STYLES[view.style] || STYLES.classic;
   var W = view.columns === 2 ? 1000 : 560;
   var probe = canvas.getContext('2d');
   var m = Object.assign({ titleH: 0 }, model);
   /* the title's height does not depend on the text */
   m.titleH = 34 + (W > 700 ? 44 + 36 : 30 + 26) + 58 + 34;
   var lay = layout(m, W, view.columns);
-  var H = Math.ceil(lay.footY + footerLines(model.footer, W) * 18 + (W > 700 ? 0 : 8) + 30);
+  var horizon = C.planet ? lay.footY - 28 + HORIZON / 2 : 0;
+  if (C.planet) lay.footY += HORIZON;
+  var H = Math.ceil(lay.footY + footerLines(model.footer, W) * 18 + (W > 700 ? 0 : 8) + (C.planet ? 40 : 30));
   var scale = view.scale || 2;
   canvas.width = Math.round(W * scale);
   canvas.height = Math.round(H * scale);
   var ctx = probe;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   background(ctx, W, H, model.seed);
+  if (C.planet) planet(ctx, W, H, horizon);
   title(ctx, W, model.titleLines);
   lay.blocks.forEach(function (b) {
     card(ctx, b);
