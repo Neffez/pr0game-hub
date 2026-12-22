@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-22
 
+- Activity log: debris fields (new, grown, reduced, cleared) show their time to the second, the other entries
+  stay at minutes; the time column is wider for it.
 - Fleet value calculator: reads spy reports, a single one or the whole messages page, as copied text or page source.
   Each target becomes a fleet named "player [g:s:p]" ("(M)" for a moon) with its ships and defense; the newest report
   of a target wins, reports that do not show the fleet are skipped with a hint, and defense is counted when a report

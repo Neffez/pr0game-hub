@@ -94,7 +94,11 @@ const days_ = computed(() => {
   return out;
 });
 
-const time = (epoch: number) => new Date(epoch * 1000).toLocaleTimeString(intlLocale(), { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' });
+/** Debris fields change between two looks at the galaxy within seconds (recyclers, battles): their time to the second. */
+const time = (e: Entry) =>
+  new Date(e.time * 1000).toLocaleTimeString(intlLocale(), {
+    hour: '2-digit', hourCycle: 'h23', minute: '2-digit', ...(e.kind.startsWith('debris_') ? { second: '2-digit' } : {}),
+  });
 /** Coordinates lead to the galaxy browser; a fleet save to the spy history of its planet, where it was worked out. */
 const browse = (e: Entry) =>
   e.kind === 'fleet_save'
@@ -228,7 +232,7 @@ useAutoTour('activity', () => (tab.value === 'log' ? !!data.value : !!hub.value?
     <Section v-for="(d, i) in days_" :key="d.day" data-tour="activity-days" :title="d.day" :count="d.entries.length" :card="false" :default-open="i === 0" class="day">
       <div class="card" style="padding: 4px 0">
         <div v-for="e in d.entries" :key="e.id" class="entry">
-          <span class="mono small faint">{{ time(e.time) }}</span>
+          <span class="mono small faint">{{ time(e) }}</span>
           <span class="kind-icon" :style="{ color: META[e.kind]?.color }"><Icon :name="META[e.kind]?.icon ?? 'activity'" :size="15" :label="kindLabel(e.kind)" /></span>
           <span class="who">
             <template v-if="e.player_id">
@@ -254,11 +258,11 @@ useAutoTour('activity', () => (tab.value === 'log' ? !!data.value : !!hub.value?
 .chips { margin-top: 10px; gap: 6px; }
 .chip.off { opacity: 0.4; text-decoration: line-through; }
 .day :deep(.section-title) { font-size: 13px; color: var(--muted); text-transform: capitalize; }
-.entry { display: grid; grid-template-columns: 44px 20px minmax(160px, 260px) 1fr auto; align-items: center; gap: 10px; padding: 6px 16px; }
+.entry { display: grid; grid-template-columns: 60px 20px minmax(160px, 260px) 1fr auto; align-items: center; gap: 10px; padding: 6px 16px; }
 .entry + .entry { border-top: 1px solid var(--border); }
 .kind-icon { display: flex; justify-content: center; }
 @media (max-width: 800px) {
-  .entry { grid-template-columns: 44px 20px 1fr; }
+  .entry { grid-template-columns: 60px 20px 1fr; }
   .what, .entry > a { grid-column: 3; }
 }
 </style>

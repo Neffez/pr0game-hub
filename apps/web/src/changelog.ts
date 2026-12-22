@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Aktivitätslog: Trümmerfelder (neu, vergrößert, abgebaut, weg) zeigen ihre Zeit jetzt sekundengenau.',
+        en: 'Activity log: debris fields (new, grown, reduced, cleared) now show their time to the second.',
+      },
+      {
+        kind: 'new',
         de: 'Flottenwert-Rechner: Spionageberichte lassen sich jetzt einfügen, einzeln oder die ganze Nachrichtenseite. Jedes Ziel wird eine Flotte mit Schiffen und Verteidigung.',
         en: 'Fleet value calculator: spy reports can now be pasted, one or the whole messages page. Each target becomes a fleet with its ships and defense.',
       },
