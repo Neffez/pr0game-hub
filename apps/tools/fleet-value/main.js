@@ -232,6 +232,12 @@ function onPaste() {
 function takePaste(r) {
   if (r.kind === 'report') return takeFleets(r.fleets, t('pasteReport', {n: r.fleets.length}));
   if (r.kind === 'fleets') return takeFleets(r.fleets, r.fleets.length > 1 ? t('pasteFleets', {n: r.fleets.length}) : t('pasteFleet'));
+  if (r.kind === 'spy') {
+    if (!r.fleets.length) { setPasteHint(t(r.seen ? 'pasteSpyEmpty' : 'pasteSpyHidden'), 'err'); return; }
+    /* only defense in sight: count it, else the fleets would be worth nothing */
+    if (!r.fleets.some(function (f) { return Object.keys(f.ships).some(function (id) { return isShip(Number(id)); }); })) S.defense = true;
+    return takeFleets(r.fleets, r.fleets.length > 1 ? t('pasteSpies', {n: r.fleets.length}) : t('pasteSpy'));
+  }
   if (r.kind === 'empire') {
     var fleets = empireFleets(r.planets, r.flying, {moon: t('moon'), flying: t('flying')});
     if (!fleets.length) { setPasteHint(t('pasteEmpty'), 'err'); return; }

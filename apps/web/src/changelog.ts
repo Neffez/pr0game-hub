@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-22',
+    items: [
+      {
+        kind: 'new',
+        de: 'Flottenwert-Rechner: Spionageberichte lassen sich jetzt einfügen, einzeln oder die ganze Nachrichtenseite. Jedes Ziel wird eine Flotte mit Schiffen und Verteidigung.',
+        en: 'Fleet value calculator: spy reports can now be pasted, one or the whole messages page. Each target becomes a fleet with its ships and defense.',
+      },
+    ],
+  },
+  {
     date: '2026-12-21',
     items: [
       {

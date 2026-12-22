@@ -17,6 +17,7 @@ import {
   parseFleetLines,
   parsePaste,
   parseRate,
+  parseSpyFleets,
   relabelEmpireFleets,
   unitValue,
 } from '../src/fleetValue';
@@ -126,6 +127,31 @@ describe('fleet value', () => {
     expect(fleets[2].ships).toMatchObject({ 203: 13, 401: 36 });
   });
 
+  it('reads spy reports: one fleet per target with ships and defense, the newest report wins', () => {
+    const spy = (when: string, moon: boolean, body: string[]) => [
+      'Spionagebericht',
+      when,
+      `Spionagebericht vom ${moon ? 'Mond Trabant' : 'Planeten Heimat'} (Alpha) [1:234:5] am ${when}`,
+      'Rohstoffe', 'Metall', '1.000',
+      ...body,
+      'Die Wahrscheinlichkeit der Zerstörung der Spionagesonde beträgt: 3 %',
+    ];
+    const text = [
+      ...spy('21. Okt 2026, 12:00:30', false, ['Schiffe', 'Schlachtkreuzer', '130', 'Verteidigungsanlagen', 'Raketenwerfer', '1.200', 'Abfangrakete', '20']),
+      ...spy('20. Okt 2026, 12:00:30', false, ['Schiffe', 'Schlachtkreuzer', '5']),
+      ...spy('20. Okt 2026, 11:00:00', true, ['Schiffe', 'Verteidigungsanlagen']),
+    ].join('\n');
+    const r = parsePaste(text);
+    expect(r).toMatchObject({ kind: 'spy', reports: 3, seen: 3 });
+    if (r.kind !== 'spy') return;
+    expect(r.fleets).toEqual([{ name: 'Alpha [1:234:5]', side: null, ships: { 215: 130, 401: 1200, 502: 20 }, end: null }]);
+    expect(parseSpyFleets(spy('21. Okt 2026, 12:00:30', true, []).join('\n'))).toEqual({ fleets: [], reports: 1, seen: 0 });
+    const page = parsePaste(fixture('messages.txt'));
+    expect(page).toMatchObject({ kind: 'spy', fleets: [{ name: 'Alpha [1:234:5]', ships: { 202: 15, 204: 2 } }] });
+    const source = fromFleetPage(parseFleetPage(fixture('messages.html')));
+    expect(source).toMatchObject({ kind: 'spy', fleets: [{ name: 'Alpha [1:234:5]', ships: { 202: 15 } }] });
+  });
+
   it('relabels the fleets of an empire page in the current language', () => {
     const fleets = empireFleets(
       [{ name: 'Osirious', moon: true, coords: [1, 100, 12], ships: { 203: 1 } }, { name: 'Im Flug', moon: false, coords: [2, 1, 1], ships: { 203: 1 } }] as never,
@@ -233,5 +259,15 @@ describe('fleet value page', () => {
     (document.querySelector('#langSeg [data-lang="de"]') as HTMLButtonElement).click();
     expect((document.getElementById('rateM') as HTMLInputElement).value).toBe('2,48');
     expect(document.getElementById('overview')?.textContent).toContain('Gesamt');
+  });
+
+  it('takes a pasted spy report with only defense and counts the defense', () => {
+    const area = document.getElementById('pasteIn') as HTMLTextAreaElement;
+    area.value = ['Spionagebericht', 'Spionagebericht vom Mond Trabant (Beta) [2:3:4] am 21. Okt 2026, 12:00:30', 'Schiffe', 'Verteidigungsanlagen', 'Raketenwerfer', '100'].join('\n');
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(area.value).toBe('');
+    expect((document.getElementById('defenseIn') as HTMLInputElement).checked).toBe(true);
+    expect((document.getElementById('fleetName') as HTMLInputElement).value).toBe('Beta [2:3:4] (M)');
+    expect(document.getElementById('hero')?.textContent).toContain('80.645 DSE');
   });
 });

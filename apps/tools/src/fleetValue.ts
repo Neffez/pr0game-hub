@@ -1,8 +1,9 @@
 /* Fleet value calculator: the value of fleets in deuterium standard units (DSE) at a market rate, several fleets with
-   their losses, share link and the pasted pages (battle report, fleet blocks of a report or simulation, empire page,
-   marketplace, plain "name amount" lines). */
+   their losses, share link and the pasted pages (battle report, fleet blocks of a report or simulation, spy reports,
+   empire page, marketplace, plain "name amount" lines). */
 import { isCombatReportText, parseCombatReportText } from '@pr0hub/core/combat';
 import type { FleetPage } from '@pr0hub/core/fleetPages';
+import { parseSpyReportsText, spyValues, type SpyReportRecord } from '@pr0hub/core/spy';
 import { isMarketplaceText, parseEmpireText, parseMarketplaceText, type EmpireRecord } from '@pr0hub/core/messages';
 import { idByName, idByShortName } from '@pr0hub/core/tech';
 import { activeUnits, isUnitId, type UnitCatalog } from '@pr0hub/core/units';
@@ -133,6 +134,8 @@ export interface PastedPlanet {
 export type PasteResult =
   | { kind: 'report'; fleets: Fleet[]; simulation: boolean }
   | { kind: 'fleets'; fleets: Fleet[] }
+  /** fleets: one per spy report that shows ships or defense; seen: reports that show either section at all */
+  | { kind: 'spy'; fleets: Fleet[]; reports: number; seen: number }
   | { kind: 'empire'; planets: PastedPlanet[]; flying: Amounts }
   /** exact: the marketplace's reference rate (page source), else estimated from the offers */
   | { kind: 'market'; rate: Partial<Rate>; exact: boolean }
@@ -251,6 +254,35 @@ function empirePlanets(empire: EmpireRecord, units: UnitCatalog): PastedPlanet[]
   }));
 }
 
+/**
+ * Spy reports of a pasted text (one report or the messages page): one fleet per target with its ships and defense,
+ * named "player [g:s:p]" ("(M)" for a moon, as the battle report writes it). The newest report of a target wins;
+ * reports without a visible fleet or defense section are left out. Null without any spy report.
+ */
+export function parseSpyFleets(text: string, units: UnitCatalog = activeUnits()): { fleets: Fleet[]; reports: number; seen: number } | null {
+  const reports = parseSpyReportsText(text);
+  if (!reports.length) return null;
+  const done = new Set<string>();
+  const fleets: Fleet[] = [];
+  let seen = 0;
+  for (const r of reports) {
+    if (r.sections[200] == null && r.sections[400] == null) continue;
+    seen++;
+    const key = `${r.coords.g}:${r.coords.s}:${r.coords.p}:${r.planetType}`;
+    if (done.has(key)) continue;
+    done.add(key);
+    const ships = units200to599(spyValues({ sections: { 200: r.sections[200] ?? {}, 400: r.sections[400] ?? {} } }), units);
+    if (Object.keys(ships).length) fleets.push({ ...emptyFleet(spyFleetName(r)), ships });
+  }
+  return { fleets: fleets.slice(0, MAX_FLEETS), reports: reports.length, seen };
+}
+
+function spyFleetName(r: SpyReportRecord): string {
+  const where = `[${r.coords.g}:${r.coords.s}:${r.coords.p}]${r.planetType === 'moon' ? ' (M)' : ''}`;
+  const who = (r.playerName || r.planetName).slice(0, MAX_NAME - where.length - 1);
+  return who ? `${who} ${where}` : where;
+}
+
 /** Page source rather than copied text (read by `@pr0hub/core/fleetPages`, loaded on demand). */
 export function isPageSource(text: string): boolean {
   return /<(html|body|div|table|tr)[\s>]/i.test(text.slice(0, 20000));
@@ -293,6 +325,8 @@ export function parsePaste(text: string, units: UnitCatalog = activeUnits()): Pa
       return { kind: 'report', fleets, simulation: fleets.every((f) => SIM_NAME_RE.test(f.name)) };
     }
   }
+  const spy = parseSpyFleets(text, units);
+  if (spy) return { kind: 'spy', ...spy };
   const empire = parseEmpireFleets(text, units);
   if (empire) return { kind: 'empire', ...empire };
   if (isMarketplaceText(text)) {
