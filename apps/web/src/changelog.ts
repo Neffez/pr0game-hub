@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-24',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Flotten: Haltende Flotten werden beim Synchronisieren der Übersicht jetzt als haltend erkannt, nicht mehr als Rückflug.',
+        en: 'Fleets: fleets holding at a planet are now recognised as holding when the overview is synced, no longer as returning.',
+      },
+    ],
+  },
+  {
     date: '2026-12-23',
     items: [
       {

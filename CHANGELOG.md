@@ -2,6 +2,12 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-24
+
+- Parser: fleets holding at a planet are read as holding from the page source of the overview, not as returning. The
+  game gives both the same colour class (`colorMissionReturn…`), so the event sentence now decides first. Copied text
+  was right already.
+
 ## 2026-12-23
 
 - Tools index: new card "Game Demo" next to the hub, linking to a demo of the game with the Eclipse theme, flight

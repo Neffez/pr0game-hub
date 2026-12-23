@@ -80,7 +80,7 @@ function amounts(list: string): Record<number, number> {
   return out;
 }
 
-/** The event sentence without times; mission id and return flag override what the text says (HTML classes). */
+/** The event sentence without times; the mission id (HTML class) overrides the text, the return flag counts when the text does not tell the phase. */
 export function parseFleetSentence(text: string, seconds: number, clock: string | null = null, hint: { mission?: number | null; returning?: boolean } = {}): FleetMovement | null {
   const s = text.replace(/\s+/g, ' ').trim();
   const bodies = [...s.matchAll(BODY_RE)].map((m) => body(m[1], m[2], m[0].slice(m[0].lastIndexOf('['))));
@@ -96,8 +96,10 @@ export function parseFleetSentence(text: string, seconds: number, clock: string 
       if (n != null) resources[id] = n;
     }
   }
-  const phase: FleetMovement['phase'] =
-    hint.returning || /\b(?:kehrt|zurück|returns?|returning)\b/i.test(s) ? 'return' : /\b(?:im Orbit|hält|holds?|orbit)\b/i.test(s) ? 'hold' : 'out';
+  // the sentence first: the game gives a holding fleet the return colour class as well
+  const phase: FleetMovement['phase'] = /\b(?:kehrt|zurück|returns?|returning)\b/i.test(s)
+    ? 'return'
+    : /\b(?:im Orbit|hält|holds?|orbit)\b/i.test(s) ? 'hold' : hint.returning ? 'return' : 'out';
   return {
     owner,
     player: s.match(/(?:des Spielers|vom Spieler|of player|from player)\s+(.+?)(?:\s+\[(?:PN|PM)\])?\s+(?:vom|von|from)\s/i)?.[1] ?? null,
