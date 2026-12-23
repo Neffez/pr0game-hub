@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-23',
+    items: [
+      {
+        kind: 'new',
+        de: 'Tools-Startseite: neue Karte „Spiel-Demo“. Dort lassen sich das Theme Eclipse, Fluganimationen und die Sonnensystem-Ansicht in einem schnellen Universum ausprobieren.',
+        en: 'Tools start page: new card "Game Demo" to try the Eclipse theme, flight animations and the solar system view in a fast universe.',
+      },
+    ],
+  },
+  {
     date: '2026-12-22',
     items: [
       {

@@ -2,6 +2,11 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-23
+
+- Tools index: new card "Game Demo" next to the hub, linking to a demo of the game with the Eclipse theme, flight
+  animations and the solar system view in a fast universe.
+
 ## 2026-12-22
 
 - Activity log: debris fields (new, grown, reduced, cleared) show their time to the second, the other entries
