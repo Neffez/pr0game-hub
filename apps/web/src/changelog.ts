@@ -19,6 +19,21 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-24',
     items: [
       {
+        kind: 'new',
+        de: 'Galaxie: Auch die neue Ansicht „Sonnensystem“ des Spiels lässt sich synchronisieren. Zeigt sie nicht alles (z. B. am Handy), bittet der Hub, im Spiel auf „Liste“ umzuschalten.',
+        en: 'Galaxy: the new "Solar system" view of the game can be synced as well. If it does not show everything (e.g. on phones), the hub asks you to switch to "List" in the game.',
+      },
+      {
+        kind: 'new',
+        de: 'Galaxie als reiner Text: Galaxie und System werden aus der Seite übernommen, wenn der Browser sie mitkopiert hat. Eintippen ist dann nicht mehr nötig.',
+        en: 'Galaxy as plain text: galaxy and system are taken from the page if the browser copied them, so there is no need to type them.',
+      },
+      {
+        kind: 'fix',
+        de: 'Galaxie als reiner Text: Trümmerfelder mit „Mio“ und „Mrd“, zerstörte Planeten und die Piratenbasis werden richtig gelesen, auch von der englischen Seite und in schmalen Fenstern.',
+        en: 'Galaxy as plain text: debris fields with "Mio" and "Mrd", destroyed planets and the pirate base are read correctly, also from the English page and in narrow windows.',
+      },
+      {
         kind: 'fix',
         de: 'Flotten: Haltende Flotten werden beim Synchronisieren der Übersicht jetzt als haltend erkannt, nicht mehr als Rückflug.',
         en: 'Fleets: fleets holding at a planet are now recognised as holding when the overview is synced, no longer as returning.',

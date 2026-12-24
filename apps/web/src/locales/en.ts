@@ -2313,6 +2313,7 @@ const en: typeof de = {
       stats_category_unknown: 'Statistics category not detected – please select it.',
       galaxy_position_missing: 'Galaxy detected, but galaxy/system are missing: please enter them as galaxy:system (e.g. 1:234).',
       plaintext_players_by_name: 'Plain text: players are matched by name (no IDs).',
+      galaxy_needs_list: 'Galaxy in the "Solar system" view: not everything can be read from it. Please switch to "List" at the top of the page in the game and copy the page again.',
       galaxy_needs_html: 'Please paste the galaxy view as HTML/page source (plain text has no coordinates).',
       stats_not_saved: 'Statistics without category or date were not saved.',
       battle_report_no_id: 'Battle report without report ID and without target coordinates – not archived.',

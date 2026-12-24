@@ -1,0 +1,80 @@
+Serverzeit : Dez Do 24 15:34:01
+Galaxy
+1
+System
+50
+Liste
+Sonnensystem
+Arrakis (29 min)
+Andromeda
+[MSU]
+99901
+Tatooine (*)
+Kepler
+[MSU]
+Mond12,3 k6782
+Magrathea (*)
+Vega
+(i)
+Mond1.000 k99,9 k31,3 Mio500 k4
+Kolonie (*)
+Kepler
+[MSU]
+Mond99,9 Mio88,8 Mio5
+Terra Nova (*)
+Vega
+(i)
+Mond
+123 Mio
+45,6 Mio
+6
+Außenposten (29 min)
+Andromeda
+[MSU]
+999 Mio999 Mio7
+Heimat (*)
+admin
+Mond1,3 Mrd99,9 Mio8
+Bergbau 7 (*)
+Kepler
+[MSU]
+Mond50 k50 k9
+Caladan (29 min)
+Vega
+(i)
+07,5 Mio10
+Elysium (*)
+Andromeda
+[MSU]
+Mond33,3 Mio22,2 Mio11
+Hoth (*)
+Kepler
+[MSU]
+Mond5 k5 k12
+Kamino (29 min)
+Vega
+(i)
+77,7 Mio66,6 Mio13
+Endor (*)
+Andromeda
+[MSU]
+Mond100 k014
+Neue Heimat Orion 77 (*)
+Kepler
+[MSU]
+Mond
+99,9 Mio
+99,9 Mio
+15
++
+−
+Die unendlichen Weiten des Universums
+Handelszone
+Piratenbasis
+
+99,9 Mio55,5 Mio
+
+(15 Planeten besiedelt)
+Legende
+0
+

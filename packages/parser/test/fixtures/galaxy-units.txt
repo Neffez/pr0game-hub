@@ -1,0 +1,138 @@
+Serverzeit : Dez Do 24 15:33:55
+Galaxy
+1
+System
+50
+ 
+Liste
+Sonnensystem
+Pos
+Planet
+Mond
+Trümmerfeld
+Spieler (Status) [Allianz]
+Aktion
+1
+Arrakis (28 min)
+
+999 / 0
+Andromeda
+[MSU]
+
+2
+Tatooine (*)
+Mond
+
+12,3 k / 678
+Kepler
+[MSU]
+
+3
+Magrathea (*)
+Mond
+
+1.000 k / 99,9 k
+Vega
+(i)
+
+4
+Zerstörter Planet
+
+1,3 Mio / 500 k
+5
+Kolonie (*)
+Mond
+
+99,9 Mio / 88,8 Mio
+Kepler
+[MSU]
+
+6
+Terra Nova (*)
+Mond
+
+123 Mio / 45,6 Mio
+Vega
+(i)
+
+7
+Außenposten (28 min)
+
+999 Mio / 999 Mio
+Andromeda
+[MSU]
+
+8
+Heimat (*)
+Mond
+
+1,3 Mrd / 99,9 Mio
+admin
+-
+9
+Bergbau 7 (*)
+Mond
+
+50 k / 50 k
+Kepler
+[MSU]
+
+10
+Caladan (28 min)
+
+0 / 7,5 Mio
+Vega
+(i)
+
+11
+Elysium (*)
+Mond
+
+33,3 Mio / 22,2 Mio
+Andromeda
+[MSU]
+
+12
+Hoth (*)
+Mond
+
+5 k / 5 k
+Kepler
+[MSU]
+
+13
+Kamino (28 min)
+
+77,7 Mio / 66,6 Mio
+Vega
+(i)
+
+14
+Endor (*)
+Mond
+
+100 k / 0
+Andromeda
+[MSU]
+
+15
+Neue Heimat Orion 77 (*)
+Mond
+
+99,9 Mio / 99,9 Mio
+Kepler
+[MSU]
+
+16
+Die unendlichen Weiten des Universums
+17
+Handelszone
+18
+Piratenbasis
+
+99,9 Mio / 55,5 Mio
+
+(15 Planeten besiedelt)
+Legende
+0
+

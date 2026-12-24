@@ -1,7 +1,7 @@
 import type { Cheerio, CheerioAPI } from 'cheerio';
 import type { AnyNode } from 'domhandler';
 import type { GalaxyRecord, GalaxyRow, PlayerStatus } from '../types.js';
-import { parseNumber } from '../util.js';
+import { SHORT_AMOUNT, parseNumber } from '../util.js';
 import { pageTime } from './empire.js';
 import { parseServerClock } from './overview.js';
 import { STATUS_LETTERS, statusFromSpans } from './stats.js';
@@ -21,14 +21,35 @@ function moonDiameterOf(tooltip: string | undefined): number | null {
   return m ? parseNumber(m[1]) || null : null;
 }
 
+const LIST_ROWS = '.galaxy-grid-row[data-info^="p_"]';
+/** Positions of the solar system view. The game draws it in the browser from the list, the page source has none. */
+const MAP_BODIES = '#galaxy_orbit .orbit-body[data-planet]';
+
 export function isGalaxyHtml($: CheerioAPI): boolean {
-  return $('.galaxy-grid-row[data-info^="p_"]').length > 0;
+  return $(LIST_ROWS).length > 0 || isGalaxyMapHtml($);
+}
+
+/** The galaxy copied in the solar system view: the hidden list is not part of the copy. */
+function isGalaxyMapHtml($: CheerioAPI): boolean {
+  return $(LIST_ROWS).length === 0 && $(MAP_BODIES).length > 0;
+}
+
+/**
+ * A copied solar system view that does not show everything: narrow screens hide the players, and a selection may hold
+ * only some positions. Read anyway, planets would seem to be gone.
+ */
+export function isGalaxyMapIncomplete($: CheerioAPI): boolean {
+  if (!isGalaxyMapHtml($)) return false;
+  const bodies = $(MAP_BODIES);
+  if (bodies.length < (parseNumber($('#galaxy_orbit').attr('data-max-planets')) ?? 0)) return true;
+  return bodies.toArray().some((el) => $(el).find('.orbit-planet').length > 0 && $(el).find('span[playerid]').length === 0);
 }
 
 /** `url`, then `system` (user input) are the fallback for galaxy/system when the inputs are not part of the copied HTML. */
 export function parseGalaxyHtml($: CheerioAPI, url?: string, system?: { g: number; s: number } | null): GalaxyRecord | null {
-  let g = parseNumber($('input[name=galaxy]').attr('value'));
-  let s = parseNumber($('input[name=system]').attr('value'));
+  const map = isGalaxyMapHtml($) ? $('#galaxy_orbit').first() : null;
+  let g = parseNumber(map?.attr('data-galaxy') ?? $('input[name=galaxy]').attr('value'));
+  let s = parseNumber(map?.attr('data-system') ?? $('input[name=system]').attr('value'));
   if (g == null || s == null) {
     const key = $.html().match(/galakey\s*=\s*"(\d+):(\d+)"/);
     if (key) [g, s] = [Number(key[1]), Number(key[2])];
@@ -46,33 +67,34 @@ export function parseGalaxyHtml($: CheerioAPI, url?: string, system?: { g: numbe
   if (g == null || s == null) return null;
 
   const rows: GalaxyRow[] = [];
-  $('.galaxy-grid-row[data-info^="p_"]').each((_, el) => {
+  $(map ? MAP_BODIES : LIST_ROWS).each((_, el) => {
     const row = $(el);
-    const position = Number((row.attr('data-info') ?? '').slice(2));
+    const position = Number(map ? row.attr('data-planet') : (row.attr('data-info') ?? '').slice(2));
     const player = row.find('span[playerid]').first();
-    const destroyed = row.hasClass('empty') && row.find('.span2').text().trim().length > 0;
+    const destroyed = map ? row.find('.orbit-destroyed').length > 0 : row.hasClass('empty') && row.find('.span2').text().trim().length > 0;
+    const debris = parseDebris(row.find(map ? '.orbit-debris' : '.galaxy-debris'), map ? row.find('.orbit-debris-text span') : null);
     if (!player.length && !destroyed) {
-      const debris = parseDebris(row.find('.galaxy-debris'));
       if (debris) rows.push(emptyRow(position, debris));
       return;
     }
     const status = statusFromSpans($, row);
     const ally = row.find('a[allyid]').first();
-    const planetLink = row.find('.galaxy-planet a').first();
-    const moonImg = row.find('.galaxy-moon img').first();
+    const planetLink = row.find(map ? '.orbit-planet' : '.galaxy-planet a').first();
+    const moonImg = row.find(map ? '.orbit-moon img' : '.galaxy-moon img').first();
+    const moonTooltip = map ? row.find('.orbit-moon') : row.find('.galaxy-moon [data-tooltip-content]');
     rows.push({
       position,
       planetName: destroyed ? '' : planetLink.text().replace(ACTIVITY_RE, '').trim(),
       moon: moonImg.length > 0,
       moonName: moonImg.attr('alt')?.trim() || null,
-      moonDiameter: moonImg.length > 0 ? moonDiameterOf(row.find('.galaxy-moon [data-tooltip-content]').first().attr('data-tooltip-content')) : null,
+      moonDiameter: moonImg.length > 0 ? moonDiameterOf(moonTooltip.first().attr('data-tooltip-content')) : null,
       destroyed,
       playerId: parseNumber(player.attr('playerid')),
       playerName: player.text().trim() || null,
       status,
       allyId: parseNumber(ally.attr('allyid')),
       allyTag: ally.length ? ally.text().trim().replace(/^\[|\]$/g, '') : null,
-      debris: parseDebris(row.find('.galaxy-debris')),
+      debris,
       activity: destroyed ? null : activityOf(planetLink.text().trim()),
     });
   });
@@ -80,9 +102,28 @@ export function parseGalaxyHtml($: CheerioAPI, url?: string, system?: { g: numbe
   return { kind: 'galaxy', g, s, rows, pageTime: pageTime($) ?? parseServerClock($.root().text()) };
 }
 
-/** Copied galaxy view: the column header "Spieler (Status) [Allianz]" is part of the text. */
+/** Copied galaxy view: the column header "Spieler (Status) [Allianz]" is part of the text (some themes show capitals). */
 export function isGalaxyText(text: string): boolean {
-  return /^(?:Spieler|Player) \(Status\) \[(?:Allianz|Alliance)\]$/m.test(text);
+  return /^(?:Spieler|Player) \((?:Status|State)\) \[(?:Allianz|Alliance)\]$/im.test(text);
+}
+
+/**
+ * Text copied in the solar system view: the buttons "List" and "Solar system", but no table. A table without its header
+ * starts with the number of the first position there, the map with the name of a planet.
+ */
+export function isGalaxyMapText(text: string): boolean {
+  return !isGalaxyText(text) && /^(?:Liste\s+Sonnensystem|List\s+Solar system)$(?!(?:\s+System \d+:\d+)?\s+1$)/im.test(text);
+}
+
+/**
+ * The system in the copied header above the table: the heading "System 1:50" (for screen readers), or the values of the
+ * two fields, which only some browsers copy ("Galaxy", "1", "System", "50"). Null when it is not there.
+ */
+export function galaxySystemOfText(text: string): { g: number; s: number } | null {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const head = lines.slice(0, Math.max(0, lines.findIndex((l) => isGalaxyText(l)))).join('\n');
+  const m = head.match(/^System (\d{1,2}):(\d{1,3})$/im) ?? head.match(/^(?:Galaxy|Galaxie)\n(\d{1,2})\nSystem\n(\d{1,3})$/im);
+  return m ? { g: Number(m[1]), s: Number(m[2]) } : null;
 }
 
 /** "g:s" (or "g:s:p") typed by the user. */
@@ -91,19 +132,22 @@ export function parseSystem(raw: string | null | undefined): { g: number; s: num
   return m ? { g: Number(m[1]), s: Number(m[2]) } : null;
 }
 
-const DEBRIS_RE = /^([\d.,]+\s*[KMB]?)\s*\/\s*([\d.,]+\s*[KMB]?)$/i;
-const DESTROYED_RE = /^(?:Planet zerstört|Planet destroyed)$/i;
+const AMOUNT_RE = new RegExp(`^${SHORT_AMOUNT}$`, 'i');
+const DEBRIS_RE = new RegExp(`^(${SHORT_AMOUNT})\\s*/\\s*(${SHORT_AMOUNT})$`, 'i');
+const DESTROYED_RE = /^(?:Zerstörter Planet|Planet zerstört|Planet destroyed)$/i;
 /** Expedition (16) and trade zone (17) rows below the planets. */
 const SPECIAL_RE = /unendlichen Weiten|Handelszone|infinite|endless|trad(?:e|ing) zone/i;
+/** The pirate base (18), the only one of these rows with a debris field; it has no player. */
+const PIRATE_BASE_RE = /^(?:Piratenbasis|Pirate base)$/i;
 const STATUS_RE = /^\(([A-Za-z ]+)\)$/;
 
 /**
- * Plain-text galaxy view. The galaxy/system inputs are not part of a copy, so `system` comes from the user.
+ * Plain-text galaxy view. `system` is read from the header (galaxySystemOfText) or comes from the user.
  * One line per cell, a row starts with its position: planet name (with activity), moon name, debris,
  * player, "(status)", "[ally]". The player has no id, the hub matches the name.
  */
 export function parseGalaxyText(text: string, system: { g: number; s: number }): GalaxyRecord | null {
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const lines = joinDebrisLines(text.split('\n').map((l) => l.trim()).filter(Boolean));
   const start = lines.findIndex((l) => isGalaxyText(l));
   if (start < 0) return null;
 
@@ -112,7 +156,7 @@ export function parseGalaxyText(text: string, system: { g: number; s: number }):
   const cells: string[][] = [];
   let complete = false;
   for (const line of lines.slice(start + 1)) {
-    if (/Planeten besiedelt|planets colonized|^Legende$|^Legend$/i.test(line)) {
+    if (/Planeten besiedelt|planets colonized|populated planets|^Legende$|^Legend$/i.test(line)) {
       complete = true;
       break;
     }
@@ -138,6 +182,7 @@ export function parseGalaxyText(text: string, system: { g: number; s: number }):
     const dm = debrisIdx >= 0 ? rest[debrisIdx].match(DEBRIS_RE) : null;
     const debris = dm ? { metal: dm[1].replace(/\s/g, ''), crystal: dm[2].replace(/\s/g, '') } : null;
     if (debrisIdx >= 0) rest = rest.filter((_, j) => j !== debrisIdx);
+    if (rest.length === 1 && PIRATE_BASE_RE.test(rest[0])) return;
 
     if (rest.length && DESTROYED_RE.test(rest[0])) {
       rows.push({ ...emptyRow(position, debris), destroyed: true, moon: false, moonName: null });
@@ -171,6 +216,21 @@ export function parseGalaxyText(text: string, system: { g: number; s: number }):
   return { ...base, rows: rows.filter((r) => r.position <= lastPosition), lastPosition };
 }
 
+/**
+ * Narrow layouts put a debris field on lines of its own ("999", "/", "0"): joined again to "999 / 0". Before the rows
+ * are split, because an amount may look like the number of the next position.
+ */
+function joinDebrisLines(lines: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i + 1] === '/' && AMOUNT_RE.test(lines[i]) && AMOUNT_RE.test(lines[i + 2] ?? '')) {
+      out.push(`${lines[i]} / ${lines[i + 2]}`);
+      i += 2;
+    } else out.push(lines[i]);
+  }
+  return out;
+}
+
 function emptyRow(position: number, debris: GalaxyRow['debris']): GalaxyRow {
   return {
     position, planetName: '', moon: false, destroyed: false, playerId: null, playerName: null,
@@ -180,13 +240,15 @@ function emptyRow(position: number, debris: GalaxyRow['debris']): GalaxyRow {
 
 /**
  * Debris of a galaxy row: exact amounts from the tooltip ("Metall: 0 / Kristall: 3.000"),
- * otherwise the abbreviated cell text ("0 / 3 k").
+ * otherwise the abbreviated cell text ("0 / 3 k"). `amounts`: the two texts of the solar system view, where the cell
+ * is the link itself.
  */
-function parseDebris(cell: Cheerio<AnyNode>): GalaxyRow['debris'] {
-  const tooltip = cell.find('[data-tooltip-content]').first().attr('data-tooltip-content') ?? '';
+function parseDebris(cell: Cheerio<AnyNode>, amounts: Cheerio<AnyNode> | null): GalaxyRow['debris'] {
+  const tooltip = (amounts ? cell : cell.find('[data-tooltip-content]')).first().attr('data-tooltip-content') ?? '';
   const metal = tooltip.match(/(?:Metall|Metal):\s*<\/td>\s*<td>\s*([\d.,]+)/i);
   const crystal = tooltip.match(/(?:Kristall|Crystal):\s*<\/td>\s*<td>\s*([\d.,]+)/i);
   if (metal && crystal) return { metal: metal[1], crystal: crystal[1] };
-  const m = cell.text().match(/([\d.,]+\s*[KMB]?)\s*\/\s*([\d.,]+\s*[KMB]?)/i);
+  const text = amounts ? `${amounts.eq(0).text()} / ${amounts.eq(1).text()}` : cell.text();
+  const m = text.match(new RegExp(`(${SHORT_AMOUNT})\\s*/\\s*(${SHORT_AMOUNT})`, 'i'));
   return m ? { metal: m[1].replace(/\s/g, ''), crystal: m[2].replace(/\s/g, '') } : null;
 }

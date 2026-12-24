@@ -2,7 +2,9 @@ import * as cheerio from 'cheerio';
 import { isBuildingsHtml, isResearchHtml, parseBuildingsHtml, parseResearchHtml } from './parsers/buildings.js';
 import { isShipyardHtml, parseShipyardHtml } from './parsers/shipyard.js';
 import { isEmpireHtml, isEmpireText, parseEmpireHtml, parseEmpireText } from './parsers/empire.js';
-import { isGalaxyHtml, isGalaxyText, parseGalaxyHtml, parseGalaxyText, parseSystem } from './parsers/galaxy.js';
+import {
+  galaxySystemOfText, isGalaxyHtml, isGalaxyMapIncomplete, isGalaxyMapText, isGalaxyText, parseGalaxyHtml, parseGalaxyText, parseSystem,
+} from './parsers/galaxy.js';
 import { looksLikeUniverseJson, parseUniverseJson } from './parsers/universeJson.js';
 import { isMessagesHtml, parseMessagesHtml, parseMessagesText } from './parsers/messages.js';
 import { isFleetsText, isPhalanxText, parseFleetsHtml, parseFleetsText } from './parsers/fleets.js';
@@ -83,7 +85,7 @@ function parse(input: ParseInput): ParseResult {
 
   if ($) {
     const res = parseHtml($, htmlText, input, warnings);
-    if (res.records.length || !text) {
+    if (res.records.length || !text || warnings.includes('galaxy_needs_list')) {
       if (takeUnknownUnits().length) warnings.push('unknown_unit');
       return { ...res, lang, source: 'html', warnings };
     }
@@ -147,7 +149,7 @@ function parseHtml($: cheerio.CheerioAPI, htmlText: string, input: ParseInput, w
   const statsForm = $('select#who').length > 0 && $('select#type').length > 0;
   if (
     page === 'statistics' ||
-    (!page && (statsForm || $('a[onclick*="Dialog.Playercard"]').length > 0) && $('.galaxy-grid-row').length === 0 && !isMessagesHtml($) && !isOverviewHtml($))
+    (!page && (statsForm || $('a[onclick*="Dialog.Playercard"]').length > 0) && $('.galaxy-grid-row').length === 0 && !isGalaxyHtml($) && !isMessagesHtml($) && !isOverviewHtml($))
   ) {
     const r = parseStatsHtml($);
     if (r) {
@@ -157,6 +159,10 @@ function parseHtml($: cheerio.CheerioAPI, htmlText: string, input: ParseInput, w
       }
       return { pageType: 'stats', records: [r] };
     }
+  }
+  if (isGalaxyMapIncomplete($)) {
+    warnings.push('galaxy_needs_list');
+    return { pageType: 'galaxy', records: [] };
   }
   if (page === 'galaxy' || isGalaxyHtml($)) {
     const r = parseGalaxyHtml($, url, parseSystem(input.system));
@@ -232,10 +238,14 @@ function parseText(text: string, input: ParseInput, warnings: string[]): { pageT
   const msgs = parseMessagesText(text);
   if (msgs.length) return { pageType: 'messages', records: msgs };
   if (isGalaxyText(text)) {
-    const system = parseSystem(input.system);
+    const system = galaxySystemOfText(text) ?? parseSystem(input.system);
     const r = system ? parseGalaxyText(text, system) : null;
     if (r) return { pageType: 'galaxy', records: [r] };
     warnings.push('galaxy_position_missing');
+    return { pageType: 'galaxy', records: [] };
+  }
+  if (isGalaxyMapText(text)) {
+    warnings.push('galaxy_needs_list');
     return { pageType: 'galaxy', records: [] };
   }
   if (/(Sonnensystem|Solar system)/.test(text)) {

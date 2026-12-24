@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
+import * as cheerio from 'cheerio';
 import { describe, expect, it } from 'vitest';
-import { computeDeck, DEFAULT_DECK, estimateMarketRate, isPhalanxText, localToEpoch, nearestClock, parseFleetsText, parsePage, phalanxPosition, type DeckEvent } from '../src/index.js';
+import { computeDeck, debrisAmount, DEFAULT_DECK, estimateMarketRate, isPhalanxText, localToEpoch, nearestClock, parseFleetsText, parsePage, phalanxPosition, type DeckEvent } from '../src/index.js';
 import { attackedFleet, isCombatSimulation, parseCombatReportText, parseRecycleReportsText } from '../src/combat.js';
 import { elementPoints, idByName, idByShortName, sectionPoints } from '../src/tech.js';
 import { _internal } from '../src/parsers/messages.js';
@@ -734,6 +735,83 @@ describe('galaxy + empire', () => {
       { position: 2, destroyed: true, playerName: null, debris: { metal: '3K', crystal: '1K' } },
       { position: 3, destroyed: false, playerName: null, debris: { metal: '0', crystal: '5K' } },
     ]);
+  });
+
+  describe('galaxy with German units, pirate base and solar system view', () => {
+    const map = fixture('galaxy-map.html');
+    const readable = (rows: any[]) => rows.map((r) => [r.position, r.planetName, r.moon, r.destroyed, r.playerName, r.allyTag, r.status]);
+
+    it('reads text with German units, destroyed planet and pirate base, the system from its header', () => {
+      const res = parsePage({ text: fixture('galaxy-units.txt') });
+      expect(res).toMatchObject({ pageType: 'galaxy', source: 'text', warnings: [] });
+      const rec = res.records[0] as any;
+      expect(rec).toMatchObject({ g: 1, s: 50 });
+      expect(rec.rows).toHaveLength(15); // not the pirate base (18), which has a debris field as well
+      expect(rec.rows.filter((r: any) => r.moon)).toHaveLength(10);
+      expect(rec.rows.map((r: any) => [debrisAmount(r.debris.metal), debrisAmount(r.debris.crystal)])).toEqual([
+        [999, 0], [12300, 678], [1e6, 99900], [1.3e6, 5e5], [99.9e6, 88.8e6], [123e6, 45.6e6], [999e6, 999e6], [1.3e9, 99.9e6],
+        [5e4, 5e4], [0, 7.5e6], [33.3e6, 22.2e6], [5000, 5000], [77.7e6, 66.6e6], [1e5, 0], [99.9e6, 99.9e6],
+      ]);
+      expect(rec.rows[3]).toMatchObject({ position: 4, destroyed: true, planetName: '', playerName: null });
+      expect(rec.rows[6]).toMatchObject({ position: 7, planetName: 'Außenposten', moon: false, playerName: 'Andromeda', allyTag: 'MSU' });
+    });
+
+    it('reads debris fields on lines of their own, also when an amount looks like the next position', () => {
+      const phone = parsePage({ text: fixture('galaxy-phone.txt') }).records[0] as any;
+      const wide = parsePage({ text: fixture('galaxy-units.txt') }).records[0] as any;
+      expect(readable(phone.rows)).toEqual(readable(wide.rows));
+      expect(phone.rows.map((r: any) => r.debris)).toEqual(wide.rows.map((r: any) => r.debris));
+      const text = ['Spieler (Status) [Allianz]', '1', 'Heimat', '1', '/', '2', 'Alpha', '2', '3', '/', '3', '3', 'Legende'].join('\n');
+      expect((parsePage({ text, system: '1:2' }).records[0] as any).rows).toMatchObject([
+        { position: 1, planetName: 'Heimat', playerName: 'Alpha', debris: { metal: '1', crystal: '2' } },
+        { position: 2, playerName: null, debris: { metal: '3', crystal: '3' } },
+      ]);
+    });
+
+    it('takes the system from the heading or the copied fields before the one typed, never from the table', () => {
+      const table = ['Player (State) [Alliance]', '1', 'Home', 'System 9:99', 'Alpha', '2', '(1 populated planets)'].join('\n');
+      const at = (head: string, system?: string) => parsePage({ text: `${head}\n${table}`, system }).records[0] as any;
+      expect(at('Galaxy\n1\nSystem\n50\nPos.')).toMatchObject({ g: 1, s: 50 });
+      expect(at('GALAXY\nSYSTEM\nList\nSolar system\nSystem 2:77\nPos.', '1:50')).toMatchObject({ g: 2, s: 77 });
+      expect(at('Galaxy\nSystem\nPos.', '3:4')).toMatchObject({ g: 3, s: 4 });
+      expect(at('Galaxy\nSystem\nPos.')).toBeUndefined();
+      expect(at('Pos.', '3:4').rows).toMatchObject([{ position: 1, planetName: 'Home', moon: true, moonName: 'System 9:99', playerName: 'Alpha' }]);
+      expect(at('Pos.', '3:4')).not.toHaveProperty('lastPosition');
+    });
+
+    it('reads the solar system view like the list', () => {
+      const res = parsePage({ html: map });
+      expect(res).toMatchObject({ pageType: 'galaxy', source: 'html', warnings: [] });
+      const rec = res.records[0] as any;
+      expect(rec).toMatchObject({ g: 1, s: 50 });
+      expect(rec.pageTime).toMatch(/-12-24 18:20:32$/);
+      expect(readable(rec.rows)).toEqual(readable((parsePage({ text: fixture('galaxy-units.txt') }).records[0] as any).rows));
+      expect(rec.rows[2]).toMatchObject({ playerId: 4, playerName: 'Vega', status: ['inactive'], moonName: 'Mond', activity: 0, debris: { metal: '999.999' } });
+      expect(rec.rows[2].moonDiameter).toBeGreaterThan(0);
+      expect(rec.rows[3]).toMatchObject({ position: 4, destroyed: true });
+      // without the tooltips the short amounts next to the debris fields count
+      const short = (parsePage({ html: map.replace(/ data-tooltip-content="[^"]*"/g, '') }).records[0] as any).rows;
+      expect(short[4].debris).toEqual({ metal: '99,9Mio', crystal: '88,8Mio' });
+    });
+
+    it('asks for the list when the solar system view does not show everything', () => {
+      const asks = { pageType: 'galaxy', records: [], warnings: ['galaxy_needs_list'] };
+      const $ = cheerio.load(map);
+      $('.orbit-player').remove(); // phones
+      expect(parsePage({ html: $.html() })).toMatchObject(asks);
+      expect(parsePage({ html: $.html(), text: fixture('galaxy-map.txt') })).toMatchObject(asks);
+      const part = cheerio.load(map);
+      part('.orbit-body').last().remove(); // a selection of a part
+      expect(parsePage({ html: part.html() })).toMatchObject(asks);
+      expect(parsePage({ text: fixture('galaxy-map.txt') })).toMatchObject(asks);
+    });
+
+    it('knows the units of the game', () => {
+      expect(['12,3 k', '1.5 M', '2 Mio', '1,7B', '3 Mrd', '1,2 Bio', '4 T', '1.234', '0'].map(debrisAmount))
+        .toEqual([12300, 1.5e6, 2e6, 1.7e9, 3e9, 1.2e12, 4e12, 1234, 0]);
+      // thousands before a unit
+      expect(['1.000 k', '1,000 K', '133.504 M'].map(debrisAmount)).toEqual([1e6, 1e6, 133.504e9]);
+    });
   });
 
   it('parses universe.json exports', () => {

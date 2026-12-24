@@ -2315,6 +2315,7 @@ const de = {
       stats_category_unknown: 'Statistik-Kategorie nicht erkannt – bitte auswählen.',
       galaxy_position_missing: 'Galaxie erkannt, aber Galaxie/System fehlen: bitte als Galaxie:System eintragen (z. B. 1:234).',
       plaintext_players_by_name: 'Plaintext: Spieler werden über den Namen zugeordnet (keine IDs).',
+      galaxy_needs_list: 'Galaxie in der Ansicht „Sonnensystem“: Daraus lässt sich nicht alles lesen. Bitte im Spiel oben auf „Liste“ umschalten und die Seite noch einmal kopieren.',
       galaxy_needs_html: 'Galaxieansicht bitte als HTML/Quelltext einfügen (Plaintext enthält keine Koordinaten).',
       stats_not_saved: 'Statistik ohne Kategorie oder Datum wurde nicht gespeichert.',
       battle_report_no_id: 'Kampfbericht ohne Bericht-ID und ohne Zielkoordinaten – nicht archiviert.',

@@ -4,6 +4,20 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-24
 
+- Parser, galaxy view:
+  - The solar system view of the game can be synced: copied as HTML it is read like the list (planets, moons with
+    diameter, debris, players, destroyed planets). When it does not show everything (phones hide the players, a part was
+    selected) or only its text arrives, nothing is stored and the new warning `galaxy_needs_list` asks to switch to
+    the list.
+  - Copied text: debris fields with German units ("99,9 Mio", "1,3 Mrd", "Bio") are read as debris, before they became
+    the name of a moon or were lost; `debrisAmount` knows these units and the English "T". "Zerstörter Planet" is a
+    destroyed planet, its debris no longer a player name, and the pirate base no longer a planet at position 18.
+  - `debrisAmount` takes three digits after a separator as thousands also before a unit: "1.000 k" is a million, not 1,000.
+  - Copied text: debris fields on lines of their own (narrow layouts) are joined, also when an amount looks like the
+    number of the next position; the English column header "Player (State) [Alliance]" and headers in capitals are
+    recognised.
+  - Copied text: galaxy and system are taken from the page header when the browser copied them ("System 1:50" or the
+    values of the two fields), the typed system is only needed when they are missing.
 - Parser: fleets holding at a planet are read as holding from the page source of the overview, not as returning. The
   game gives both the same colour class (`colorMissionReturn…`), so the event sentence now decides first. Copied text
   was right already.

@@ -182,12 +182,18 @@ export function fnv1a(str: string): string {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
-/** Debris amount as shown in the galaxy view: "1.2K", "3,5M", "300" or "1.234" (thousands separator). */
+/** Units of the game's short amounts: English (K, M, B, T) and German (k, Mio, Mrd, Bio, Brd), always steps of 1000. */
+const AMOUNT_UNITS: Record<string, number> = { k: 1e3, m: 1e6, mio: 1e6, b: 1e9, mrd: 1e9, t: 1e12, bio: 1e12, brd: 1e15 };
+/** Regular expression source of a short amount ("1.2 K", "99,9 Mio", "300"), without groups; use it with the flag `i`. */
+export const SHORT_AMOUNT = '[\\d.,]+(?:\\s*(?:Mio|Mrd|Bio|Brd|[KMBT])(?![a-z]))?';
+
+/** Debris amount as shown in the galaxy view: "1.2K", "3,5 Mio", "300" or "1.234" (thousands separator). */
 export function debrisAmount(raw: string | null | undefined): number {
   if (!raw) return 0;
-  const m = String(raw).trim().match(/^([\d.,]+)\s*([KMB])?$/i);
+  const m = String(raw).trim().match(/^([\d.,]+)\s*(Mio|Mrd|Bio|Brd|[KMBT])?$/i);
   if (!m) return parseNumber(raw) ?? 0;
   if (!m[2]) return parseNumber(m[1]) ?? 0;
-  const factor = { K: 1e3, M: 1e6, B: 1e9 }[m[2].toUpperCase() as 'K' | 'M' | 'B'];
-  return Math.round(Number(m[1].replace(',', '.')) * factor);
+  // the game shows at most one decimal here: three digits after a separator are thousands ("1.000 k", "133.504 M")
+  const n = /^\d{1,3}(?:[.,]\d{3})+$/.test(m[1]) ? Number(m[1].replace(/[.,]/g, '')) : Number(m[1].replace(',', '.'));
+  return Math.round(n * AMOUNT_UNITS[m[2].toLowerCase()]);
 }
