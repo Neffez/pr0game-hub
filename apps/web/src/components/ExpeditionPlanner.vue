@@ -136,7 +136,9 @@ const toggleUse = (id: number) => set('use', { ...plan.value.use, [id]: !shipAll
 /** Ships not built yet that count too: the rows of the input and the ships that can be added. */
 const plannedRows = computed(() => Object.entries(plan.value.planned).map(([id, n]) => ({ id: Number(id), n })));
 const plannable = computed(() => (units.value, fleetShips().filter((id) => plan.value.planned[id] == null)));
-const hasPlanned = computed(() => plannedRows.value.some((r) => r.n > 0));
+/** Every ship in any number: the best fleet for the cap and the deck. */
+const anyShips = computed(() => plan.value.pool === 'any');
+const hasPlanned = computed(() => anyShips.value || plannedRows.value.some((r) => r.n > 0));
 const setPlanned = (id: number, n: number) => set('planned', { ...plan.value.planned, [id]: n });
 function addPlanned(e: Event) {
   const el = e.target as HTMLSelectElement;
@@ -148,7 +150,7 @@ function removePlanned(id: number) {
   set('planned', rest);
 }
 /** The same wave without the planned ships, to show what building them brings. */
-const baselineJob = computed(() => (hasPlanned.value ? prepareWave(data.value, { ...plan.value, planned: {} }).job : null));
+const baselineJob = computed(() => (hasPlanned.value ? prepareWave(data.value, { ...plan.value, planned: {}, pool: 'own' }).job : null));
 const escorts = computed(() => escortShips(choice.value.available));
 const holdBlocks = computed(() => Array.from({ length: w.value.holdBlocks }, (_, i) => i + 1));
 
@@ -362,6 +364,14 @@ const numberInput = (e: Event) => {
           <input v-if="plan.night" type="time" :value="plan.night" @change="onNightTime" />
         </label>
       </div>
+      <div class="use-row" data-tour="expo-plan-pool">
+        <span class="muted small" :title="t('expoPlan.poolTitle')">{{ t('expoPlan.pool') }}</span>
+        <span class="seg">
+          <button type="button" :class="{ active: !anyShips }" :aria-pressed="!anyShips" @click="set('pool', 'own')">{{ t('expoPlan.poolOwn') }}</button>
+          <button type="button" :class="{ active: anyShips }" :aria-pressed="anyShips" :title="t('expoPlan.poolTitle')" @click="set('pool', 'any')">{{ t('expoPlan.poolAny') }}</button>
+        </span>
+        <span v-if="anyShips" class="muted small">{{ t('expoPlan.poolNote', { n: fmt(caps.resources) }) }}</span>
+      </div>
       <div class="use-row" data-tour="expo-plan-use">
         <span class="muted small" :title="t('expoPlan.useTitle')">{{ t('expoPlan.use') }}</span>
         <button
@@ -377,7 +387,7 @@ const numberInput = (e: Event) => {
           {{ name(c.id) }}
         </button>
       </div>
-      <div class="use-row" data-tour="expo-plan-planned">
+      <div v-if="!anyShips" class="use-row" data-tour="expo-plan-planned">
         <span class="muted small" :title="t('expoPlan.plannedTitle')">{{ t('expoPlan.planned') }}</span>
         <label v-for="r in plannedRows" :key="r.id" class="planned">
           {{ name(r.id) }}
@@ -442,7 +452,7 @@ const numberInput = (e: Event) => {
             </div>
             <div v-else class="warn">{{ t('expoPlan.noGain') }}</div>
           </template>
-          <div v-else class="muted">{{ t('expoPlan.plannedUnused') }}</div>
+          <div v-else class="muted">{{ t(anyShips ? 'expoPlan.poolHave' : 'expoPlan.plannedUnused') }}</div>
         </div>
         <div class="kpis">
           <div><span class="lbl">{{ t('expoPlan.perHourAll') }}</span><b :class="ev.perHour >= 0 ? 'pos' : 'neg'">{{ short(ev.perHour * sends) }}</b><span class="muted small">{{ t('expoPlan.dsePerHour') }}</span></div>

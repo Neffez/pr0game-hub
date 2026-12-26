@@ -344,6 +344,7 @@ export const TOURS = {
       { key: 'deckCards', el: 'expo-deck-cards', side: 'top', tabs: ['deck'] },
       { key: 'deckAdd', el: 'expo-deck-add', side: 'top', tabs: ['deck'] },
       { key: 'planInput', el: 'expo-plan-input', side: 'bottom', tabs: ['plan'] },
+      { key: 'planPool', el: 'expo-plan-pool', side: 'bottom', tabs: ['plan'] },
       { key: 'planUse', el: 'expo-plan-use', side: 'bottom', tabs: ['plan'] },
       { key: 'planPlanned', el: 'expo-plan-planned', side: 'bottom', tabs: ['plan'] },
       { key: 'planFlights', el: 'expo-plan-flights', side: 'top', tabs: ['plan'] },

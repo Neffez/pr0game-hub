@@ -4,6 +4,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-26
 
+- Expedition planner: "Fleet from: all ships" finds the best fleet for the cap and the deck whatever ships are at hand,
+  and lists what is still to be built for it with cost and payback. `prepareWave` takes the setting `pool` (`own` /
+  `any`); with `any` 16 instead of 6 fleets are refined with battles.
 - Expedition planner: on phones the page and with it the bottom navigation no longer grow wider than the screen; the
   select of the start position was as wide as its longest option.
 - Expedition planner: ships still to be built can be planned in ("Planned"), on top of the ones at the start position.

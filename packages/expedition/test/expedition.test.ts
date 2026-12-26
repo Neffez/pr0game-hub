@@ -380,6 +380,19 @@ describe('wave', () => {
     expect(prepareWave(none, { planned: { 203: 30 } }).job!.available).toEqual({ 203: 10 });
   });
 
+  it('finds the best fleet for the cap whatever ships are at hand', () => {
+    const w = prepareWave(data(), { pool: 'any', use: { 202: false, 204: false } });
+    expect(w.stock[203]).toBe(900);
+    expect(w.ships[225]).toBeGreaterThan(0);
+    const best = runWave(w.job!, DEFAULT_UNITS).candidates[0];
+    expect(best.meetsCap).toBe(true);
+    expect(best.fleet[202] ?? best.fleet[204]).toBeUndefined();
+    // the same fleet without any ship at hand
+    const none = data();
+    none.empire!.planets.forEach((p) => (p.values = {}));
+    expect(runWave(prepareWave(none, { pool: 'any', use: { 202: false, 204: false } }).job!, DEFAULT_UNITS).candidates[0].fleet).toEqual(best.fleet);
+  });
+
   it('wakes at a time of day in the universe time zone', () => {
     const now = Date.UTC(2026, 11, 1, 22, 0) / 1000; // 23:00 in Berlin (winter)
     expect(new Date(wakeTime('07:00', now, 'Europe/Berlin') * 1000).toISOString()).toBe('2026-12-02T06:00:00.000Z');

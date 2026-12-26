@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-26',
     items: [
       {
+        kind: 'new',
+        de: 'Expeditions-Planer: Mit „Flotte aus: alle Schiffe“ siehst du die beste Flotte für Cap und Deck, egal was du besitzt, und was du dafür noch bauen musst. Für ein künftiges Cap einfach bei Platz 1 die Punkte eintragen.',
+        en: 'Expedition planner: "Fleet from: all ships" shows the best fleet for the cap and the deck whatever you own, and what you still have to build for it. For a future cap just enter the points at rank 1.',
+      },
+      {
         kind: 'fix',
         de: 'Expeditions-Planer: Auf dem Handy ragt die Seite nicht mehr über den Bildschirm hinaus, auch die Leiste unten passt wieder.',
         en: 'Expedition planner: on phones the page no longer extends beyond the screen, and the bar at the bottom fits again.',

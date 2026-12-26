@@ -88,4 +88,17 @@ describe('expedition planner', () => {
     expect(row.querySelector('input')).toBeNull();
     expect(root.querySelector('.gain')).toBeNull();
   });
+
+  it('shows the best fleet of all ships and what is missing for it', async () => {
+    const [own, any] = root.querySelectorAll<HTMLButtonElement>('[data-tour="expo-plan-pool"] button');
+    any.click();
+    await settle();
+    expect(root.querySelector('[data-tour="expo-plan-planned"]')).toBeNull();
+    expect(root.querySelector('[data-tour="expo-plan-use"]')!.textContent).toContain('Sturmtransporter');
+    expect(root.querySelector('.gain')!.textContent).toContain('Noch zu bauen:');
+    expect(root.querySelector('.home-ship')).not.toBeNull();
+    own.click();
+    await settle();
+    expect(root.querySelector('.gain')).toBeNull();
+  });
 });

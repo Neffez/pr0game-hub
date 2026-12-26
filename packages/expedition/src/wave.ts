@@ -185,6 +185,8 @@ export interface WaveSettings {
   flying: boolean;
   /** ships not built yet, by id: counted on top of the ones at the start */
   planned: Fleet;
+  /** the ships at hand (and the planned ones), or as many as needed of every ship: the best fleet for the cap and deck */
+  pool: 'own' | 'any';
   goal: Goal;
   cargo: CargoTarget;
   probe: boolean;
@@ -210,6 +212,7 @@ export const DEFAULT_WAVE: WaveSettings = {
   slots: null,
   flying: true,
   planned: {},
+  pool: 'own',
   goal: 'perHour',
   cargo: 'auto',
   probe: true,
@@ -222,6 +225,9 @@ export const DEFAULT_WAVE: WaveSettings = {
   target: null,
   topPoints: null,
 };
+
+/** Ships of a kind per expedition with `pool: 'any'`: more than any cap or cargo target needs. */
+export const ANY_AMOUNT = 100_000;
 
 /** Everything the hub knows for a wave. */
 export interface WaveData {
@@ -261,6 +267,8 @@ export interface WaveJob {
   research: Record<string, number>;
   bigShields: boolean;
   runs: number;
+  /** fleets refined with battles */
+  keep: number;
 }
 
 /** A prepared wave: what the planner shows around the search, and the job (null when nothing can be searched). */
@@ -270,7 +278,7 @@ export interface Wave {
   body: StartBody | null;
   /** ships at the start (with returning expeditions when counted) */
   stock: Fleet;
-  /** `stock` and the planned ships: what the wave is searched from */
+  /** `stock` and the planned ships, or `ANY_AMOUNT` of every ship per expedition: what the wave is searched from */
   ships: Fleet;
   /** expeditions of the wave, the slots by the research and the free ones */
   wave: number;
@@ -300,10 +308,14 @@ export function prepareWave(data: WaveData, settings: Partial<WaveSettings> = {}
   const bodies = startBodies(data.empire, data.fleets, units);
   const body = bodies.find((b) => b.key === p.start) ?? bodies[0] ?? null;
   const stock = body ? (p.flying ? addFleet(body.ships, body.flying) : body.ships) : {};
-  const ships = body ? addFleet(stock, shipsOf(p.planned, units)) : {};
   const slotMax = data.slots?.max ?? expeditionLimit(research);
   const slotsFree = Math.max(0, slotMax - (data.slots?.used ?? 0));
   const wave = Math.max(1, p.slots ?? (p.flying ? slotMax : slotsFree) ?? 1);
+  const ships: Fleet = !body
+    ? {}
+    : p.pool === 'any'
+      ? Object.fromEntries(Object.keys(units.drives).map((id) => [id, ANY_AMOUNT * wave]))
+      : addFleet(stock, shipsOf(p.planned, units));
   const traffic = groupTraffic(data.expeditions);
   const manual = p.target?.match(/^(\d+):(\d+)$/);
   const target: [number, number] | null = !body ? null : manual ? [Number(manual[1]), Number(manual[2])] : pickTarget(body.coords, traffic, wave, data.universe);
@@ -336,12 +348,14 @@ export function prepareWave(data: WaveData, settings: Partial<WaveSettings> = {}
     research,
     bigShields: !!data.universe.bigShields,
     runs: data.runs ?? 20,
+    // of every ship many fleets are close before the battles: more of them fight
+    keep: p.pool === 'any' ? 16 : 6,
   };
   return { ...base, job };
 }
 
 export interface WaveResult {
-  /** ranked, best first (the best six refined with battles when they ran) */
+  /** ranked, best first (the best `keep` refined with battles when they ran) */
   candidates: Candidate[];
   cargoNeeded: number;
   battles: boolean;
@@ -361,7 +375,7 @@ export function runWave(job: WaveJob, units: UnitCatalog, fight?: Fight | null):
     fillers: job.fillers,
     rates,
     units,
-    keep: 6,
+    keep: job.keep,
     evaluate: (fleet) => evaluate(fleet, settings, trip(fleet)),
     refine: fight
       ? (fleet) => evaluate(fleet, settings, trip(fleet), combatOutcomes(fight, fleet, job.research, { runs: job.runs, rates, units, bigShields: job.bigShields }))
