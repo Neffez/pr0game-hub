@@ -4,6 +4,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-26
 
+- Expedition planner: "all ships + escort" always takes one escort ship along (escort setting "always one", `lead: 'best'`
+  of the optimizer), and found cargo ships and spy probes can count as worthless (`transportFinds` of `prepareWave`,
+  `worthless` of `evaluate`).
 - Expedition planner: "Fleet from: all ships" finds the best fleet for the cap and the deck whatever ships are at hand,
   and lists what is still to be built for it with cost and payback. `prepareWave` takes the setting `pool` (`own` /
   `any`); with `any` 16 instead of 6 fleets are refined with battles.

@@ -90,13 +90,24 @@ describe('expedition planner', () => {
   });
 
   it('shows the best fleet of all ships and what is missing for it', async () => {
-    const [own, any] = root.querySelectorAll<HTMLButtonElement>('[data-tour="expo-plan-pool"] button');
+    const [own, any, escort] = root.querySelectorAll<HTMLButtonElement>('[data-tour="expo-plan-pool"] button');
     any.click();
     await settle();
     expect(root.querySelector('[data-tour="expo-plan-planned"]')).toBeNull();
     expect(root.querySelector('[data-tour="expo-plan-use"]')!.textContent).toContain('Sturmtransporter');
     expect(root.querySelector('.gain')!.textContent).toContain('Noch zu bauen:');
     expect(root.querySelector('.home-ship')).not.toBeNull();
+    escort.click();
+    await settle();
+    expect(escort.classList.contains('active')).toBe(true);
+    const lead = [...root.querySelectorAll('select')].find((s) => s.querySelector('option[value="best"]'))!;
+    expect(lead.value).toBe('best');
+    const fleet = root.querySelector('.fleet')!.textContent!;
+    const escorts = [...lead.options].map((o) => o.textContent!).slice(3);
+    expect(escorts.some((n) => fleet.includes(n))).toBe(true);
+    any.click();
+    await settle();
+    expect(lead.value).toBe('auto');
     own.click();
     await settle();
     expect(root.querySelector('.gain')).toBeNull();

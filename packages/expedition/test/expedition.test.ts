@@ -393,6 +393,23 @@ describe('wave', () => {
     expect(runWave(prepareWave(none, { pool: 'any', use: { 202: false, 204: false } }).job!, DEFAULT_UNITS).candidates[0].fleet).toEqual(best.fleet);
   });
 
+  it('always takes an escort with "best", none without one at hand', () => {
+    const r = runWave(prepareWave(data(), { pool: 'any', lead: 'best' }).job!, DEFAULT_UNITS);
+    expect(r.candidates.length).toBeGreaterThan(1);
+    for (const c of r.candidates) expect(c.fleet[c.lead!]).toBe(1);
+    const without = runWave(prepareWave(data(), { lead: 'best', use: { 207: false } }).job!, DEFAULT_UNITS);
+    expect(without.candidates[0].lead).toBeNull();
+  });
+
+  it('counts found transporters and probes as nothing when told so', () => {
+    const ships = (transportFinds: boolean) =>
+      runWave(prepareWave(data(), { transportFinds, lead: 207 }).job!, DEFAULT_UNITS).candidates[0].evaluation.events.find((e) => e.type === 'Ships' && e.size === 'Small')!;
+    const counted = ships(true);
+    const skipped = ships(false);
+    expect(skipped.gain).toBeGreaterThan(0);
+    expect(skipped.gain).toBeLessThan(counted.gain);
+  });
+
   it('wakes at a time of day in the universe time zone', () => {
     const now = Date.UTC(2026, 11, 1, 22, 0) / 1000; // 23:00 in Berlin (winter)
     expect(new Date(wakeTime('07:00', now, 'Europe/Berlin') * 1000).toISOString()).toBe('2026-12-02T06:00:00.000Z');

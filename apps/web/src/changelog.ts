@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Expeditions-Planer: Neue Option „alle Schiffe + Begleitschiff“, die immer ein Begleitschiff mitnimmt. Außerdem kannst du Transporter- und Spio-Funde als wertlos zählen lassen.',
+        en: 'Expedition planner: new option "all ships + escort" that always takes an escort ship along. You can also count finds of cargo ships and spy probes as worthless.',
+      },
+      {
+        kind: 'new',
         de: 'Expeditions-Planer: Mit „Flotte aus: alle Schiffe“ siehst du die beste Flotte für Cap und Deck, egal was du besitzt, und was du dafür noch bauen musst. Für ein künftiges Cap einfach bei Platz 1 die Punkte eintragen.',
         en: 'Expedition planner: "Fleet from: all ships" shows the best fleet for the cap and the deck whatever you own, and what you still have to build for it. For a future cap just enter the points at rank 1.',
       },

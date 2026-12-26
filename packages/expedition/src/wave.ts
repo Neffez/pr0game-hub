@@ -12,7 +12,7 @@ import { drivesFromResearch } from '@pr0hub/flight';
 import { capTier, DEFAULT_RATES, expoPoints, fleetPoints, type Fleet, type Rates } from './caps.js';
 import { combatOutcomes } from './combat.js';
 import { evaluate, waveDepletion, type ExpoSettings } from './evaluate.js';
-import { applyShipChoice, ESCORT_SHIPS, optimizeFleet, perExpedition, sendable, type Candidate, type CargoTarget, type Goal } from './optimize.js';
+import { applyShipChoice, ESCORT_SHIPS, optimizeFleet, perExpedition, sendable, type Candidate, type CargoTarget, type Goal, type LeadChoice } from './optimize.js';
 import { nextDeck } from './plan.js';
 import { expeditionTrip, nextTime, nightTrip, type NightOptions, type TripInput } from './trip.js';
 
@@ -190,8 +190,10 @@ export interface WaveSettings {
   goal: Goal;
   cargo: CargoTarget;
   probe: boolean;
-  /** the one escort ship: chosen by the optimizer, none, or this ship */
-  lead: 'auto' | 'none' | number;
+  /** the one escort ship */
+  lead: LeadChoice;
+  /** found transporters and probes count with their build costs; false: they are worth nothing */
+  transportFinds: boolean;
   /** holding block (1 … astrophysics) */
   hold: number;
   speed: number;
@@ -217,6 +219,7 @@ export const DEFAULT_WAVE: WaveSettings = {
   cargo: 'auto',
   probe: true,
   lead: 'auto',
+  transportFinds: true,
   hold: 1,
   speed: 100,
   night: null,
@@ -225,6 +228,9 @@ export const DEFAULT_WAVE: WaveSettings = {
   target: null,
   topPoints: null,
 };
+
+/** Finds that count nothing without `transportFinds`: light and heavy cargo, spy probes. */
+export const TRANSPORT_FINDS: readonly number[] = [202, 203, 210];
 
 /** Ships of a kind per expedition with `pool: 'any'`: more than any cap or cargo target needs. */
 export const ANY_AMOUNT = 100_000;
@@ -259,7 +265,7 @@ export interface WaveJob {
   goal: Goal;
   cargo: CargoTarget;
   probe: boolean;
-  lead: 'auto' | 'none' | number;
+  lead: LeadChoice;
   fillers: number[];
   settings: Omit<ExpoSettings, 'units'>;
   trip: Omit<TripInput, 'units'>;
@@ -341,6 +347,7 @@ export function prepareWave(data: WaveData, settings: Partial<WaveSettings> = {}
       deck: useRemaining ? nextDeck(remainingCards(data.deck!.cards), wave, fullDeck) : [...fullDeck],
       depleted: waveDepletion(known, wave),
       rates: data.rates ?? DEFAULT_RATES,
+      ...(p.transportFinds ? {} : { worthless: TRANSPORT_FINDS }),
     },
     // expedition hold multiplier 1: the hub has no setting for it
     trip: { universe: data.universe, positions: data.universe.positions, from: body.coords, target, drives: drivesFromResearch(research), speed: p.speed, stayHours: p.hold },
@@ -405,7 +412,7 @@ export interface CalcLinkInput {
   goal: Goal;
   cargo: CargoTarget;
   probe: boolean;
-  lead: 'auto' | 'none' | number;
+  lead: LeadChoice;
   use: Record<string, boolean>;
   slots: number;
   rate: { m: number; k: number } | null;

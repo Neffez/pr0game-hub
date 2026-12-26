@@ -14,6 +14,9 @@ export type Goal = 'perHour' | 'cheapest';
 /** Cargo for the largest metal find of a size; `auto`: whatever earns most (only with the goal `perHour`). */
 export type CargoTarget = Size | 'auto';
 
+/** The one escort ship: chosen by the optimizer or none (`auto`), always the best one (`best`), none, or this ship. */
+export type LeadChoice = 'auto' | 'best' | 'none' | number;
+
 export const PROBE = 210;
 /**
  * Ships that fill the points and the cargo: transporters and light fighters. Combat ships fly as the one escort only
@@ -59,8 +62,8 @@ export interface OptimizeOptions {
   fillers?: readonly number[];
   /** take one spy probe when there is one */
   probe: boolean;
-  /** one ship raising the findable ships: chosen by the optimizer, none, or this ship */
-  lead: 'auto' | 'none' | number;
+  /** one ship raising the findable ships (`best` and a ship id: none when there is none at hand) */
+  lead: LeadChoice;
   /** evaluation without battles (fast) */
   evaluate: (fleet: Fleet) => Evaluation;
   /** evaluation with battles, for the best few (goal perHour) and the result */
@@ -163,8 +166,8 @@ export function optimizeFleet(options: OptimizeOptions): OptimizeResult {
   if (options.lead === 'none') leads.push(null);
   else if (typeof options.lead === 'number') leads.push((available[options.lead] ?? 0) > 0 ? options.lead : null);
   else {
-    leads.push(null);
     for (const id of ESCORT_SHIPS) if ((available[id] ?? 0) > 0) leads.push(id);
+    if (options.lead === 'auto' || !leads.length) leads.unshift(null);
   }
 
   // probe the caps with an empty fleet's evaluation

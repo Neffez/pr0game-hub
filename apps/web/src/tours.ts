@@ -348,6 +348,7 @@ export const TOURS = {
       { key: 'planUse', el: 'expo-plan-use', side: 'bottom', tabs: ['plan'] },
       { key: 'planPlanned', el: 'expo-plan-planned', side: 'bottom', tabs: ['plan'] },
       { key: 'planFlights', el: 'expo-plan-flights', side: 'top', tabs: ['plan'] },
+      { key: 'planFinds', el: 'expo-plan-finds', side: 'bottom', tabs: ['plan'] },
       { key: 'planNight', el: 'expo-plan-night', side: 'bottom', tabs: ['plan'] },
       { key: 'planTarget', el: 'expo-plan-target', side: 'bottom', tabs: ['plan'] },
       { key: 'planResult', el: 'expo-plan-result', side: 'top', tabs: ['plan'] },

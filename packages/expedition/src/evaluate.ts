@@ -46,6 +46,8 @@ export interface ExpoSettings {
   /** the same expedition flown again and again: the depletion its own flights cause (overrides `traffic` and `depleted`) */
   repeat?: Repeat;
   rates?: Rates;
+  /** ships whose finds are worth nothing to the member, by id */
+  worthless?: readonly number[];
   units?: UnitCatalog;
 }
 
@@ -296,7 +298,8 @@ export function evaluate(fleet: Fleet, settings: ExpoSettings, trip: Trip, comba
     } else if (card.type === 'Ships' && size) {
       const find = shipFind(size, points, caps.ships, findable, units);
       e.ships = find.ships;
-      e.gain = dse(find.cost, rates);
+      const skip = settings.worthless;
+      e.gain = dse(skip?.length ? fleetCost(Object.fromEntries(Object.entries(find.ships).filter(([id]) => !skip.includes(Number(id)))), units) : find.cost, rates);
     } else if ((card.type === 'Pirates' || card.type === 'Aliens') && size) {
       const c = combat[`${card.type}:${size}`];
       if (c) {

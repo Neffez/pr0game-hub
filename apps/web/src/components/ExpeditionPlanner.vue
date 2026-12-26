@@ -138,6 +138,14 @@ const plannedRows = computed(() => Object.entries(plan.value.planned).map(([id, 
 const plannable = computed(() => (units.value, fleetShips().filter((id) => plan.value.planned[id] == null)));
 /** Every ship in any number: the best fleet for the cap and the deck. */
 const anyShips = computed(() => plan.value.pool === 'any');
+const withEscort = computed(() => anyShips.value && plan.value.lead !== 'auto' && plan.value.lead !== 'none');
+/** All ships, freely or always with an escort (an escort picked by hand stays). */
+function setAny(escort: boolean) {
+  if (anyShips.value && withEscort.value === escort) return;
+  const lead = plan.value.lead;
+  const next: PlanSettings['lead'] = escort ? (typeof lead === 'number' ? lead : 'best') : lead === 'none' ? 'none' : 'auto';
+  stored.value = { ...plan.value, pool: 'any', lead: next };
+}
 const hasPlanned = computed(() => anyShips.value || plannedRows.value.some((r) => r.n > 0));
 const setPlanned = (id: number, n: number) => set('planned', { ...plan.value.planned, [id]: n });
 function addPlanned(e: Event) {
@@ -270,7 +278,8 @@ const calcLink = computed(() => {
     goal: p.goal,
     cargo: p.cargo,
     probe: p.probe,
-    lead: p.lead,
+    // the calculator knows no "best": the escort chosen here
+    lead: p.lead === 'best' ? (best.value.lead ?? 'none') : p.lead,
     use: p.use,
     slots: wave.value,
     rate: rate.value,
@@ -278,7 +287,7 @@ const calcLink = computed(() => {
   });
 });
 
-const leadValue = (v: string): PlanSettings['lead'] => (v === 'auto' || v === 'none' ? v : Number(v));
+const leadValue = (v: string): PlanSettings['lead'] => (v === 'auto' || v === 'best' || v === 'none' ? v : Number(v));
 const nightTime = useStored('expeditions.planNight', '07:00');
 function onNightTime(e: Event) {
   const v = (e.target as HTMLInputElement).value;
@@ -355,9 +364,13 @@ const numberInput = (e: Event) => {
         <label :title="t('expoPlan.leadTitle')">{{ t('expoPlan.lead') }}
           <select :value="String(plan.lead)" @change="set('lead', leadValue(($event.target as HTMLSelectElement).value))">
             <option value="auto">{{ t('expoPlan.leadAuto') }}</option>
+            <option value="best">{{ t('expoPlan.leadBest') }}</option>
             <option value="none">{{ t('expoPlan.leadNone') }}</option>
             <option v-for="id in escorts" :key="id" :value="String(id)">{{ name(id) }}</option>
           </select>
+        </label>
+        <label class="check" :title="t('expoPlan.transportFindsTitle')" data-tour="expo-plan-finds">
+          <input type="checkbox" :checked="!plan.transportFinds" @change="set('transportFinds', !($event.target as HTMLInputElement).checked)" /> {{ t('expoPlan.transportFinds') }}
         </label>
         <label class="check" :title="t('expoPlan.nightTitle')" data-tour="expo-plan-night">
           <input type="checkbox" :checked="!!plan.night" @change="set('night', ($event.target as HTMLInputElement).checked ? nightTime || '07:00' : null)" /> {{ t('expoPlan.night') }}
@@ -368,7 +381,8 @@ const numberInput = (e: Event) => {
         <span class="muted small" :title="t('expoPlan.poolTitle')">{{ t('expoPlan.pool') }}</span>
         <span class="seg">
           <button type="button" :class="{ active: !anyShips }" :aria-pressed="!anyShips" @click="set('pool', 'own')">{{ t('expoPlan.poolOwn') }}</button>
-          <button type="button" :class="{ active: anyShips }" :aria-pressed="anyShips" :title="t('expoPlan.poolTitle')" @click="set('pool', 'any')">{{ t('expoPlan.poolAny') }}</button>
+          <button type="button" :class="{ active: anyShips && !withEscort }" :aria-pressed="anyShips && !withEscort" :title="t('expoPlan.poolTitle')" @click="setAny(false)">{{ t('expoPlan.poolAny') }}</button>
+          <button type="button" :class="{ active: withEscort }" :aria-pressed="withEscort" :title="t('expoPlan.poolEscortTitle')" @click="setAny(true)">{{ t('expoPlan.poolEscort') }}</button>
         </span>
         <span v-if="anyShips" class="muted small">{{ t('expoPlan.poolNote', { n: fmt(caps.resources) }) }}</span>
       </div>
@@ -514,6 +528,7 @@ const numberInput = (e: Event) => {
 /* a select is as wide as its longest option (start position with name and points): never wider than the page */
 .grid label { max-width: 100%; }
 .plan-input select { min-width: 0; max-width: 100%; }
+.use-row .seg { flex-wrap: wrap; max-width: 100%; }
 .num-in { width: 64px; }
 .pts-in { width: 120px; }
 .target-in { width: 80px; }
