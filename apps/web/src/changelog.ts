@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2026-12-26',
     items: [
       {
+        kind: 'fix',
+        de: 'Expeditions-Planer: Auf dem Handy ragt die Seite nicht mehr über den Bildschirm hinaus, auch die Leiste unten passt wieder.',
+        en: 'Expedition planner: on phones the page no longer extends beyond the screen, and the bar at the bottom fits again.',
+      },
+      {
         kind: 'new',
         de: 'Expeditions-Planer: Unter „Geplant“ kannst du Schiffe eintragen, die du erst noch baust, z. B. Große Transporter. Der Planer zeigt, wie viele davon du wirklich brauchst, was sie kosten, wie viel mehr sie pro Stunde bringen und nach wie vielen Expos sie sich bezahlt machen, auch im Vergleich zu deinem Restdeck.',
         en: 'Expedition planner: under "Planned" you can enter ships you have yet to build, e.g. large cargo ships. The planner shows how many of them you really need, what they cost, how much more they bring per hour and after how many expeditions they pay off, also compared with your remaining deck.',

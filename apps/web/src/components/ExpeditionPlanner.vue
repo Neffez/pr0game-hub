@@ -501,6 +501,9 @@ const numberInput = (e: Event) => {
 .plan-input { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .grid { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .grid label { display: inline-flex; align-items: center; gap: 6px; }
+/* a select is as wide as its longest option (start position with name and points): never wider than the page */
+.grid label { max-width: 100%; }
+.plan-input select { min-width: 0; max-width: 100%; }
 .num-in { width: 64px; }
 .pts-in { width: 120px; }
 .target-in { width: 80px; }

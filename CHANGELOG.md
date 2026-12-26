@@ -4,6 +4,8 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-26
 
+- Expedition planner: on phones the page and with it the bottom navigation no longer grow wider than the screen; the
+  select of the start position was as wide as its longest option.
 - Expedition planner: ships still to be built can be planned in ("Planned"), on top of the ones at the start position.
   The result lists what the suggested fleet still needs, its build cost, the extra yield per hour against the best wave
   of the ships at hand, and after how many expeditions the cost is earned back (compared with the cards left in the
