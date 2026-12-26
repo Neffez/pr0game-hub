@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_UNITS } from '@pr0hub/core/units';
 import { UNIVERSE_DEFAULTS } from '@pr0hub/core/universe';
-import { expeditionLimit, expoCalcLink, groupTraffic, pickTarget, startBodies, waveData } from '../src/expeditionPlan';
+import { DEFAULT_RATES, fleetValue, type Candidate } from '@pr0hub/expedition';
+import { expeditionLimit, expoCalcLink, groupTraffic, pickTarget, plannedGain, startBodies, waveData } from '../src/expeditionPlan';
 import type { Imperium } from '../src/apiTypes';
 
 const body = (g: number, s: number, p: number, type: 'planet' | 'moon') => ({ g, s, p, type });
@@ -97,6 +98,26 @@ describe('target', () => {
   it('allows ⌊√astrophysics⌋ expeditions', () => {
     expect(expeditionLimit({ 124: 15 })).toBe(3);
     expect(expeditionLimit({})).toBe(0);
+  });
+});
+
+describe('planned ships', () => {
+  const candidate = (fleet: Record<string, number>, perHour: number) => ({ fleet, evaluation: { perHour, hours: 2 } }) as unknown as Candidate;
+  const base = { stock: { 203: 100, 210: 5 }, ships: { 203: 400, 210: 5 }, wave: 2, rates: DEFAULT_RATES, units: DEFAULT_UNITS };
+
+  it('charges only the ships the wave needs and says when they pay off', () => {
+    const g = plannedGain({ ...base, best: candidate({ 203: 150, 210: 1 }, 5000), baseline: candidate({ 203: 50, 210: 1 }, 3000) });
+    expect(g.build).toEqual({ 203: 200 });
+    expect(g.cost).toBeCloseTo(fleetValue({ 203: 200 }, DEFAULT_RATES, DEFAULT_UNITS), 6);
+    expect(g.perHour).toBe(4000);
+    expect(g.hours).toBeCloseTo(g.cost / 4000, 9);
+    // two expeditions every two hours
+    expect(g.expeditions).toBe(Math.ceil(g.hours!));
+  });
+
+  it('never pays off without a gain, and counts from zero when nothing could fly before', () => {
+    expect(plannedGain({ ...base, best: candidate({ 203: 150 }, 3000), baseline: candidate({ 203: 50 }, 3000) })).toMatchObject({ perHour: 0, hours: null, expeditions: null });
+    expect(plannedGain({ ...base, best: candidate({ 203: 150 }, 3000), baseline: null }).perHour).toBe(6000);
   });
 });
 

@@ -4,6 +4,10 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2026-12-26
 
+- Expedition planner: ships still to be built can be planned in ("Planned"), on top of the ones at the start position.
+  The result lists what the suggested fleet still needs, its build cost, the extra yield per hour against the best wave
+  of the ships at hand, and after how many expeditions the cost is earned back (compared with the cards left in the
+  deck). `prepareWave` takes the setting `planned` and returns the ships at hand as `stock`.
 - Galaxy browser: planets show the activity mark of the game, `(*)` or `(20 min)`, as it was when the system was synced;
   the tooltip adds the sync's time and how long ago the activity is by now without new activity. The mark is stored
   with the planet (`planets.activity`, migration 123) and returned as `activity` by `GET /api/{uni}/browse/{g}/{s}`.

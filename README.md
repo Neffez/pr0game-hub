@@ -90,7 +90,7 @@ External analysis tool for [pr0game](https://codeberg.org/pr0game/pr0game) based
   recycling, missile impacts, flight and recycler deuterium) and following later syncs, with corrections by hand kept
   on top; a data status shows who still has to sync what; "Finalize" freezes it for the deliveries, which transport
   reports tick off
-- **Raid statistics** (incl. recycling and interplanetary missile attacks: intercepted missiles, destroyed defense), **expeditions** (statistics, the expedition deck for card counting and the expedition planner as tabs: the best fleet out of the own ships for the next expeditions with its yield per hour), **battle hall** archive
+- **Raid statistics** (incl. recycling and interplanetary missile attacks: intercepted missiles, destroyed defense), **expeditions** (statistics, the expedition deck for card counting and the expedition planner as tabs: the best fleet out of the own ships, and ships planned to be built with their payback, for the next expeditions with its yield per hour), **battle hall** archive
 - **Admin**: universes (size, distance factors, fleet speed, time zone, deck; scheduled start and optional end; an ended universe is frozen read-only), groups, members (including placeholders by in-game name with claim links), ingest log with reparse, player merge
 - **Member names**: three names per member. The login username, the in-game name per alliance (how the hub
   matches the member's synced pages and the game's players) and an optional hub display name. Wherever a member acts

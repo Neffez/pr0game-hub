@@ -8,7 +8,7 @@ import { nowSec, upcoming, useClock } from '../clock';
 import { useStored, useUni } from '../composables';
 import { tables, useLiveReload } from '../live';
 import { useAutoTour } from '../tours';
-import { units, unitsLinkValue } from '../units';
+import { fleetShips, units, unitsLinkValue } from '../units';
 import { coords, currentMarketRate, dateTime, duration, EVENT_LABEL, expoCalcUrl, fmt, name, short, SIZE_LABEL } from '../format';
 import {
   addFleet,
@@ -18,7 +18,9 @@ import {
   expoCalcLink,
   firstPlayer,
   FREE_TRAFFIC,
+  plannedGain,
   pointsOf,
+  sendsOf,
   waveData,
   type PlanJob,
   type PlanSettings,
@@ -32,7 +34,7 @@ import Section from './Section.vue';
 /**
  * Expedition planner (tab of the expeditions page): the best expedition fleet out of the own ships for the next wave
  * of expeditions, with its expected yield per hour. Ships of the newest empire page (and of own expeditions on their
- * way back), the first player's points of the synced statistics, the cards left in the own deck and the group's
+ * way back) and ships planned to be built, the first player's points of the synced statistics, the cards left in the own deck and the group's
  * expeditions of the last 24 hours per system; the wave is `prepareWave` of `@pr0hub/expedition` (like the plan API),
  * the search and the battles run in a Web Worker.
  */
@@ -77,23 +79,21 @@ useLiveReload(load, tables('empire', 'research', 'fleets', 'expeditions', 'playe
 const rate = computed(() => currentMarketRate());
 /** The wave of the current data and settings (start time: the last load, so the job does not change every second). */
 const loadedAt = computed(() => (imperium.value, nowSec()));
-const w = computed(() =>
-  prepareWave(
-    waveData({
-      imperium: imperium.value,
-      stats: stats.value,
-      deck: deck.value,
-      expeditions: expeditions.value,
-      slots: props.slots,
-      universe: ctx.value!.universe.settings,
-      fullDeck: (ctx.value!.universe.deck ?? []) as PlanSources['fullDeck'],
-      rate: rate.value,
-      units: units.value,
-      now: loadedAt.value,
-    }),
-    plan.value,
-  ),
+const data = computed(() =>
+  waveData({
+    imperium: imperium.value,
+    stats: stats.value,
+    deck: deck.value,
+    expeditions: expeditions.value,
+    slots: props.slots,
+    universe: ctx.value!.universe.settings,
+    fullDeck: (ctx.value!.universe.deck ?? []) as PlanSources['fullDeck'],
+    rate: rate.value,
+    units: units.value,
+    now: loadedAt.value,
+  }),
 );
+const w = computed(() => prepareWave(data.value, plan.value));
 const research = computed(() => w.value.research);
 const bodies = computed(() => w.value.bodies);
 const body = computed(() => w.value.body);
@@ -133,6 +133,22 @@ const useChips = computed(() =>
     .map((id) => ({ id: Number(id), on: shipAllowed(id, plan.value.use, units.value), escort: isEscortShip(id) })),
 );
 const toggleUse = (id: number) => set('use', { ...plan.value.use, [id]: !shipAllowed(id, plan.value.use, units.value) });
+/** Ships not built yet that count too: the rows of the input and the ships that can be added. */
+const plannedRows = computed(() => Object.entries(plan.value.planned).map(([id, n]) => ({ id: Number(id), n })));
+const plannable = computed(() => (units.value, fleetShips().filter((id) => plan.value.planned[id] == null)));
+const hasPlanned = computed(() => plannedRows.value.some((r) => r.n > 0));
+const setPlanned = (id: number, n: number) => set('planned', { ...plan.value.planned, [id]: n });
+function addPlanned(e: Event) {
+  const el = e.target as HTMLSelectElement;
+  if (el.value) setPlanned(Number(el.value), 0);
+  el.value = '';
+}
+function removePlanned(id: number) {
+  const { [id]: _, ...rest } = plan.value.planned;
+  set('planned', rest);
+}
+/** The same wave without the planned ships, to show what building them brings. */
+const baselineJob = computed(() => (hasPlanned.value ? prepareWave(data.value, { ...plan.value, planned: {} }).job : null));
 const escorts = computed(() => escortShips(choice.value.available));
 const holdBlocks = computed(() => Array.from({ length: w.value.holdBlocks }, (_, i) => i + 1));
 
@@ -154,7 +170,7 @@ function run() {
     return;
   }
   // reactive proxies cannot be posted
-  const j: PlanJob = JSON.parse(JSON.stringify({ ...job, id: ++jobId, units: JSON.parse(units.value.key) }));
+  const j: PlanJob = JSON.parse(JSON.stringify({ ...job, id: ++jobId, units: JSON.parse(units.value.key), baseline: baselineJob.value }));
   running.value = true;
   worker = new Worker(new URL('../expeditionPlan.worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = (e: MessageEvent<PlanResult>) => {
@@ -173,7 +189,7 @@ function run() {
 }
 
 // the night's start time moves with every load; the rest of the job decides when to search again
-const inputs = computed(() => JSON.stringify(w.value.job && { ...w.value.job, night: w.value.job.night && { ...w.value.job.night, start: 0 } }));
+const inputs = computed(() => JSON.stringify([w.value.job, baselineJob.value].map((job) => job && { ...job, night: job.night && { ...job.night, start: 0 } })));
 watch(
   inputs,
   () => {
@@ -200,13 +216,19 @@ const fleetRows = (f: Fleet) =>
 const homeLeft = computed<Fleet>(() => {
   if (!best.value) return {};
   const out: Fleet = {};
-  for (const [id, n] of Object.entries(ships.value)) {
+  for (const [id, n] of Object.entries(w.value.stock)) {
     const left = n - (best.value.fleet[id] ?? 0) * wave.value;
     if (left > 0) out[id] = left;
   }
   return out;
 });
-const sends = computed(() => (best.value ? Math.min(wave.value, ...fleetRows(best.value.fleet).map((r) => Math.floor((ships.value[r.id] ?? 0) / r.n))) : 0));
+const sends = computed(() => (best.value ? sendsOf(best.value.fleet, ships.value, wave.value) : 0));
+/** What building the planned ships brings against the best wave without them. */
+const gain = computed(() =>
+  best.value && hasPlanned.value
+    ? plannedGain({ best: best.value, baseline: result.value?.baseline ?? null, stock: w.value.stock, ships: ships.value, wave: wave.value, rates: data.value.rates, units: units.value })
+    : null,
+);
 const pct = (n: number) => `${fmt(n * 100, n < 0.01 && n > 0 ? 2 : 1)} %`;
 
 /** Events grouped by card type: chance, and the expected gain and loss (DSE) when it happens. */
@@ -355,6 +377,18 @@ const numberInput = (e: Event) => {
           {{ name(c.id) }}
         </button>
       </div>
+      <div class="use-row" data-tour="expo-plan-planned">
+        <span class="muted small" :title="t('expoPlan.plannedTitle')">{{ t('expoPlan.planned') }}</span>
+        <label v-for="r in plannedRows" :key="r.id" class="planned">
+          {{ name(r.id) }}
+          <input type="number" min="0" :value="r.n || ''" placeholder="0" class="planned-in" @change="setPlanned(r.id, numberInput($event) ?? 0)" />
+          <button type="button" class="planned-x" :aria-label="t('expoPlan.plannedRemove', { ship: name(r.id) })" :title="t('expoPlan.plannedRemove', { ship: name(r.id) })" @click.prevent="removePlanned(r.id)">×</button>
+        </label>
+        <select :aria-label="t('expoPlan.plannedAdd')" @change="addPlanned">
+          <option value="">{{ t('expoPlan.plannedAdd') }}</option>
+          <option v-for="id in plannable" :key="id" :value="id">{{ name(id) }}</option>
+        </select>
+      </div>
       <div class="row small target-row" data-tour="expo-plan-target">
         <span class="muted">{{ t('expoPlan.target') }}</span>
         <input
@@ -395,6 +429,21 @@ const numberInput = (e: Event) => {
           <span v-for="r in fleetRows(best.fleet)" :key="r.id" class="chip">{{ name(r.id) }} <b>{{ fmt(r.n) }}</b></span>
         </div>
         <p v-if="sends < wave" class="warn small"><Icon name="warning" :size="13" /> {{ t('expoPlan.fewer', { n: sends }) }}</p>
+        <div v-if="gain" class="gain small">
+          <template v-if="fleetRows(gain.build).length">
+            <div>
+              {{ t('expoPlan.toBuild') }} <b v-for="r in fleetRows(gain.build)" :key="r.id" class="home-ship">{{ name(r.id) }} {{ fmt(r.n) }}</b>
+              <span class="muted"> · {{ t('expoPlan.buildCost', { n: short(gain.cost) }) }}</span>
+            </div>
+            <div v-if="gain.hours != null && gain.expeditions != null">
+              <b class="pos">+{{ short(gain.perHour) }} {{ t('expoPlan.dsePerHour') }}</b> {{ t('expoPlan.gainAll') }}
+              · {{ t('expoPlan.payback', { n: fmt(gain.expeditions), t: duration(Math.round(gain.hours * 3600)) }) }}
+              <span v-if="useRemaining" :class="gain.expeditions <= deckLeft ? 'ok' : 'warn'"> · {{ t(gain.expeditions <= deckLeft ? 'expoPlan.paybackDeck' : 'expoPlan.paybackBeyond', { n: fmt(deckLeft) }) }}</span>
+            </div>
+            <div v-else class="warn">{{ t('expoPlan.noGain') }}</div>
+          </template>
+          <div v-else class="muted">{{ t('expoPlan.plannedUnused') }}</div>
+        </div>
         <div class="kpis">
           <div><span class="lbl">{{ t('expoPlan.perHourAll') }}</span><b :class="ev.perHour >= 0 ? 'pos' : 'neg'">{{ short(ev.perHour * sends) }}</b><span class="muted small">{{ t('expoPlan.dsePerHour') }}</span></div>
           <div><span class="lbl">{{ t('expoPlan.perHourOne') }}</span><b>{{ short(ev.perHour) }}</b><span class="muted small">{{ t('expoPlan.dsePerHour') }}</span></div>
@@ -459,6 +508,10 @@ const numberInput = (e: Event) => {
 .use-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .use-chip { min-height: 0; padding: 2px 10px; border-radius: 999px; font-size: 12px; color: var(--faint); text-decoration: line-through; }
 .use-chip.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+.planned { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.planned-in { width: 90px; }
+.planned-x { min-height: 0; padding: 2px 8px; }
+.gain { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
 .result { margin-bottom: 12px; }
 .result .head { gap: 10px; margin-bottom: 8px; }
 .fleet { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }

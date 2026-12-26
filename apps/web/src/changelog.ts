@@ -20,6 +20,11 @@ export const CHANGELOG: ChangelogDay[] = [
     items: [
       {
         kind: 'new',
+        de: 'Expeditions-Planer: Unter „Geplant“ kannst du Schiffe eintragen, die du erst noch baust, z. B. Große Transporter. Der Planer zeigt, wie viele davon du wirklich brauchst, was sie kosten, wie viel mehr sie pro Stunde bringen und nach wie vielen Expos sie sich bezahlt machen, auch im Vergleich zu deinem Restdeck.',
+        en: 'Expedition planner: under "Planned" you can enter ships you have yet to build, e.g. large cargo ships. The planner shows how many of them you really need, what they cost, how much more they bring per hour and after how many expeditions they pay off, also compared with your remaining deck.',
+      },
+      {
+        kind: 'new',
         de: 'Galaxie: An den Planeten steht jetzt der Aktivitäts-Timer aus dem Spiel, (*) oder z. B. (20 min), so wie er beim Synchronisieren war. Überfahren zeigt, wie lange die Aktivität inzwischen her ist, sofern der Spieler nicht wieder aktiv war. Erscheint, sobald ein System neu synchronisiert wird.',
         en: 'Galaxy: planets now show the activity timer from the game, (*) or e.g. (20 min), as it was at the sync. Hover it to see how long ago the activity is by now, unless the player was active again. Appears once a system is synced again.',
       },

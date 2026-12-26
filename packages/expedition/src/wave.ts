@@ -183,6 +183,8 @@ export interface WaveSettings {
   slots: number | null;
   /** count the ships of own expeditions still flying */
   flying: boolean;
+  /** ships not built yet, by id: counted on top of the ones at the start */
+  planned: Fleet;
   goal: Goal;
   cargo: CargoTarget;
   probe: boolean;
@@ -207,6 +209,7 @@ export const DEFAULT_WAVE: WaveSettings = {
   start: null,
   slots: null,
   flying: true,
+  planned: {},
   goal: 'perHour',
   cargo: 'auto',
   probe: true,
@@ -266,6 +269,8 @@ export interface Wave {
   bodies: StartBody[];
   body: StartBody | null;
   /** ships at the start (with returning expeditions when counted) */
+  stock: Fleet;
+  /** `stock` and the planned ships: what the wave is searched from */
   ships: Fleet;
   /** expeditions of the wave, the slots by the research and the free ones */
   wave: number;
@@ -294,7 +299,8 @@ export function prepareWave(data: WaveData, settings: Partial<WaveSettings> = {}
   const research = data.empire?.research ?? {};
   const bodies = startBodies(data.empire, data.fleets, units);
   const body = bodies.find((b) => b.key === p.start) ?? bodies[0] ?? null;
-  const ships = body ? (p.flying ? addFleet(body.ships, body.flying) : body.ships) : {};
+  const stock = body ? (p.flying ? addFleet(body.ships, body.flying) : body.ships) : {};
+  const ships = body ? addFleet(stock, shipsOf(p.planned, units)) : {};
   const slotMax = data.slots?.max ?? expeditionLimit(research);
   const slotsFree = Math.max(0, slotMax - (data.slots?.used ?? 0));
   const wave = Math.max(1, p.slots ?? (p.flying ? slotMax : slotsFree) ?? 1);
@@ -309,7 +315,7 @@ export function prepareWave(data: WaveData, settings: Partial<WaveSettings> = {}
   const useRemaining = p.deck === 'remaining' && !!data.deck && deckLeft > 0;
   const choice = applyShipChoice(perExpedition(ships, wave), p.use, units);
   const holdBlocks = Math.max(1, research[ASTRO] ?? 1);
-  const base = { research, bodies, body, ships, wave, slotMax, slotsFree, traffic, target, known, startKnown, topPoints, caps: capTier(topPoints), useRemaining, deckLeft, choice, holdBlocks };
+  const base = { research, bodies, body, stock, ships, wave, slotMax, slotsFree, traffic, target, known, startKnown, topPoints, caps: capTier(topPoints), useRemaining, deckLeft, choice, holdBlocks };
   if (!body || !target || !topPoints || !sendable(choice.available)) return { ...base, job: null };
   const job: WaveJob = {
     available: choice.available,

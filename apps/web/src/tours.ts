@@ -345,6 +345,7 @@ export const TOURS = {
       { key: 'deckAdd', el: 'expo-deck-add', side: 'top', tabs: ['deck'] },
       { key: 'planInput', el: 'expo-plan-input', side: 'bottom', tabs: ['plan'] },
       { key: 'planUse', el: 'expo-plan-use', side: 'bottom', tabs: ['plan'] },
+      { key: 'planPlanned', el: 'expo-plan-planned', side: 'bottom', tabs: ['plan'] },
       { key: 'planFlights', el: 'expo-plan-flights', side: 'top', tabs: ['plan'] },
       { key: 'planNight', el: 'expo-plan-night', side: 'bottom', tabs: ['plan'] },
       { key: 'planTarget', el: 'expo-plan-target', side: 'bottom', tabs: ['plan'] },

@@ -1,6 +1,6 @@
 import init, { wasm_fight_battle_rounds } from '@pr0hub/battle/wasm';
 import wasmUrl from '@pr0hub/battle/wasm/battlerust_bg.wasm?url';
-import { runWave, type WaveResult } from '@pr0hub/expedition';
+import { runWave, type Candidate, type WaveResult } from '@pr0hub/expedition';
 import { unitCatalog, type UnitOverrides } from '@pr0hub/core/units';
 import type { PlanJob } from './expeditionPlan';
 
@@ -11,6 +11,8 @@ import type { PlanJob } from './expeditionPlan';
  */
 export interface PlanResult extends WaveResult {
   id: number;
+  /** best fleet of the wave without the planned ships (null: none planned or too few ships) */
+  baseline?: Candidate | null;
   error?: string;
 }
 
@@ -24,8 +26,11 @@ scope.onmessage = async (e) => {
   const job = e.data;
   try {
     const battles = await engine;
-    const result = runWave(job, unitCatalog(job.units as UnitOverrides), battles ? wasm_fight_battle_rounds : null);
-    scope.postMessage({ id: job.id, ...result });
+    const units = unitCatalog(job.units as UnitOverrides);
+    const fight = battles ? wasm_fight_battle_rounds : null;
+    const result = runWave(job, units, fight);
+    const baseline = job.baseline ? (runWave(job.baseline, units, fight).candidates[0] ?? null) : null;
+    scope.postMessage({ id: job.id, ...result, baseline });
   } catch (err) {
     scope.postMessage({ id: job.id, candidates: [], cargoNeeded: 0, battles: false, error: String((err as Error)?.message ?? err) });
   }

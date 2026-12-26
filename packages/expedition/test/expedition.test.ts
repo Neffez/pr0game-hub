@@ -368,6 +368,18 @@ describe('wave', () => {
     expect(prepareWave(data(), { use: { 203: false, 204: false, 207: false } }).job).toBeNull();
   });
 
+  it('counts planned ships on top of the ones at the start', () => {
+    const w = prepareWave(data(), { planned: { 203: 300, 202: 30, 206: 0, 212: 50 } });
+    expect(w.stock[203]).toBe(900);
+    expect(w.ships).toEqual({ 202: 30, 203: 1200, 204: 3000, 207: 4, 210: 3 });
+    expect(w.job!.available).toMatchObject({ 202: 10, 203: 400 });
+    // also without any ship at hand
+    const none = data();
+    none.empire!.planets.forEach((p) => (p.values = {}));
+    expect(prepareWave(none).job).toBeNull();
+    expect(prepareWave(none, { planned: { 203: 30 } }).job!.available).toEqual({ 203: 10 });
+  });
+
   it('wakes at a time of day in the universe time zone', () => {
     const now = Date.UTC(2026, 11, 1, 22, 0) / 1000; // 23:00 in Berlin (winter)
     expect(new Date(wakeTime('07:00', now, 'Europe/Berlin') * 1000).toISOString()).toBe('2026-12-02T06:00:00.000Z');
