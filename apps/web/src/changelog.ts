@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-26',
+    items: [
+      {
+        kind: 'new',
+        de: 'Galaxie: An den Planeten steht jetzt der Aktivitäts-Timer aus dem Spiel, (*) oder z. B. (20 min), so wie er beim Synchronisieren war. Überfahren zeigt, wie lange die Aktivität inzwischen her ist, sofern der Spieler nicht wieder aktiv war. Erscheint, sobald ein System neu synchronisiert wird.',
+        en: 'Galaxy: planets now show the activity timer from the game, (*) or e.g. (20 min), as it was at the sync. Hover it to see how long ago the activity is by now, unless the player was active again. Appears once a system is synced again.',
+      },
+    ],
+  },
+  {
     date: '2026-12-24',
     items: [
       {

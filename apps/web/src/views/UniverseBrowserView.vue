@@ -20,11 +20,11 @@ import PlanetActions from '../components/PlanetActions.vue';
 import StatusBadges from '../components/StatusBadges.vue';
 import { useLoader, useMobile, useStored, useUni } from '../composables';
 import { tables, useLiveReload, type DataEvent } from '../live';
-import { STATUS_LABEL, STATUS_TITLE, ago, dateTime, fmt, freshnessColor, name, short, timeWithAge } from '../format';
+import { STATUS_LABEL, STATUS_TITLE, ago, dateTime, fmt, freshnessColor, name, short, span, timeWithAge } from '../format';
 import GalaxyFreshness from '../components/GalaxyFreshness.vue';
 import { useQuickSyncItem } from '../quickSync';
 
-/** Galaxy view like in the game, from the synced galaxy data (no activity, no deuterium). */
+/** Galaxy view like in the game, from the synced galaxy data (activity marks as of the sync, no deuterium). */
 type Row = Schema<'GalaxySystem'>['rows'][number];
 /** Last spy report of a planet/moon: time and the resources it showed. */
 type Spy = NonNullable<Schema<'SpyMark'>>;
@@ -182,6 +182,18 @@ function rangeSegments(ph: Phalanx) {
   return ph.from <= ph.to ? [seg(ph.from, ph.to)] : [seg(ph.from, n), seg(1, ph.to)];
 }
 const debrisText = (d: Row['debris']) => (d ? `${t('browse.metalShort')} ${d.metal} · ${t('browse.crystalShort')} ${d.crystal}` : '');
+
+/** Activity mark of a planet like in the game, as it was when the position was synced: "(*)" or "(20 min)". */
+const activityMark = (r: Row) => (r.activity == null ? '' : r.activity === 0 ? '(*)' : `(${r.activity} min)`);
+/** Tooltip of the mark: when it was synced and how long ago the activity is by now. */
+function activityTitle(r: Row) {
+  if (r.activity == null || !r.updated_at) return '';
+  const age = Math.max(0, now.value - r.updated_at);
+  const values = { time: dateTime(r.updated_at), ago: span(age), n: r.activity };
+  return r.activity === 0
+    ? t('browse.activityStar', { ...values, from: span(age), to: span(age + 15 * 60) })
+    : t('browse.activityMinutes', { ...values, now: span(age + r.activity * 60) });
+}
 
 /** Mobile: positions as cards instead of the wide table, a step bar at the bottom, swipe to change the system. */
 const mobile = useMobile();
@@ -351,6 +363,7 @@ useAutoTour('browse', () => !!system.value);
             <div class="pos-line">
               <PlanetActions v-if="it.row.player_id" :g="g" :s="s" :p="it.p" type="planet" :label="it.row.name || t('common.planet')" />
               <span v-else-if="it.row.destroyed" class="faint small">{{ t('browse.destroyed') }}</span>
+              <span v-if="it.row.player_id && it.row.activity != null" class="activity mono small" :title="activityTitle(it.row)">{{ activityMark(it.row) }}</span>
               <BashBadge v-if="system.bash" kind="planet" :resets="bashTarget(it.p, 'planet')" :limit="system.bash.planetLimit" compact hide-zero />
               <PlanetActions v-if="it.row.has_moon" :g="g" :s="s" :p="it.p" type="moon" :label="it.row.moon_name || t('common.moon')" :diameter="it.row.moon_diameter" />
               <BashBadge v-if="system.bash" kind="planet" :resets="bashTarget(it.p, 'moon')" :limit="system.bash.planetLimit" compact hide-zero />
@@ -395,6 +408,7 @@ useAutoTour('browse', () => !!system.value);
             <td>
               <template v-if="row?.player_id">
                 <PlanetActions :g="g" :s="s" :p="p" type="planet" :label="row.name || t('common.planet')" />
+                <span v-if="row.activity != null" class="activity mono small" :title="activityTitle(row)">{{ activityMark(row) }}</span>
                 <BashBadge v-if="system.bash" kind="planet" :resets="bashTarget(p, 'planet')" :limit="system.bash.planetLimit" compact hide-zero />
               </template>
               <span v-else-if="row?.destroyed" class="faint">{{ t('browse.destroyed') }}</span>
@@ -509,6 +523,7 @@ useAutoTour('browse', () => !!system.value);
 tr.own td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 tr.empty td { color: var(--faint); }
 .spy-line { display: block; line-height: 1.5; }
+.activity { margin: 0 4px; color: var(--warn); white-space: nowrap; }
 .moon-mark { color: var(--info); margin-right: 4px; }
 
 /* mobile position cards */

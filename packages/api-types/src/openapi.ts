@@ -1683,7 +1683,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description One system of the group's galaxy data: `rows` per position with planet, moon (`has_moon`, `moon_name`, `moon_diameter` in km from the moon tooltip of a synced galaxy view, null when unknown), owner, debris and the newest battle; plus who synced the system when and `bash`: the caller's own attacks on planets of the system (and on their owners) that count for the bash limit (see `BashLimits`). */
+        /** @description One system of the group's galaxy data: `rows` per position with planet, moon (`has_moon`, `moon_name`, `moon_diameter` in km from the moon tooltip of a synced galaxy view, null when unknown), owner, debris and the newest battle, the activity mark as synced (`activity`); plus who synced the system when and `bash`: the caller's own attacks on planets of the system (and on their owners) that count for the bash limit (see `BashLimits`). */
         get: operations["browseSystem"];
         put?: never;
         post?: never;
@@ -7522,6 +7522,8 @@ export type components = {
                     metal: string;
                     crystal: string;
                 } | null;
+                /** @description Activity mark of the planet and its moon when the position was synced (`updated_at`): minutes since the last activity, 0 for "(*)" (under 15 minutes), null without a mark or when the source has none */
+                activity: number | null;
                 updated_at: number | null;
                 player_id: number | null;
                 ingame_id?: number | null;

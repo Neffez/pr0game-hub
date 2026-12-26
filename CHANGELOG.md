@@ -2,6 +2,13 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-26
+
+- Galaxy browser: planets show the activity mark of the game, `(*)` or `(20 min)`, as it was when the system was synced;
+  the tooltip adds the sync's time and how long ago the activity is by now without new activity. The mark is stored
+  with the planet (`planets.activity`, migration 123) and returned as `activity` by `GET /api/{uni}/browse/{g}/{s}`.
+  Systems synced before show it after their next sync; a `universe.json` has no marks, so a newer one clears them.
+
 ## 2026-12-24
 
 - Parser, galaxy view:
