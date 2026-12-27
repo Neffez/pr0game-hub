@@ -2,6 +2,11 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-28
+
+- The public battle hall is read every hour instead of every 6 hours (default of `CRAWLER_HALL_HOURS`), so new battles
+  reach the battle report charts and the battle halls of the groups sooner after the game makes them public.
+
 ## 2026-12-26
 
 - Expedition planner: "all ships + escort" always takes one escort ship along (escort setting "always one", `lead: 'best'`

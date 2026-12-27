@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-28',
+    items: [
+      {
+        kind: 'new',
+        de: 'Battle Report Charts und Battle Hall: Neue Kämpfe werden jetzt stündlich statt alle 6 Stunden abgeholt. Das Spiel selbst zeigt Kämpfe allerdings erst mit Verzögerung öffentlich an.',
+        en: 'Battle report charts and battle hall: new battles are now fetched every hour instead of every 6 hours. The game itself only makes battles public after a delay, though.',
+      },
+    ],
+  },
+  {
     date: '2026-12-26',
     items: [
       {

@@ -344,7 +344,7 @@ Changes are recorded in [CHANGELOG.md](CHANGELOG.md). Contributions are welcome,
 | `CRAWLER_ENABLED` | `true` | background archiving of public battle reports |
 | `CRAWLER_INTERVAL_MS` | `5000` | |
 | `CRAWLER_GIVE_UP_HOURS` | `6` | pause the crawler after the game was unreachable this long |
-| `CRAWLER_HALL_HOURS` | `6` | read the public battle hall of every universe with a game URL this often, keep it for the public battle charts and add new entries to all its groups (`0` = off) |
+| `CRAWLER_HALL_HOURS` | `1` | read the public battle hall of every universe with a game URL every this many hours, keep it for the public battle charts and add new entries to all its groups (`0` = off) |
 | `UNIVERSE_STATS_URL` | `https://pr0game.com/stats_Universe_{uni}.json` | the game's public statistics file of a universe, archived for the universe statistics tool |
 | `UNIVERSE_STATS_UNIVERSES` | `1-12` | universe numbers whose statistics files are read (`1-3,6`); missing files are skipped |
 | `UNIVERSE_STATS_HOURS` | `1` | read the statistics files this often and keep every new snapshot (`0` = off) |

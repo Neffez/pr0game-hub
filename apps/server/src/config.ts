@@ -37,7 +37,7 @@ export const config = {
     // stop after the game was unreachable this long (resume with the admin button)
     giveUpHours: Number(env.CRAWLER_GIVE_UP_HOURS ?? 6),
     // read the public battle hall this often for new entries (0 = off)
-    hallHours: Number(env.CRAWLER_HALL_HOURS ?? 6),
+    hallHours: Number(env.CRAWLER_HALL_HOURS ?? 1),
   },
   /** Archive of the game's public statistics files for the universe statistics tool (universeStats.ts). */
   universeStats: {

@@ -16,7 +16,7 @@ import { clampInt, type Q } from './util.js';
 
 /** Most places a chart lists. */
 export const MAX_CHART_TOP = 10;
-/** The answers change with the hall poller (hours apart): browsers and proxies may keep them a few minutes. */
+/** The answers change with the hall poller (hourly by default): browsers and proxies may keep them a few minutes. */
 const CACHE = 'public, max-age=300';
 
 /**
