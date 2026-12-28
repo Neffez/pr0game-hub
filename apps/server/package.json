@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@fastify/compress": "^9.4.2",
+    "@fastify/compress": "^9.4.3",
     "@fastify/cookie": "^11.1.6",
     "@fastify/static": "^11.0.0",
     "@pr0hub/battle": "workspace:*",
