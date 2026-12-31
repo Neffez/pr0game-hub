@@ -2,6 +2,11 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2026-12-31
+
+- Galaxy copied in the solar system view: a pirate base on the map no longer makes the copy count as incomplete (it has a
+  picture but no player), so the system is read instead of asking for the list.
+
 ## 2026-12-28
 
 - The public battle hall is read every hour instead of every 6 hours (default of `CRAWLER_HALL_HOURS`), so new battles

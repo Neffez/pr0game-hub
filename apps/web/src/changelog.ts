@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2026-12-31',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Galaxie in der Ansicht „Sonnensystem“ kopieren: Klappt jetzt auch, wenn eine Piratenbasis im System liegt.',
+        en: 'Copying the galaxy in the solar system view now also works when there is a pirate base in the system.',
+      },
+    ],
+  },
+  {
     date: '2026-12-28',
     items: [
       {

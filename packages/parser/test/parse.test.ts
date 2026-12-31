@@ -794,6 +794,21 @@ describe('galaxy + empire', () => {
       expect(short[4].debris).toEqual({ metal: '99,9Mio', crystal: '88,8Mio' });
     });
 
+    it('reads the solar system view with a pirate base, which has no player', () => {
+      const base = '<div class="orbit-body orbit-body-pirate" data-planet="18"><div class="orbit-label">'
+        + '<a class="orbit-planet"><img src="pirate_base.jpg"> Piratenbasis</a></div>'
+        + '<div class="orbit-debris-text"><span>4,2 Mio</span><span>99,9 Mio</span></div></div>';
+      const $ = cheerio.load(map);
+      $('.orbit-scene').append(base);
+      expect($('.orbit-body-pirate')).toHaveLength(1);
+      const plain = parsePage({ html: map });
+      const res = parsePage({ html: $.html() });
+      expect(res.warnings).toEqual(plain.warnings);
+      expect(res.records).toEqual(plain.records);
+      $('.orbit-body').first().remove(); // the base does not make up for a missing planet
+      expect(parsePage({ html: $.html() })).toMatchObject({ records: [], warnings: ['galaxy_needs_list'] });
+    });
+
     it('asks for the list when the solar system view does not show everything', () => {
       const asks = { pageType: 'galaxy', records: [], warnings: ['galaxy_needs_list'] };
       const $ = cheerio.load(map);

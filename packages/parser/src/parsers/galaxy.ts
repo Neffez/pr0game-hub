@@ -22,8 +22,11 @@ function moonDiameterOf(tooltip: string | undefined): number | null {
 }
 
 const LIST_ROWS = '.galaxy-grid-row[data-info^="p_"]';
-/** Positions of the solar system view. The game draws it in the browser from the list, the page source has none. */
-const MAP_BODIES = '#galaxy_orbit .orbit-body[data-planet]';
+/**
+ * Positions of the solar system view. The game draws it in the browser from the list, the page source has none. The
+ * pirate base stands there as well, it is no planet and has no player.
+ */
+const MAP_BODIES = '#galaxy_orbit .orbit-body[data-planet]:not(.orbit-body-pirate)';
 
 export function isGalaxyHtml($: CheerioAPI): boolean {
   return $(LIST_ROWS).length > 0 || isGalaxyMapHtml($);
