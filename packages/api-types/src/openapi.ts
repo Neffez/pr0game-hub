@@ -1599,7 +1599,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description The group's resource market: the current market rate (`rate`, null when none is known), the last 30 rates (`rates`, newest first), the whole rate history for the chart (`history`, oldest first), time and member of the latest marketplace sync (`syncedAt`, `syncedBy`, null before the first one), the offers it showed that haven't ended yet (`offers`, by end) and the synced trade history (`trades`). Rates come from pasted marketplace pages (`source`: exact from the page's HTML, a copied page or the page source; `text`: estimated from the exchange rates of plain text, not kept when an exact rate is within an hour) or are set by hand (`manual`); a sync with the same rate moves the newest row on in time instead of adding one. */
+        /** @description The group's resource market: the current market rate (`rate`, null when none is known), the last 30 rates (`rates`, newest first), the whole rate history for the chart (`history`, oldest first), time and member of the latest marketplace sync (`syncedAt`, `syncedBy`, null before the first one), the offers it showed that haven't ended yet (`offers`, by end; always empty after syncs of the anonymous market the game has since January 2027) and the synced trade history (`trades`). Rates come from pasted marketplace pages (`source`: exact from the page source; `text`: rounded as a copied page shows it, not kept when an exact rate is within an hour) or are set by hand (`manual`); a sync with the same rate moves the newest row on in time instead of adding one. */
         get: operations["getMarket"];
         put?: never;
         post?: never;
@@ -3585,7 +3585,7 @@ export type components = {
             m: number;
             k: number;
             /**
-             * @description Exact from the page's HTML (copied page or page source), estimated from plain text, or set by hand
+             * @description Exact from the page source, rounded (before the market's rework in January 2027: estimated) from a copied page, or set by hand
              * @enum {string}
              */
             source: "source" | "text" | "manual";
@@ -12460,7 +12460,7 @@ export interface operations {
                             endsAt: number;
                             firstSeen: number;
                         }[];
-                        /** @description Synced trade history (accepted offers of the universe as the marketplace lists them), newest first, at most 200 */
+                        /** @description Synced trade history (resource trades of the universe as the marketplace lists them), newest first, at most 200 */
                         trades: {
                             /** @description Epoch seconds of the trade */
                             time: number;
@@ -12474,6 +12474,8 @@ export interface operations {
                                 res: "m" | "k" | "d";
                                 amount: number;
                             };
+                            /** @description Sold to the game's bank, which pays less than the market rate */
+                            bank: boolean;
                         }[];
                     };
                 };

@@ -32,9 +32,9 @@ External analysis tool for [pr0game](https://codeberg.org/pr0game/pr0game) based
   (full fleet and heavy ships only) and finds by battle simulation the defense that makes their attacks cost more
   than they bring in, also compared with raising weapons, shielding or armour technology instead, with a raid risk
   per planet and moon (also in the own empire view)
-- **Marketplace**: the alliance's market rate (exact from the page source, estimated from a copied page, or set by
-  hand) with its history and the open offers of the latest sync; the rate feeds the loot settlement and battle
-  simulator links, new offers show up in the activity log
+- **Marketplace**: the alliance's market rate (exact from the page source, rounded from a copied page, or set by
+  hand) with its history and the universe's trades collected over the syncs; the rate feeds the loot settlement and
+  battle simulator links
 - **Statistics**: rankings with rank moves, change since the previous update and sync coverage
 - **Player details**: points history (chart), activity pattern over the day (from espionage, battles, messages,
   fleets, galaxy activity (scaled by how many planets show a mark in the same hour), members' online and offline
@@ -161,7 +161,7 @@ German and English, keep their input locally in the browser and put it into shar
   deuterium, several fleets with totals per side. A pasted battle report gives every fleet with its value before
   and after the battle and the losses (repaired defense not counted as lost), the fleet blocks of a report or the
   game's battle simulation work too, a pasted empire page gives one fleet per planet and moon plus the ships in
-  flight, and the marketplace its rate (exact from its source, estimated from copied offers); copied text and page
+  flight, and the marketplace its rate (exact from its source, rounded from copied text); copied text and page
   source both work. Defense and missiles count only when switched on.
 - **Battle report charts** (`/battle-report-charts/`): the biggest battles of a universe's public battle hall as
   **single charts** (one player won alone, attacking or defending, against one or more) and **album charts** (the

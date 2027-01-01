@@ -137,7 +137,7 @@ export type PasteResult =
   /** fleets: one per spy report that shows ships or defense; seen: reports that show either section at all */
   | { kind: 'spy'; fleets: Fleet[]; reports: number; seen: number }
   | { kind: 'empire'; planets: PastedPlanet[]; flying: Amounts }
-  /** exact: the marketplace's reference rate (page source), else estimated from the offers */
+  /** exact: the marketplace's market rate from the page source, else rounded from copied text */
   | { kind: 'market'; rate: Partial<Rate>; exact: boolean }
   | { kind: 'none' };
 
@@ -290,7 +290,7 @@ export function isPageSource(text: string): boolean {
 
 /**
  * A pasted page source read by `parseFleetPage` of `@pr0hub/core/fleetPages`: the empire page with its ships in
- * flight, the marketplace's exact reference rate, any other page (battle report, simulation) as its text.
+ * flight, the marketplace's exact market rate, any other page (battle report, simulation) as its text.
  */
 export function fromFleetPage(page: FleetPage | null, units: UnitCatalog = activeUnits()): PasteResult {
   if (!page) return { kind: 'none' };

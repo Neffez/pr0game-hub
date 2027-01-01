@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de" class="no-js">
+<head>
+  <title>Marktplatz - Universe 8 - pr0game</title>
+  <meta charset="utf-8">
+  <script type="text/javascript">
+    var ServerTimezoneOffset = 0;
+    var serverTimeDelta = new Date(2027, 0, 1, 13, 28, 36).getTime() - Date.now();
+    var queryString    = "page=marketPlace";
+    var decimalSeparator = 0;
+  </script>
+<script type="text/javascript">
+    var marketRates = {"md":2.0642693562886,"kd":0.73723905581734,"mk":2.8};
+    var marketReference = {"md":2.1642693562886,"kd":0.83723905581734,"mk":2.585};
+    var marketSettings = {"waitHours":2,"band":"25","pushTolerance":"10","minRatio":0.75,"maxRatio":1.3333333333333333,"bankDiscount":"30","penalty":"10"};
+    var marketLang = {
+        market: "Zum Marktkurs: %s",
+        priceUnit: "So viel entspricht 1 %s.",
+        short: {
+            1: "M",
+            2: "K",
+            3: "D"
+        }
+    };
+</script>
+</head>
+
+<body id="marketPlace" class="full">
+<div class="wrapper">
+    <menu>
+        <div class="fixed">
+            <ul id="menu">
+  <li><a href="game.php?page=overview">Übersicht</a></li>
+          <li><a href="game.php?page=marketPlace">Marktplatz</a></li>
+  <li><a href="game.php?page=statistics">Statistik</a></li>
+</ul>
+        </div>
+    </menu>
+
+    <content>
+<div class="market-wrap">
+
+        <h2>Übersicht</h2>
+    <div class="market-chart-box">
+        <svg viewBox="0 0 600 220" role="img" aria-label="Kursverlauf der letzten 14 Tage" class="marketChart"
+            data-width="600" data-height="220" data-points="[{&quot;x&quot;:588,&quot;day&quot;:&quot;01.01.&quot;,&quot;md&quot;:{&quot;y&quot;:80,&quot;rate&quot;:&quot;2,06&quot;},&quot;kd&quot;:{&quot;y&quot;:178.7,&quot;rate&quot;:&quot;0,74&quot;},&quot;mk&quot;:{&quot;y&quot;:25.3,&quot;rate&quot;:&quot;2,80&quot;}}]">
+            <text class="market-chart-axis" x="38" y="198" text-anchor="end">0,53</text>
+            <text class="market-chart-axis" x="44" y="211" text-anchor="middle">19.12.</text>
+        </svg>
+    </div>
+
+        <h2>Handel</h2>
+    <details class="market-rules">
+        <summary>So funktioniert der Marktplatz</summary>
+        <table class="market-list">
+            <tr>
+                <th>Paar</th>
+                <th>Marktkurs</th>
+                <th>Korridor</th>
+                <th>Bedeutet</th>
+            </tr>
+                        <tr>
+                <td>Metall : Deuterium</td>
+                <td>2,06</td>
+                <td>1,43 – 4,20</td>
+                <td>1 Deuterium = 2,06 Metall</td>
+            </tr>
+                        <tr>
+                <td>Kristall : Deuterium</td>
+                <td>0,74</td>
+                <td>0,71 – 2,80</td>
+                <td>1 Deuterium = 0,74 Kristall</td>
+            </tr>
+                    </table>
+    </details>
+
+        <div class="market-pane" id="pane-resources">
+    <form method="post" action="game.php?page=marketPlace&amp;mode=send" id="resourceForm"><input type="hidden" name="token" value="00000000000000000000000000000000">
+        <div class="market-controls">
+                        <div class="market-prices-box">
+                <table class="market-prices">
+                    <tr>
+                        <th>Rohstoff</th>
+                        <th>Aktueller Kurs <span class="tooltip market-help" data-tooltip-content="Der Marktkurs jetzt.">?</span></th>
+                        <th>Ø 7 Tage <span class="tooltip market-help" data-tooltip-content="Durchschnitt der Tageskurse der letzten 7 Tage.">?</span></th>
+                        <th>Verfügbar <span class="tooltip market-help" data-tooltip-content="So viel bieten Spieler gerade in offenen Orders an.">?</span></th>
+                    </tr>
+                                        <tr class="marketPriceRow" data-resource="1">
+                        <td>Metall</td>
+                        <td class="marketPriceCurrent market-trend-down">2,06</td>
+                        <td class="marketPriceReference">2,16</td>
+                        <td><span class="market-muted">?</span></td>
+                    </tr>
+                                        <tr class="marketPriceRow" data-resource="2">
+                        <td>Kristall</td>
+                        <td class="marketPriceCurrent market-trend-down">0,74</td>
+                        <td class="marketPriceReference">0,84</td>
+                        <td>1.200.000</td>
+                    </tr>
+                                        <tr class="marketPriceRow" data-resource="3">
+                        <td>Deuterium</td>
+                        <td class="marketPriceCurrent">1,00</td>
+                        <td class="marketPriceReference">1,00</td>
+                        <td>0</td>
+                    </tr>
+                                    </table>
+                <div class="market-muted" id="marketPriceUnit">So viel entspricht 1 Deuterium.</div>
+                <div>Marktkurs M : K : D: <span id="marketClassicRatio">2,06 : 0,74 : 1</span></div>
+            </div>
+
+                        <table class="market-buy">
+                <tr>
+                    <td class="market-nowrap"><input type="radio" name="price_mode" value="current" id="pm-current"> <label for="pm-current">aktuell</label> <span class="tooltip market-help" data-tooltip-content="Festpreis zum Marktkurs beim Absenden.">?</span></td>
+                    <td id="marketBuyCurrent">-</td>
+                </tr>
+                <tr>
+                    <td class="market-nowrap"><input type="radio" name="price_mode" value="reference" id="pm-reference" checked> <label for="pm-reference">Referenz</label> <span class="tooltip market-help" data-tooltip-content="Festpreis zum Durchschnitt der Tageskurse der letzten 7 Tage.">?</span></td>
+                    <td id="marketBuyReference">-</td>
+                </tr>
+            </table>
+        </div>
+    </form>
+    </div>
+
+        <h2>Meine Orders</h2>
+    <table class="market-list">
+        <tr>
+            <th>Verkaufen</th>
+            <th>Menge</th>
+            <th>Kaufen</th>
+            <th>Erhalten</th>
+            <th>Kurs</th>
+            <th>Restzeit</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+                <tr>
+            <td>Kristall</td>
+            <td>100.000</td>
+            <td>Deuterium</td>
+            <td>0</td>
+            <td>min. 1,36</td>
+            <td><span title="bis 02. Jan 2027, 13:20:00">23h 51m 24s</span></td>
+            <td>
+                Handel ab 01. Jan 2027, 13:40:00
+                <div class="market-progress" title="0 %"><div style="width:0%"></div></div>
+            </td>
+            <td></td>
+        </tr>
+            </table>
+
+        <h2>Handelsverlauf</h2>
+    <table class="market-list">
+        <tr>
+            <th>Zeit</th>
+            <th>Rohstoff</th>
+            <th>Menge</th>
+            <th>Rohstoff</th>
+            <th>Menge</th>
+            <th>Kurs</th>
+        </tr>
+                <tr>
+            <td>01. Jan 2027, 13:05:02</td>
+            <td>Metall</td>
+            <td>1.000.000</td>
+            <td>Deuterium</td>
+            <td>480.000</td>
+            <td>2,08 M/D</td>
+        </tr>
+                <tr>
+            <td>01. Jan 2027, 12:40:07</td>
+            <td>Deuterium</td>
+            <td>100.000</td>
+            <td>Kristall</td>
+            <td>51.606</td>
+            <td>0,52 K/D <span class="market-muted">(Bank)</span></td>
+        </tr>
+                <tr>
+            <td>31. Dez 2026, 22:10:55</td>
+            <td>Kleiner Transporter</td>
+            <td>50</td>
+            <td>Deuterium</td>
+            <td>150.000</td>
+            <td>3.000 D/Stück</td>
+        </tr>
+            </table>
+
+</div>
+    </content>
+</div>
+</body>
+</html>

@@ -2,6 +2,19 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2027-01-01
+
+- Marketplace: the page is read again after the game's rework into an anonymous exchange (no offers of other players, other
+  layout).
+  - Rate: exact from the page source (`marketRates` in its script). A copied page only has it rounded, in units of the
+    resource last chosen in the form, and is converted back to deuterium; such a rate has the source `text` and is now
+    called "approximate" instead of "estimated".
+  - Trade history: read from the new table, trades of ships are left out. Sales to the game's bank are marked
+    (`market_trades.bank`, migration 124; `bank` in the trades of `GET /api/{uni}/market`).
+  - The market page shows the card of open offers only while offers of earlier syncs are still running.
+  - Fleet value and ACS loot calculator take the rate from the new page as well. Pages from before the rework are still
+    read, so stored ones can be parsed again.
+
 ## 2026-12-31
 
 - Galaxy copied in the solar system view: a pirate base on the map no longer makes the copy count as incomplete (it has a

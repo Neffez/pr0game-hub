@@ -15,7 +15,10 @@ import { tables, useLiveReload } from '../live';
 import { clockTime, dateTime, duration, fmt, name, rateText, timeWithAge } from '../format';
 import { toast } from '../toast';
 
-/** Resource market: the group's rate (synced or set by hand) and the open offers of the latest marketplace sync. */
+/**
+ * Resource market: the group's rate (synced or set by hand) and the synced trades. Open offers only from syncs before
+ * the game's market became anonymous (January 2027), until they end.
+ */
 type Market = ApiResponse<'/api/{uni}/market'>;
 type Offer = Market['offers'][number];
 type Trade = Market['trades'][number];
@@ -90,7 +93,6 @@ useAutoTour('market', () => !!data.value);
         <p>{{ t('market.hint1') }}</p>
         <p>{{ t('market.hint2') }}</p>
         <p>{{ t('market.hint3') }}</p>
-        <p>{{ t('market.allyHint') }}</p>
       </Hint>
     </template>
   </PageHeader>
@@ -133,12 +135,10 @@ useAutoTour('market', () => !!data.value);
       <MarketChart :history="data.history" />
     </div>
 
-    <div class="card" data-tour="market-offers">
+    <div v-if="offers.length" class="card">
       <h2 class="mt-0">{{ t('market.offers') }}</h2>
       <p v-if="data.syncedAt" class="muted small">{{ t('market.syncedAt', { time: timeWithAge(data.syncedAt), by: data.syncedBy ?? '?' }) }}</p>
-      <p v-if="!data.syncedAt" class="muted">{{ t('market.notSynced') }}</p>
-      <p v-else-if="!offers.length" class="muted">{{ t('market.noOffers') }}</p>
-      <div v-else class="table-wrap flat offers">
+      <div class="table-wrap flat offers">
         <table v-stack="3" class="data">
           <thead>
             <tr>
@@ -183,7 +183,8 @@ useAutoTour('market', () => !!data.value);
               <td class="num">{{ fmt(x.give.amount) }} {{ resName(x.give.res) }}</td>
               <td class="faint"><Icon name="arrowRight" :size="12" /></td>
               <td class="num">{{ fmt(x.want.amount) }} {{ resName(x.want.res) }}</td>
-              <td class="num" :class="tone(x)">{{ fmt(ratio(x), 2) }}</td>
+              <td v-if="x.bank" class="num muted">{{ fmt(ratio(x), 2) }} ({{ t('market.bank') }})</td>
+              <td v-else class="num" :class="tone(x)">{{ fmt(ratio(x), 2) }}</td>
             </tr>
           </tbody>
         </table>

@@ -1,0 +1,61 @@
+
+Imperator
+Spieler
+Übersicht
+ 
+ 
+Metall
+500.000
+865.000
+Kristall
+400.000
+865.000
+Deuterium
+300.000
+470.000
+Energie
+0 / 0
+ 
+
+    Übersicht
+    Imperium
+    Gebäude
+    Marktplatz
+    Allianz
+    Kampfsimulator
+    Logout
+
+Übersicht
+Metall je Deuterium Kristall je Deuterium Metall je Kristall
+0,53 1,15 1,77 2,39 3,01 19.12. 21.12. 23.12. 25.12. 27.12. 29.12. 31.12.
+Handel
+So funktioniert der Marktplatz
+
+Verkaufen ?	
+Menge ?	
+Transporter ?	-
+Bank ?	
+Die Bank übernimmt diese Order nicht.
+Haltezeit ?	
+Rohstoff	Aktueller Kurs ?	Ø 7 Tage ?	Verfügbar ?
+Metall	2,06	2,06	0
+Kristall	0,74	0,74	0
+Deuterium	1,00	1,00	0
+So viel entspricht 1 Deuterium.
+Marktkurs M : K : D: 2,06 : 0,74 : 1,00
+Kaufen ?	
+Festpreis ?	D/K
+= D
+aktuell ?	1,356 D/K
+Referenz ?	1,356 D/K
+beliebig ?
+Gib eine Menge ein, dann zeigt die Ampel, wer deine Order voraussichtlich bedient.
+Erweitert
+Meine Orders
+Verkaufen	Menge	Kaufen	Erhalten	Kurs	Restzeit	Status	
+Du hast keine Orders.
+Handelsverlauf
+Zeit	Rohstoff	Menge	Rohstoff	Menge	Kurs
+01. Jan 2027, 13:05:02	Metall	1.000.000	Deuterium	480.000	2,08 M/D
+01. Jan 2027, 12:40:07	Deuterium	100.000	Kristall	51.606	0,52 K/D (Bank)
+31. Dez 2026, 22:10:55	Kleiner Transporter	50	Deuterium	150.000	3.000 D/Stück

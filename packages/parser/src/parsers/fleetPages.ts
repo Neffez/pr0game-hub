@@ -7,7 +7,7 @@ import { isMarketplaceHtml, parseMarketplaceHtml } from './marketplace.js';
 
 /**
  * Pasted page source for the fleet value tool: the empire page (units per planet and moon, ships in flight), the
- * marketplace (the exact reference rate) or, for any other page such as a battle report, the page as text the way a
+ * marketplace (the exact market rate) or, for any other page such as a battle report, the page as text the way a
  * browser copy shows it. A small entry point on `cheerio/slim` so the tools load the page parser only when a page
  * source is pasted, without the whole `parsePage`.
  */

@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2027-01-01',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Marktplatz: Die umgebaute Seite des Spiels wird wieder gelesen, mit Marktkurs und Handelsverlauf; Verkäufe an die Bank sind markiert. Den genauen Kurs gibt es nur noch über den Seitenquelltext (Strg+U), beim normalen Kopieren kommt er gerundet an. Angebote anderer Spieler zeigt das Spiel nicht mehr. Auch der Flottenwert- und der AKS-Beuterechner übernehmen den Kurs wieder.',
+        en: 'Marketplace: the reworked page of the game is read again, with the market rate and the trade history; sales to the bank are marked. The exact rate now only comes from the page source (Ctrl+U), copying as usual gives it rounded. The game no longer shows offers of other players. The fleet value and ACS loot calculators take the rate again as well.',
+      },
+    ],
+  },
+  {
     date: '2026-12-31',
     items: [
       {

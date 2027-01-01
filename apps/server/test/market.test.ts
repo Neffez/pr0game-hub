@@ -94,6 +94,28 @@ describe('marketplace', () => {
     expect(rates().at(-1).source).toBe('text');
   });
 
+  it('stores the rate and the trades of the anonymous exchange, bank trades marked', async () => {
+    for (const table of ['market_rates', 'market_offers', 'market_trades', 'market_syncs']) db.prepare(`DELETE FROM ${table} WHERE group_id = ?`).run(groupA);
+    const source = await call('POST', '/ingest', carol, { html: fixture('marketplace-exchange-source.html') });
+    expect(source.json().counts).toMatchObject({ market_rates: { new: 1, duplicate: 0 }, market_trades: { new: 2, duplicate: 0 } });
+    expect(source.json().preview[0]).toMatchObject({ kind: 'marketplace', trades: 2, exact: true });
+    const seen = localToEpoch('2027-01-01 13:28:36', 'Europe/Berlin');
+    const market = (await call('GET', '/market', carol)).json();
+    expect(market).toMatchObject({ rate: { m: 2.0642693562886, k: 0.73723905581734, source: 'source', time: seen }, syncedAt: seen, offers: [] });
+    expect(market.trades).toEqual([
+      { time: localToEpoch('2027-01-01 13:05:02', 'Europe/Berlin'), give: { res: 'm', amount: 1_000_000 }, want: { res: 'd', amount: 480_000 }, bank: false },
+      { time: localToEpoch('2027-01-01 12:40:07', 'Europe/Berlin'), give: { res: 'd', amount: 100_000 }, want: { res: 'k', amount: 51_606 }, bank: true },
+    ]);
+
+    // a text copy minutes later: the rounded rate gives way to the exact one, the trades are known
+    const rec = parsePage({ text: fixture('marketplace-exchange-de.txt') }).records[0];
+    if (rec.kind !== 'marketplace') throw new Error('expected marketplace');
+    const summary = { pageType: 'marketplace' as const, source: 'text' as const, lang: 'de' as const, warnings: [], counts: {}, preview: [] };
+    new Store(db, { groupId: groupA, userId: carolId, timezone: 'Europe/Berlin' }, summary).record({ ...rec, seenAt: seen + 300 });
+    expect(summary.counts).toMatchObject({ market_rates: { new: 0, duplicate: 1 }, market_trades: { new: 0, duplicate: 2 } });
+    expect(rates()).toEqual([{ metal: 2.0642693562886, crystal: 0.73723905581734, source: 'source' }]);
+  });
+
   it('sets the rate by hand', async () => {
     expect((await call('PUT', '/market/rate', carol, { m: 0, k: 1.5 })).statusCode).toBe(400);
     expect((await call('PUT', '/market/rate', carol, { m: 'x', k: 1.5 })).statusCode).toBe(400);

@@ -890,10 +890,12 @@ export class Store {
   }
 
   /**
-   * Marketplace: the rate (exact from the page's HTML, also a copied page, else estimated from the offers of plain text;
-   * an estimate and an exact or hand-set rate within an hour of each other: the latter wins; a resource the estimate can't tell
-   * keeps the current value; the same rate again only moves the newest row on in time) and the open offers. Offers are recognised by the game's id, else (text copy) by
-   * resources, amounts and end within 90 s, one to one; a new one is logged as activity. The trade history is collected.
+   * Marketplace: the rate (exact from the page source, else rounded from a copied page or, on pages from before the
+   * market's rework, estimated from the offers of plain text; such a rate and an exact or hand-set one within an hour of
+   * each other: the latter wins; a resource the estimate can't tell keeps the current value; the same rate again only
+   * moves the newest row on in time) and, before the rework, the open offers. Offers are recognised by the game's id,
+   * else (text copy) by resources, amounts and end within 90 s, one to one; a new one is logged as activity. The trade
+   * history is collected.
    */
   private marketplace(r: MarketplaceRecord) {
     const db = this.db;
@@ -964,12 +966,12 @@ export class Store {
     db.prepare('DELETE FROM market_offers WHERE group_id = ? AND ends_at < ?').run(g, seen - 7 * 86400);
 
     const trade = db.prepare(
-      'INSERT OR IGNORE INTO market_trades (group_id, time, give_res, give_amount, want_res, want_amount) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT OR IGNORE INTO market_trades (group_id, time, give_res, give_amount, want_res, want_amount, bank) VALUES (?, ?, ?, ?, ?, ?, ?)',
     );
     for (const x of r.trades) {
       const time = x.epoch ?? this.epoch(x.time);
       if (time == null) continue;
-      this.count('market_trades', trade.run(g, time, x.give.res, x.give.amount, x.want.res, x.want.amount).changes > 0);
+      this.count('market_trades', trade.run(g, time, x.give.res, x.give.amount, x.want.res, x.want.amount, x.bank ? 1 : 0).changes > 0);
     }
     db.prepare(
       `INSERT INTO market_syncs (group_id, seen_at, user_id) VALUES (?, ?, ?)

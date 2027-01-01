@@ -480,7 +480,7 @@ export interface BattleHallRecord {
 
 export type MarketRes = 'm' | 'k' | 'd';
 
-/** One open offer of the resource market: `give` is offered for `want`. */
+/** One open offer of the resource market before its rework of January 2027: `give` is offered for `want`. */
 export interface MarketOffer {
   /** the game's offer id (page source only) */
   id: number | null;
@@ -494,16 +494,21 @@ export interface MarketOffer {
   ally: boolean;
 }
 
-/** One trade of the market history (the game lists the universe's last 40 resource trades). */
+/** One resource trade of the market history (the game lists the universe's last 20 trades, before its rework 40). */
 export interface MarketTrade {
-  /** when the offer was bought: epoch seconds from the page source, else the shown date */
+  /** when it was made: epoch seconds from the page source (before the rework), else the shown date */
   epoch: number | null;
   time: LocalDateTime | null;
   give: { res: MarketRes; amount: number };
   want: { res: MarketRes; amount: number };
+  /** `give` went to the game's bank, which pays clearly less than the market rate */
+  bank: boolean;
 }
 
-/** Metal and crystal per 1 deuterium; exact from the page source, else estimated from the offers (null when unknown). */
+/**
+ * Metal and crystal per 1 deuterium; exact from the page source, else rounded as a copied page shows it or, before the
+ * market's rework, estimated from the offers (null when unknown).
+ */
 export interface MarketRate {
   m: number | null;
   k: number | null;
@@ -521,7 +526,7 @@ export interface RecordsRecord {
   levels: Record<number, number>;
 }
 
-/** Marketplace page: the reference rate and the open resource offers. */
+/** Marketplace page: the market rate, the trade history and, before the market's rework, the open resource offers. */
 export interface MarketplaceRecord {
   kind: 'marketplace';
   rate: MarketRate | null;

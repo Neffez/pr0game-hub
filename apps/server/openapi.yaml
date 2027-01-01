@@ -497,7 +497,7 @@ components:
       properties:
         m: { type: number }
         k: { type: number }
-        source: { type: string, enum: [source, text, manual], description: 'Exact from the page''s HTML (copied page or page source), estimated from plain text, or set by hand' }
+        source: { type: string, enum: [source, text, manual], description: 'Exact from the page source, rounded (before the market''s rework in January 2027: estimated) from a copied page, or set by hand' }
         time: { type: integer, description: 'Epoch seconds (game time of the page, or when it was set)' }
         by: { type: [string, 'null'], description: Member who synced or set it }
     Settlement:
@@ -7981,10 +7981,11 @@ paths:
       description: >-
         The group's resource market: the current market rate (`rate`, null when none is known), the last 30 rates
         (`rates`, newest first), the whole rate history for the chart (`history`, oldest first), time and member of the latest marketplace sync (`syncedAt`, `syncedBy`, null before the
-        first one), the offers it showed that haven't ended yet (`offers`, by end) and the synced trade history (`trades`). Rates come from pasted marketplace
-        pages (`source`: exact from the page's HTML, a copied page or the page source; `text`: estimated from the
-        exchange rates of plain text, not kept when an exact rate is within an hour) or are set by hand (`manual`); a
-        sync with the same rate moves the newest row on in time instead of adding one.
+        first one), the offers it showed that haven't ended yet (`offers`, by end; always empty after syncs of the
+        anonymous market the game has since January 2027) and the synced trade history (`trades`). Rates come from pasted marketplace
+        pages (`source`: exact from the page source; `text`: rounded as a copied page shows it, not kept when an exact
+        rate is within an hour) or are set by hand (`manual`); a sync with the same rate moves the newest row on in
+        time instead of adding one.
       parameters:
         - { $ref: '#/components/parameters/Uni' }
         - { $ref: '#/components/parameters/HubGroupHeader' }
@@ -8049,11 +8050,11 @@ paths:
                   trades:
                     type: array
                     description: >-
-                      Synced trade history (accepted offers of the universe as the marketplace lists them), newest
+                      Synced trade history (resource trades of the universe as the marketplace lists them), newest
                       first, at most 200
                     items:
                       type: object
-                      required: [time, give, want]
+                      required: [time, give, want, bank]
                       properties:
                         time: { type: integer, description: Epoch seconds of the trade }
                         give:
@@ -8068,6 +8069,7 @@ paths:
                           properties:
                             res: { type: string, enum: [m, k, d] }
                             amount: { type: integer }
+                        bank: { type: boolean, description: 'Sold to the game''s bank, which pays less than the market rate' }
   /api/{uni}/market/rate:
     put:
       tags: [Universe]

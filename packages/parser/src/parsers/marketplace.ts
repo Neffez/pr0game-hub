@@ -1,11 +1,15 @@
 import type { CheerioAPI } from 'cheerio';
 import type { MarketOffer, MarketRate, MarketRes, MarketTrade, MarketplaceRecord } from '../types.js';
-import { GAME_DATE_RE, parseGameDate, parseNumber } from '../util.js';
+import { GAME_DATE_RE, nodeToText, normalizeText, parseGameDate, parseNumber } from '../util.js';
 import { pageTime } from './empire.js';
 
-/** Resource market (page=marketPlace): the game's reference rate and the open resource offers. */
+/**
+ * Resource market (page=marketPlace). Since the game's rework of January 2027 it is an anonymous exchange: the market
+ * rate and the universe's last trades, no offers of other players. Before that it listed the open offers next to the
+ * reference rate; that page is still read, for stored pages that are parsed again.
+ */
 export function isMarketplaceHtml($: CheerioAPI): boolean {
-  return $('body#marketPlace').length > 0 || $('#tradeList').length > 0 || /page=marketPlace/.test($('script').text());
+  return $('body#marketPlace').length > 0 || $('#tradeList, #marketClassicRatio').length > 0 || /page=marketPlace/.test($('script').text());
 }
 
 // "1.000.000  Kristall  ->  650.000  Deuterium  1,07  01h 13m 31s  03:38:42" (the flight time and the buy button follow)
@@ -18,8 +22,16 @@ const OFFER_RE = new RegExp(
 // history: "27. Okt 2026, 15:55:11  2.000.000  Kristall  ->  1.300.000  Deuterium"
 const TRADE_RE = new RegExp(`^(${GAME_DATE_RE.source})\\s+([\\d.,]+)\\s+(${RES})\\s+->\\s+([\\d.,]+)\\s+(${RES})\\s*$`, 'i');
 
+// exchange: "Marktkurs M : K : D: 2,06 : 0,74 : 1,00" / "Market rate M : C : D: …"
+const RATIO_RE = /^\s*(?:Marktkurs M : K : D|Market rate M : C : D)\s*:\s*([\d.,]+)\s*:\s*([\d.,]+)\s*:\s*([\d.,]+)/m;
+// exchange, buy box: "aktuell ?  1,356 D/K" / "current ?  1.356 D/C" (what one unit of the sold resource is worth)
+const PRICE_RE = /^\s*(?:aktuell|current)\s*\??\s+([\d.,]+) ([MKCD])\/([MKCD])\s*$/m;
+// exchange, history: "01. Jan 2027, 12:40:07  Metall  500.000  Deuterium  145.000  3,45 M/D (Bank)"; trades of ships
+// have the ship's name first and are not read
+const FILL_RE = new RegExp(`^\\s*(${GAME_DATE_RE.source})\\s+(${RES})\\s+([\\d.,]+)\\s+(${RES})\\s+([\\d.,]+)(?=\\s|$)`, 'i');
+
 export function isMarketplaceText(text: string): boolean {
-  return /^Reference ratio:/m.test(text) || text.split('\n').some((l) => OFFER_RE.test(l) || TRADE_RE.test(l));
+  return /^Reference ratio:/m.test(text) || RATIO_RE.test(text) || text.split('\n').some((l) => OFFER_RE.test(l) || TRADE_RE.test(l) || FILL_RE.test(l));
 }
 
 const RES_ID: Record<string, MarketRes> = { 1: 'm', 2: 'k', 3: 'd' };
@@ -35,7 +47,43 @@ function decimal(raw: string): number | null {
   return m ? Number(`${m[1]}.${m[2]}`) : null;
 }
 
+/** Unrounded rate of the exchange, only in the page source: `var marketRates = {"md":2.0642,"kd":0.7372,"mk":2.8}`. */
+function scriptRate($: CheerioAPI): MarketRate | null {
+  const pairs = $('script').text().match(/\bmarketRates\s*=\s*\{([^}]*)\}/)?.[1] ?? '';
+  const of = (pair: string) => Number(pairs.match(new RegExp(`"${pair}"\\s*:\\s*([\\d.eE+-]+)`))?.[1]);
+  const m = of('md');
+  const k = of('kd');
+  return m > 0 && k > 0 ? { m, k, exact: true } : null;
+}
+
+/**
+ * Rate of the exchange as the page shows it: two decimals, in units of the resource last chosen in the form (the page
+ * starts with deuterium). The price of the chosen pair in the buy box has three decimals and is preferred for its resource.
+ */
+function shownRate(text: string): MarketRate | null {
+  const num = (raw: string) => Number(raw.replace(',', '.'));
+  const r = text.match(RATIO_RE);
+  if (!r) return null;
+  const [m, k, d] = r.slice(1).map(num);
+  if (!(m > 0 && k > 0 && d > 0)) return null;
+  const rate = { m: m / d, k: k / d, exact: false };
+  const p = text.match(PRICE_RE);
+  const price = p ? num(p[1]) : 0;
+  if (p && price > 0) {
+    const [want, sold] = [p[2], p[3]];
+    if (sold === 'D' && want !== 'D') rate[want === 'M' ? 'm' : 'k'] = price;
+    if (want === 'D' && sold !== 'D') rate[sold === 'M' ? 'm' : 'k'] = 1 / price;
+  }
+  return rate;
+}
+
 export function parseMarketplaceHtml($: CheerioAPI): MarketplaceRecord {
+  const exact = scriptRate($);
+  if (exact || $('#marketClassicRatio').length) {
+    // the exchange has no ids or times in attributes: its tables are read like a text copy
+    const page = parseMarketplaceText(normalizeText(nodeToText($.root().children().toArray())));
+    return { ...page, rate: exact ?? page.rate, pageTime: pageTime($) };
+  }
   const base = $('#ratioBaselines');
   const m = Number(base.attr('data-metal'));
   const k = Number(base.attr('data-crystal'));
@@ -82,6 +130,7 @@ export function parseMarketplaceHtml($: CheerioAPI): MarketplaceRecord {
       time: parseGameDate(when.text()),
       give: { res: give, amount: giveAmount },
       want: { res: want, amount: wantAmount },
+      bank: false,
     });
   });
   const rate: MarketRate | null = m > 0 && k > 0 ? { m: m / d, k: k / d, exact: true } : estimateMarketRate(offers);
@@ -92,6 +141,18 @@ export function parseMarketplaceText(text: string): MarketplaceRecord {
   const offers: MarketOffer[] = [];
   const trades: MarketTrade[] = [];
   for (const line of text.split('\n')) {
+    const f = line.match(FILL_RE);
+    if (f) {
+      const [give, giveAmount, want, wantAmount] = f.slice(-4);
+      trades.push({
+        epoch: null,
+        time: parseGameDate(f[1]),
+        give: { res: resOf(give), amount: parseNumber(giveAmount) ?? 0 },
+        want: { res: resOf(want), amount: parseNumber(wantAmount) ?? 0 },
+        bank: /\(Bank\)\s*$/i.test(line),
+      });
+      continue;
+    }
     const h = line.match(TRADE_RE);
     if (h) {
       const [, date, giveAmount, give, wantAmount, want] = [h[0], h[1], ...h.slice(-4)];
@@ -100,6 +161,7 @@ export function parseMarketplaceText(text: string): MarketplaceRecord {
         time: parseGameDate(date),
         give: { res: resOf(give), amount: parseNumber(giveAmount) ?? 0 },
         want: { res: resOf(want), amount: parseNumber(wantAmount) ?? 0 },
+        bank: false,
       });
       continue;
     }
@@ -115,7 +177,7 @@ export function parseMarketplaceText(text: string): MarketplaceRecord {
       ally: false,
     });
   }
-  return { kind: 'marketplace', rate: estimateMarketRate(offers), pageTime: null, offers, trades };
+  return { kind: 'marketplace', rate: shownRate(text) ?? estimateMarketRate(offers), pageTime: null, offers, trades };
 }
 
 /**

@@ -475,7 +475,7 @@ export function aboutRecords(records: HubRecord[]): About[] {
         add(...r.fleets.filter((f) => f.owner === 'own').map((f) => c(f.from.coords)));
         break;
       case 'marketplace':
-        add(`${r.offers.length} offers`);
+        add(`${r.trades.length} trades`);
         break;
       case 'playerCard':
         add(`${r.name} ${c(r.coords)}`);
@@ -524,7 +524,7 @@ function describe(r: HubRecord): PreviewItem {
     case 'battleHall':
       return { kind: r.kind, entries: r.entries.length, memorial: r.memorial === 2 };
     case 'marketplace':
-      return { kind: r.kind, offers: r.offers.length, m: r.rate?.m ?? null, k: r.rate?.k ?? null, exact: r.rate?.exact ?? false };
+      return { kind: r.kind, trades: r.trades.length, m: r.rate?.m ?? null, k: r.rate?.k ?? null, exact: r.rate?.exact ?? false };
     case 'recycle':
       return { kind: r.kind, coords: c(r.coords), amount: r.metal + r.crystal };
     case 'fleetReturn':
