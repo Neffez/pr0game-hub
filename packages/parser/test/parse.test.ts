@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import * as cheerio from 'cheerio';
 import { describe, expect, it } from 'vitest';
-import { computeDeck, debrisAmount, DEFAULT_DECK, estimateMarketRate, isPhalanxText, localToEpoch, nearestClock, parseFleetsText, parsePage, phalanxPosition, type DeckEvent } from '../src/index.js';
+import { computeDeck, debrisAmount, DEFAULT_DECK, isPhalanxText, localToEpoch, nearestClock, parseFleetsText, parsePage, phalanxPosition, type DeckEvent } from '../src/index.js';
 import { attackedFleet, isCombatSimulation, parseCombatReportText, parseRecycleReportsText } from '../src/combat.js';
 import { elementPoints, idByName, idByShortName, sectionPoints } from '../src/tech.js';
 import { _internal } from '../src/parsers/messages.js';
@@ -1483,7 +1483,7 @@ describe('pirate language (SetSail theme)', () => {
 describe('marketplace', () => {
   const offer = (give: 'm' | 'k' | 'd', giveAmount: number, want: 'm' | 'k' | 'd', wantAmount: number) => ({ give: { res: give, amount: giveAmount }, want: { res: want, amount: wantAmount } });
 
-  it('reads the exact reference rate and the offers from the page source', () => {
+  it('reads the exact reference rate and the trades from the page source before the rework', () => {
     const res = parsePage({ html: fixture('marketplace-real-source.html') });
     expect(res.pageType).toBe('marketplace');
     expect(res.source).toBe('html');
@@ -1491,11 +1491,7 @@ describe('marketplace', () => {
     if (rec.kind !== 'marketplace') throw new Error('expected marketplace');
     expect(rec.rate).toEqual({ m: 4.055148796006, k: 1.43283508019, exact: true });
     expect(rec.pageTime).toBe('2026-10-27 21:04:11');
-    expect(rec.offers).toHaveLength(5);
-    expect(rec.offers[0]).toMatchObject({ id: 16395715, ...offer('k', 1_000_000, 'd', 650_000), endsIn: 4610, ally: false });
-    expect(rec.offers[0].ratio).toBeCloseTo(697918 / 650000, 6);
-    expect(rec.offers[2]).toMatchObject({ id: 16395236, ...offer('k', 350_000, 'm', 999_000), endsIn: 8973 });
-    expect(rec.offers[4]).toMatchObject({ id: 16395539, ...offer('k', 1_430_000, 'd', 1_000_000), endsIn: 72007, ally: true });
+    expect(rec).toMatchObject({ reference: null, available: { m: null, k: null, d: null }, days: [] });
     expect(rec.trades).toHaveLength(2);
     expect(rec.trades[0]).toEqual({ epoch: 1793112911, time: '2026-10-27 15:55:11', ...offer('k', 2_000_000, 'd', 1_300_000), bank: false });
     expect(rec.trades[1]).toMatchObject({ epoch: 1792997617, ...offer('m', 999_000, 'k', 333_333) });
@@ -1507,31 +1503,18 @@ describe('marketplace', () => {
     expect(res.source).toBe('html');
   });
 
-  it('reads the offers of a text copy and estimates the rate from their exchange rates', () => {
+  it('reads the trades of a text copy from before the rework, which has no rate', () => {
     const res = parsePage({ text: fixture('marketplace-de.txt') });
     expect(res.pageType).toBe('marketplace');
     expect(res.source).toBe('text');
     const rec = res.records[0];
     if (rec.kind !== 'marketplace') throw new Error('expected marketplace');
-    expect(rec.offers).toHaveLength(5);
-    expect(rec.offers[0]).toEqual({ id: null, ...offer('k', 1_000_000, 'd', 650_000), ratio: 1.07, endsIn: 4411, ally: false });
-    expect(rec.offers[4]).toMatchObject({ ...offer('k', 1_430_000, 'd', 1_000_000), ratio: 1, endsIn: 19 * 3600 + 56 * 60 + 48 });
     expect(rec.trades).toEqual([
       { epoch: null, time: '2026-10-27 15:55:11', ...offer('k', 2_000_000, 'd', 1_300_000), bank: false },
       { epoch: null, time: '2026-10-27 10:17:53', ...offer('d', 500_000, 'k', 599_000), bank: false },
       { epoch: null, time: '2026-10-26 07:53:37', ...offer('m', 999_000, 'k', 333_333), bank: false },
     ]);
-    expect(rec.rate?.exact).toBe(false);
-    expect(Math.abs(rec.rate!.m! / 4.055148796006 - 1)).toBeLessThan(0.01);
-    expect(Math.abs(rec.rate!.k! / 1.43283508019 - 1)).toBeLessThan(0.01);
-  });
-
-  it('leaves a resource unknown that no offer ties to deuterium', () => {
-    const rate = estimateMarketRate([{ id: null, ...offer('k', 1_000_000, 'd', 650_000), ratio: 1.07, endsIn: 60, ally: false }]);
-    expect(rate?.m).toBeNull();
-    expect(rate?.k).toBeCloseTo(1_000_000 / (1.07 * 650_000), 6);
-    expect(estimateMarketRate([{ id: null, ...offer('k', 350_000, 'm', 999_000), ratio: 0.99, endsIn: 60, ally: false }])).toBeNull();
-    expect(estimateMarketRate([])).toBeNull();
+    expect(rec.rate).toBeNull();
   });
 
   // the anonymous exchange of January 2027; the trade with a ship is not read
@@ -1550,7 +1533,18 @@ describe('marketplace', () => {
     const rec = marketOf(parsePage({ html: fixture('marketplace-exchange-source.html') }));
     // the market rate, not the 7 day average next to it
     expect(rec).toEqual({
-      kind: 'marketplace', rate: { m: 2.0642693562886, k: 0.73723905581734, exact: true }, pageTime: '2027-01-01 13:28:36', offers: [], trades: fills,
+      kind: 'marketplace',
+      rate: { m: 2.0642693562886, k: 0.73723905581734, exact: true },
+      reference: { m: 2.1642693562886, k: 0.83723905581734 },
+      // the "?" and the 0 of the page: fewer than three players offer it
+      available: { m: null, k: 1_200_000, d: null },
+      days: [
+        { day: '12-29', m: 2.31, k: 0.91 },
+        { day: '12-31', m: 2.12, k: 0.8 },
+        { day: '01-01', m: 2.06, k: 0.74 },
+      ],
+      pageTime: '2027-01-01 13:28:36',
+      trades: fills,
     });
   });
 
@@ -1559,12 +1553,16 @@ describe('marketplace', () => {
       .replace(/^[\s\S]*<body[^>]*>/, '')
       .replace(/<\/body>[\s\S]*$/, '')
       .replace('2,06 : 0,74 : 1<', '2,06 : 0,74 : 1,00<')
-      .replace('id="marketBuyCurrent">-', 'id="marketBuyCurrent">1,356 D/K');
+      .replace('id="marketBuyCurrent">-', 'id="marketBuyCurrent">1,356 D/K')
+      .replace('id="marketBuyReference">-', 'id="marketBuyReference">1,194 D/K');
     expect(html).not.toMatch(/marketRates|<body/);
     const res = parsePage({ html, text: 'x' });
     expect(res.source).toBe('html');
     const rec = marketOf(res);
     expect(rec.rate).toEqual({ m: 2.06, k: 1 / 1.356, exact: false });
+    expect(rec.reference).toEqual({ m: 2.16, k: 1 / 1.194 });
+    expect(rec.available).toEqual({ m: null, k: 1_200_000, d: null });
+    expect(rec.days).toHaveLength(3);
     expect(rec.pageTime).toBeNull();
     expect(rec.trades).toEqual(fills);
   });
@@ -1574,18 +1572,23 @@ describe('marketplace', () => {
     expect(res.source).toBe('text');
     const rec = marketOf(res);
     expect(rec.rate).toEqual({ m: 2.06, k: 1 / 1.356, exact: false });
-    expect(rec.offers).toEqual([]);
+    expect(rec.reference).toEqual({ m: 2.16, k: 1 / 1.194 });
+    expect(rec.available).toEqual({ m: null, k: 1_200_000, d: null });
+    expect(rec.days).toEqual([]);
     expect(rec.trades).toEqual(fills);
     // the three decimals of the buy box bring crystal within 0.1 % of the exact rate
-    expect(Math.abs(rec.rate!.k! / 0.73723905581734 - 1)).toBeLessThan(0.001);
+    expect(Math.abs(rec.rate!.k / 0.73723905581734 - 1)).toBeLessThan(0.001);
   });
 
   it('converts the rate back to deuterium when the page shows it in another resource', () => {
     // metal chosen last; English page with the decimal point
-    const page = (price: string) => ['Market rate M : C : D: 1.00 : 0.36 : 0.48', `current ?\t${price}`, '1 Jan 2027, 12:40:07\tCrystal\t1,000,000\tDeuterium\t949,451\t1.05 C/D (Bank)'].join('\r\n');
+    const page = (price: string) => ['Metal\t1.00\t1.00\t12,000,000', 'Crystal\t0.36\t0.39\t0', 'Deuterium\t0.48\t0.46\t340,000', 'Market rate M : C : D: 1.00 : 0.36 : 0.48', `current ?\t${price}`, '1 Jan 2027, 12:40:07\tCrystal\t1,000,000\tDeuterium\t949,451\t1.05 C/D (Bank)'].join('\r\n');
     const rec = marketOf(parsePage({ text: page('0.484 D/M') }));
     expect(rec.rate!.m).toBeCloseTo(1 / 0.484, 9);
     expect(rec.rate!.k).toBeCloseTo(0.75, 9);
+    expect(rec.reference!.m).toBeCloseTo(1 / 0.46, 9);
+    expect(rec.reference!.k).toBeCloseTo(0.39 / 0.46, 9);
+    expect(rec.available).toEqual({ m: 12_000_000, k: null, d: 340_000 });
     expect(rec.trades).toEqual([{ epoch: null, time: '2027-01-01 12:40:07', ...offer('k', 1_000_000, 'd', 949_451), bank: true }]);
     // a pair without deuterium says nothing about it, a sale of deuterium gives the rate itself
     expect(marketOf(parsePage({ text: page('0.357 C/M') })).rate!.m).toBeCloseTo(1 / 0.48, 9);

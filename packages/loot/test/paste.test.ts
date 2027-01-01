@@ -7,8 +7,7 @@ import {
 } from '../src/index.js';
 
 const report = readFileSync(new URL('../../parser/test/fixtures/combat-report-de.txt', import.meta.url), 'utf8');
-const market = readFileSync(new URL('../../parser/test/fixtures/marketplace-de.txt', import.meta.url), 'utf8');
-const exchange = readFileSync(new URL('../../parser/test/fixtures/marketplace-exchange-de.txt', import.meta.url), 'utf8');
+const market = readFileSync(new URL('../../parser/test/fixtures/marketplace-exchange-de.txt', import.meta.url), 'utf8');
 
 // battle at [3:195:5] on 24 Oct 2026 13:04:03; Rudolf flies two fleets from [3:200:1], CVXII from [3:26:12] and [3:160:5]
 const returns = [
@@ -191,8 +190,6 @@ describe('pasted pages into a settlement', () => {
 
     const m = applyPaste(state, sync, market);
     expect(m).toMatchObject({ kind: 'marketplace', added: { rates: true } });
-    expect(state.settings.rates).toEqual({ m: 4.06, k: 1.44, d: 1 });
-    expect(applyPaste(state, sync, exchange)).toMatchObject({ kind: 'marketplace', added: { rates: true } });
     expect(state.settings.rates).toEqual({ m: 2.06, k: 0.74, d: 1 });
   });
 

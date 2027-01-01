@@ -11,17 +11,18 @@ const MAX_RATE = 100;
 export function marketRoutes(app: FastifyInstance, db: DB) {
   const ctxOf = contextOf(db);
 
-  /** Current market rate, its last rates, the whole rate history for the chart, the open offers of the latest marketplace sync and the synced trades. */
+  /** Current market rate, its last rates, the whole rate history for the chart, average and amounts on offer of the latest marketplace sync and the synced trades. */
   app.get<{ Params: { uni: string } }>('/api/:uni/market', async (req) => {
     const ctx = ctxOf(req);
-    const market = latestMarket(db, ctx.groupId, ctx.now);
+    const market = latestMarket(db, ctx.groupId);
     return {
       rate: latestMarketRate(db, ctx.groupId),
       rates: marketRates(db, ctx.groupId),
       history: marketRateHistory(db, ctx.groupId),
       syncedAt: market?.syncedAt ?? null,
       syncedBy: market?.syncedBy ?? null,
-      offers: market?.offers ?? [],
+      reference: market?.reference ?? null,
+      available: market?.available ?? { m: null, k: null, d: null },
       trades: marketTrades(db, ctx.groupId),
     };
   });

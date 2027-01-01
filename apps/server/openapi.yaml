@@ -497,7 +497,7 @@ components:
       properties:
         m: { type: number }
         k: { type: number }
-        source: { type: string, enum: [source, text, manual], description: 'Exact from the page source, rounded (before the market''s rework in January 2027: estimated) from a copied page, or set by hand' }
+        source: { type: string, enum: [source, text, manual], description: 'Exact from the page source, rounded (estimated until January 2027) from a copied page, or set by hand' }
         time: { type: integer, description: 'Epoch seconds (game time of the page, or when it was set)' }
         by: { type: [string, 'null'], description: Member who synced or set it }
     Settlement:
@@ -7981,8 +7981,7 @@ paths:
       description: >-
         The group's resource market: the current market rate (`rate`, null when none is known), the last 30 rates
         (`rates`, newest first), the whole rate history for the chart (`history`, oldest first), time and member of the latest marketplace sync (`syncedAt`, `syncedBy`, null before the
-        first one), the offers it showed that haven't ended yet (`offers`, by end; always empty after syncs of the
-        anonymous market the game has since January 2027) and the synced trade history (`trades`). Rates come from pasted marketplace
+        first one), the 7 day average and the amounts on offer it showed (`reference`, `available`) and the synced trade history (`trades`). Rates come from pasted marketplace
         pages (`source`: exact from the page source; `text`: rounded as a copied page shows it, not kept when an exact
         rate is within an hour) or are set by hand (`manual`); a sync with the same rate moves the newest row on in
         time instead of adding one.
@@ -7996,7 +7995,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [rate, rates, history, syncedAt, syncedBy, offers, trades]
+                required: [rate, rates, history, syncedAt, syncedBy, reference, available, trades]
                 properties:
                   rate:
                     oneOf:
@@ -8008,6 +8007,8 @@ paths:
                     description: >-
                       Every rate of the group (synced and set by hand), oldest first, at most 5000. `time` is the last
                       sync that still saw the rate, so a rate holds from just after the point before up to its own time.
+                      Days without a rate of the group get the game's closing rate of the day (two decimals, `time` is
+                      the day's last second) as far as synced pages showed it, except while a rate set by hand holds.
                     items:
                       type: object
                       required: [time, m, k]
@@ -8017,36 +8018,25 @@ paths:
                         k: { type: number, description: Crystal per 1 deuterium }
                   syncedAt: { type: [integer, 'null'], description: Epoch seconds (game time of the page) }
                   syncedBy: { type: [string, 'null'] }
-                  offers:
-                    type: array
-                    items:
-                      type: object
-                      required: [id, offerId, give, want, ratio, ally, endsAt, firstSeen]
-                      properties:
-                        id: { type: integer }
-                        offerId: { type: [integer, 'null'], description: The game's offer id (page source only) }
-                        give:
-                          type: object
-                          description: Offered resource (`m`, `k`, `d`) and amount
-                          required: [res, amount]
-                          properties:
-                            res: { type: string, enum: [m, k, d] }
-                            amount: { type: integer }
-                        want:
-                          type: object
-                          description: Asked resource and amount
-                          required: [res, amount]
-                          properties:
-                            res: { type: string, enum: [m, k, d] }
-                            amount: { type: integer }
-                        ratio: { type: [number, 'null'], description: Exchange rate the game showed (offered / asked value in deuterium) }
-                        ally:
-                          type: boolean
-                          description: >-
-                            Offered by the own alliance or by one with an accepted main, wing, alliance or trade
-                            alliance pact (the game's `trade-ally` row)
-                        endsAt: { type: integer }
-                        firstSeen: { type: integer }
+                  reference:
+                    description: Average of the last 7 days' closing rates as of `syncedAt`, null when not synced
+                    oneOf:
+                      - type: object
+                        required: [m, k]
+                        properties:
+                          m: { type: number, description: Metal per 1 deuterium }
+                          k: { type: number, description: Crystal per 1 deuterium }
+                      - { type: 'null' }
+                  available:
+                    type: object
+                    description: >-
+                      What players offered in open orders as of `syncedAt`, per resource; null when fewer than three
+                      of them offer it (the game tells no amount then) or nothing is synced
+                    required: [m, k, d]
+                    properties:
+                      m: { type: [integer, 'null'] }
+                      k: { type: [integer, 'null'] }
+                      d: { type: [integer, 'null'] }
                   trades:
                     type: array
                     description: >-
@@ -8383,7 +8373,7 @@ paths:
           description: >-
             Comma-separated kinds: `phalanx_new`, `phalanx_up`, `planet_new`, `planet_destroyed`, `moon_new`, `moon_destroyed`, `debris_new`, `debris_grown`,
             `debris_shrunk`, `debris_cleared`, `points_loss`, `fleet_loss`, `no_growth`, `market_offer` (a new offer of a
-            synced marketplace; `data` has `give`, `want`, `ratio`, `endsAt`, `ally`), `player_renamed` (`data` has the
+            marketplace synced before January 2027, since then the game shows none; `data` has `give`, `want`, `ratio`, `endsAt`, `ally`), `player_renamed` (`data` has the
             former name `before` and the new `name`), `vacation_start` (the player newly in vacation mode), `vacation_end` (the player back from vacation mode), `fleet_save`
             (a fleet save worked back from the spy reports of the period, not stored: `time` is the earliest second of
             the departure, `data` has `from`, `to` (departure window narrowed by all reports of the same save),
@@ -8435,7 +8425,7 @@ paths:
       description: >-
         What members did in the hub, newest first (up to 500 entries): syncs that brought the group something new
         (galaxy systems that were new or changed, new espionage and battle reports, statistics, player cards, hostile
-        espionage, battle hall entries, market offers, universe.json imports), bundled per member and kind while they
+        espionage, battle hall entries, market trades, universe.json imports), bundled per member and kind while they
         follow each other within 30 minutes; comments; new raid plans; target claims (those a raid plan made left out),
         bundled like syncs. A member's own pages, expeditions and in-game messages are not part of it. Syncs are
         known for the raw sync retention (`RAW_RETENTION_DAYS`, 14 days by default). A member who does not share their

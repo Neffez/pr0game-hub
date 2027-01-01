@@ -28,7 +28,7 @@ const SYNC_KINDS: Record<string, string> = {
   hostile_spying: 'hostile',
   player_cards: 'playerCard',
   battle_hall: 'battleHall',
-  market_offers: 'market',
+  market_trades: 'market',
 };
 
 export interface HubActivityEntry {

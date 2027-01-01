@@ -1,5 +1,5 @@
 import { isCombatReportText, parseCombatReportText } from '@pr0hub/core/combat';
-import { estimateMarketRate, isMarketplaceText, parseEmpireText, parseMarketplaceText, parseMessagesText } from '@pr0hub/core/messages';
+import { isMarketplaceText, parseEmpireText, parseMarketplaceText, parseMessagesText } from '@pr0hub/core/messages';
 import type { UnitCatalog } from '@pr0hub/core/units';
 import { distance, drivesFromResearch, flightDuration, fleetConsumption, slowestShip, type Drives, type Universe } from '@pr0hub/flight';
 import type { LootState } from './input.js';
@@ -296,9 +296,8 @@ export function applyPaste(state: LootState, sync: PasteSync, text: string, opts
 
   if (isMarketplaceText(text)) {
     res.kind = 'marketplace';
-    const page = parseMarketplaceText(text);
-    const rate = page.rate ?? estimateMarketRate(page.offers);
-    if (rate?.m && rate.k) {
+    const { rate } = parseMarketplaceText(text);
+    if (rate) {
       state.settings.refRates = { m: rate.m, k: rate.k, d: 1 };
       state.settings.rates = marketRates(state.settings.refRates);
       res.added.rates = true;

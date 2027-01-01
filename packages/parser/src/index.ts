@@ -30,7 +30,6 @@ export * from './deck.js';
 export { explainNoData, SUPPORTED_PAGES, type ExplainCode, type Explanation } from './explain.js';
 export { looksLikeUniverseJson, UNIVERSE_JSON_STATUS } from './parsers/universeJson.js';
 export { isPhalanxText, parseFleetsText, phalanxPosition } from './parsers/fleets.js';
-export { estimateMarketRate } from './parsers/marketplace.js';
 export { parseUnitPage, type ParsedUnit, type UnitPage, type UnitPageKind } from './parsers/units.js';
 export { parseShipyardPage } from './parsers/shipyard.js';
 

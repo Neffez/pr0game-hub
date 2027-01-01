@@ -19,6 +19,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: '2027-01-01',
     items: [
       {
+        kind: 'new',
+        de: 'Marktplatz: Neue Karte „Börse im Spiel“ mit dem Durchschnitt der letzten 7 Tage, der Abweichung des aktuellen Kurses davon und der Menge, die Spieler gerade anbieten. Im Kursverlauf füllen die Tageskurse des Spiels die Tage, an denen niemand synchronisiert hat (aus dem Seitenquelltext, Strg+U).',
+        en: 'Marketplace: new card "Exchange in the game" with the average of the last 7 days, how far the current rate is from it, and the amount players offer right now. In the rate history, the daily rates of the game fill the days nobody synced (from the page source, Ctrl+U).',
+      },
+      {
         kind: 'fix',
         de: 'Marktplatz: Die umgebaute Seite des Spiels wird wieder gelesen, mit Marktkurs und Handelsverlauf; Verkäufe an die Bank sind markiert. Den genauen Kurs gibt es nur noch über den Seitenquelltext (Strg+U), beim normalen Kopieren kommt er gerundet an. Angebote anderer Spieler zeigt das Spiel nicht mehr. Auch der Flottenwert- und der AKS-Beuterechner übernehmen den Kurs wieder.',
         en: 'Marketplace: the reworked page of the game is read again, with the market rate and the trade history; sales to the bank are marked. The exact rate now only comes from the page source (Ctrl+U), copying as usual gives it rounded. The game no longer shows offers of other players. The fleet value and ACS loot calculators take the rate again as well.',

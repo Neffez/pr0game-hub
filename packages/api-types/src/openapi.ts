@@ -1599,7 +1599,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description The group's resource market: the current market rate (`rate`, null when none is known), the last 30 rates (`rates`, newest first), the whole rate history for the chart (`history`, oldest first), time and member of the latest marketplace sync (`syncedAt`, `syncedBy`, null before the first one), the offers it showed that haven't ended yet (`offers`, by end; always empty after syncs of the anonymous market the game has since January 2027) and the synced trade history (`trades`). Rates come from pasted marketplace pages (`source`: exact from the page source; `text`: rounded as a copied page shows it, not kept when an exact rate is within an hour) or are set by hand (`manual`); a sync with the same rate moves the newest row on in time instead of adding one. */
+        /** @description The group's resource market: the current market rate (`rate`, null when none is known), the last 30 rates (`rates`, newest first), the whole rate history for the chart (`history`, oldest first), time and member of the latest marketplace sync (`syncedAt`, `syncedBy`, null before the first one), the 7 day average and the amounts on offer it showed (`reference`, `available`) and the synced trade history (`trades`). Rates come from pasted marketplace pages (`source`: exact from the page source; `text`: rounded as a copied page shows it, not kept when an exact rate is within an hour) or are set by hand (`manual`); a sync with the same rate moves the newest row on in time instead of adding one. */
         get: operations["getMarket"];
         put?: never;
         post?: never;
@@ -1789,7 +1789,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** @description What members did in the hub, newest first (up to 500 entries): syncs that brought the group something new (galaxy systems that were new or changed, new espionage and battle reports, statistics, player cards, hostile espionage, battle hall entries, market offers, universe.json imports), bundled per member and kind while they follow each other within 30 minutes; comments; new raid plans; target claims (those a raid plan made left out), bundled like syncs. A member's own pages, expeditions and in-game messages are not part of it. Syncs are known for the raw sync retention (`RAW_RETENTION_DAYS`, 14 days by default). A member who does not share their syncs appears without name in their syncs (`hidden`), except to themselves and global admins. */
+        /** @description What members did in the hub, newest first (up to 500 entries): syncs that brought the group something new (galaxy systems that were new or changed, new espionage and battle reports, statistics, player cards, hostile espionage, battle hall entries, market trades, universe.json imports), bundled per member and kind while they follow each other within 30 minutes; comments; new raid plans; target claims (those a raid plan made left out), bundled like syncs. A member's own pages, expeditions and in-game messages are not part of it. Syncs are known for the raw sync retention (`RAW_RETENTION_DAYS`, 14 days by default). A member who does not share their syncs appears without name in their syncs (`hidden`), except to themselves and global admins. */
         get: operations["getHubActivity"];
         put?: never;
         post?: never;
@@ -3585,7 +3585,7 @@ export type components = {
             m: number;
             k: number;
             /**
-             * @description Exact from the page source, rounded (before the market's rework in January 2027: estimated) from a copied page, or set by hand
+             * @description Exact from the page source, rounded (estimated until January 2027) from a copied page, or set by hand
              * @enum {string}
              */
             source: "source" | "text" | "manual";
@@ -12425,7 +12425,7 @@ export interface operations {
                     "application/json": {
                         rate: components["schemas"]["MarketRate"] | null;
                         rates: components["schemas"]["MarketRate"][];
-                        /** @description Every rate of the group (synced and set by hand), oldest first, at most 5000. `time` is the last sync that still saw the rate, so a rate holds from just after the point before up to its own time. */
+                        /** @description Every rate of the group (synced and set by hand), oldest first, at most 5000. `time` is the last sync that still saw the rate, so a rate holds from just after the point before up to its own time. Days without a rate of the group get the game's closing rate of the day (two decimals, `time` is the day's last second) as far as synced pages showed it, except while a rate set by hand holds. */
                         history: {
                             /** @description Epoch seconds */
                             time: number;
@@ -12437,29 +12437,19 @@ export interface operations {
                         /** @description Epoch seconds (game time of the page) */
                         syncedAt: number | null;
                         syncedBy: string | null;
-                        offers: {
-                            id: number;
-                            /** @description The game's offer id (page source only) */
-                            offerId: number | null;
-                            /** @description Offered resource (`m`, `k`, `d`) and amount */
-                            give: {
-                                /** @enum {string} */
-                                res: "m" | "k" | "d";
-                                amount: number;
-                            };
-                            /** @description Asked resource and amount */
-                            want: {
-                                /** @enum {string} */
-                                res: "m" | "k" | "d";
-                                amount: number;
-                            };
-                            /** @description Exchange rate the game showed (offered / asked value in deuterium) */
-                            ratio: number | null;
-                            /** @description Offered by the own alliance or by one with an accepted main, wing, alliance or trade alliance pact (the game's `trade-ally` row) */
-                            ally: boolean;
-                            endsAt: number;
-                            firstSeen: number;
-                        }[];
+                        /** @description Average of the last 7 days' closing rates as of `syncedAt`, null when not synced */
+                        reference: {
+                            /** @description Metal per 1 deuterium */
+                            m: number;
+                            /** @description Crystal per 1 deuterium */
+                            k: number;
+                        } | null;
+                        /** @description What players offered in open orders as of `syncedAt`, per resource; null when fewer than three of them offer it (the game tells no amount then) or nothing is synced */
+                        available: {
+                            m: number | null;
+                            k: number | null;
+                            d: number | null;
+                        };
                         /** @description Synced trade history (resource trades of the universe as the marketplace lists them), newest first, at most 200 */
                         trades: {
                             /** @description Epoch seconds of the trade */
@@ -12910,7 +12900,7 @@ export interface operations {
                 group?: components["parameters"]["HubGroupQuery"];
                 from?: number;
                 to?: number;
-                /** @description Comma-separated kinds: `phalanx_new`, `phalanx_up`, `planet_new`, `planet_destroyed`, `moon_new`, `moon_destroyed`, `debris_new`, `debris_grown`, `debris_shrunk`, `debris_cleared`, `points_loss`, `fleet_loss`, `no_growth`, `market_offer` (a new offer of a synced marketplace; `data` has `give`, `want`, `ratio`, `endsAt`, `ally`), `player_renamed` (`data` has the former name `before` and the new `name`), `vacation_start` (the player newly in vacation mode), `vacation_end` (the player back from vacation mode), `fleet_save` (a fleet save worked back from the spy reports of the period, not stored: `time` is the earliest second of the departure, `data` has `from`, `to` (departure window narrowed by all reports of the same save), `deuterium`, `reports` (how many) and `lastReport` (time of the newest); `id` is the negative id of that report) */
+                /** @description Comma-separated kinds: `phalanx_new`, `phalanx_up`, `planet_new`, `planet_destroyed`, `moon_new`, `moon_destroyed`, `debris_new`, `debris_grown`, `debris_shrunk`, `debris_cleared`, `points_loss`, `fleet_loss`, `no_growth`, `market_offer` (a new offer of a marketplace synced before January 2027, since then the game shows none; `data` has `give`, `want`, `ratio`, `endsAt`, `ally`), `player_renamed` (`data` has the former name `before` and the new `name`), `vacation_start` (the player newly in vacation mode), `vacation_end` (the player back from vacation mode), `fleet_save` (a fleet save worked back from the spy reports of the period, not stored: `time` is the earliest second of the departure, `data` has `from`, `to` (departure window narrowed by all reports of the same save), `deuterium`, `reports` (how many) and `lastReport` (time of the newest); `id` is the negative id of that report) */
                 kinds?: string;
             };
             header?: {

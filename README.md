@@ -33,8 +33,8 @@ External analysis tool for [pr0game](https://codeberg.org/pr0game/pr0game) based
   than they bring in, also compared with raising weapons, shielding or armour technology instead, with a raid risk
   per planet and moon (also in the own empire view)
 - **Marketplace**: the alliance's market rate (exact from the page source, rounded from a copied page, or set by
-  hand) with its history and the universe's trades collected over the syncs; the rate feeds the loot settlement and
-  battle simulator links
+  hand) with its history (days without a sync filled with the game's daily rates), the 7 day average, the amounts on
+  offer and the universe's trades collected over the syncs; the rate feeds the loot settlement and battle simulator links
 - **Statistics**: rankings with rank moves, change since the previous update and sync coverage
 - **Player details**: points history (chart), activity pattern over the day (from espionage, battles, messages,
   fleets, galaxy activity (scaled by how many planets show a mark in the same hour), members' online and offline

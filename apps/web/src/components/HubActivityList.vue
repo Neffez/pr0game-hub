@@ -41,7 +41,7 @@ const member = useStored<string>('hubActivity.member', '');
 const { data, error, load } = useLoader(() => uniApi<HubActivity>(uni.value, `/hub-activity?from=${nowSec() - days.value * 86400}`));
 defineExpose({ ready: computed(() => !!data.value) });
 onMounted(load);
-useLiveReload(load, tables('galaxy_systems', 'spy_reports', 'player_scores', 'battle_reports', 'combat_reports', 'player_cards', 'market_offers', 'comments', 'attack_plans', 'target_claims'));
+useLiveReload(load, tables('galaxy_systems', 'spy_reports', 'player_scores', 'battle_reports', 'combat_reports', 'player_cards', 'market_trades', 'comments', 'attack_plans', 'target_claims'));
 watch(days, load);
 
 function toggle(kind: string) {

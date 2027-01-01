@@ -37,12 +37,14 @@ const KINDS: { kind: string; icon: string; color: string }[] = [
   { kind: 'points_loss', icon: 'rankDown', color: 'var(--neg)' },
   { kind: 'fleet_loss', icon: 'rankDown', color: 'var(--neg)' },
   { kind: 'no_growth', icon: 'pause', color: 'var(--muted)' },
+  // only entries from before the game's market became anonymous (January 2027)
   { kind: 'market_offer', icon: 'market', color: 'var(--info)' },
   { kind: 'player_renamed', icon: 'edit', color: 'var(--info)' },
   { kind: 'vacation_start', icon: 'sun', color: 'var(--warn)' },
   { kind: 'vacation_end', icon: 'sun', color: 'var(--pos)' },
   { kind: 'fleet_save', icon: 'return', color: 'var(--pos)' },
 ];
+const shownKinds = computed(() => KINDS.filter((k) => k.kind !== 'market_offer' || data.value?.counts[k.kind]));
 const META = Object.fromEntries(KINDS.map((k) => [k.kind, k]));
 
 const { t } = useI18n();
@@ -71,7 +73,7 @@ const { data, error, load: loadLog } = useLoader(() =>
 const load = () => (tab.value === 'log' ? loadLog() : Promise.resolve());
 watch(tab, (v) => v === 'log' && !data.value && loadLog());
 onMounted(load);
-useLiveReload(load, tables('activity_log', 'players', 'player_scores', 'spy_reports', 'galaxy_systems', 'market_offers'));
+useLiveReload(load, tables('activity_log', 'players', 'player_scores', 'spy_reports', 'galaxy_systems'));
 watch(days, load);
 
 function toggle(kind: string) {
@@ -184,7 +186,6 @@ useAutoTour('activity', () => (tab.value === 'log' ? !!data.value : !!hub.value?
           <b>{{ t('activity.hintDebris') }}</b> {{ t('activity.hintDebrisText') }}
           <b>{{ t('activity.hintPoints') }}</b> {{ t('activity.hintPointsText') }}
           <b>{{ t('activity.hintNoGrowth') }}</b> {{ t('activity.hintNoGrowthText') }}
-          <b>{{ t('activity.hintMarket') }}</b> {{ t('activity.hintMarketText') }}
           <b>{{ t('activity.hintPlayer') }}</b> {{ t('activity.hintPlayerText') }}
           <b>{{ t('activity.hintFleetSave') }}</b> {{ t('activity.hintFleetSaveText') }}
         </p>
@@ -211,7 +212,7 @@ useAutoTour('activity', () => (tab.value === 'log' ? !!data.value : !!hub.value?
       </div>
       <div class="row chips" data-tour="activity-kinds">
         <button
-          v-for="k in KINDS"
+          v-for="k in shownKinds"
           :key="k.kind"
           class="chip"
           :class="{ off: hidden.includes(k.kind) }"

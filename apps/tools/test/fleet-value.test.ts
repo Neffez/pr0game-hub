@@ -164,8 +164,6 @@ describe('fleet value', () => {
 
   it('reads plain lines and the marketplace', () => {
     expect(parseFleetLines('Schlachtkreuzer 130\nL. Jäger: 47\nLeichter Jäger\t3\tmax\nfoo 12')).toEqual({ 215: 130, 204: 50 });
-    const market = parsePaste('650.000  Kristall  ->  1.000.000  Deuterium  1,00  01h 13m 31s  03:38:42\n2.480.000  Metall  ->  1.000.000  Deuterium  1,00  02h 01m 00s  03:38:42');
-    expect(market).toEqual({ kind: 'market', rate: { m: 2.48, k: 0.65 }, exact: false });
     expect(parsePaste(fixture('marketplace-exchange-de.txt'))).toEqual({ kind: 'market', rate: { m: 2.06, k: 0.74 }, exact: false });
     expect(parsePaste('nothing')).toEqual({ kind: 'none' });
   });

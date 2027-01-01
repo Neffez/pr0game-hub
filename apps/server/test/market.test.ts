@@ -23,12 +23,19 @@ async function login(username: string, password: string) {
 }
 const call = (method: string, url: string, headers: Record<string, string>, payload?: object) =>
   app.inject({ method: method as 'GET', url: `/hub/api/u8${url}`, headers, payload });
-const offers = () => db.prepare('SELECT offer_id, give_amount, want_res, ends_at FROM market_offers WHERE group_id = ? ORDER BY ends_at').all(groupA) as any[];
-const logged = () => db.prepare("SELECT data FROM activity_log WHERE group_id = ? AND kind = 'market_offer' ORDER BY id").all(groupA) as { data: string }[];
 const rates = () => db.prepare('SELECT metal, crystal, source FROM market_rates WHERE group_id = ? ORDER BY time, id').all(groupA) as any[];
 
-// the page source shows the server time 2026-10-27 21:04:11; the text copy was taken 199 s later
-const htmlSeen = localToEpoch('2026-10-27 21:04:11', 'Europe/Berlin');
+const at = (local: string) => localToEpoch(local, 'Europe/Berlin');
+// server time of the page source
+const SEEN = at('2027-01-01 13:28:36');
+/** Stores a text copy of the exchange seen at `seenAt`, returns the counts. */
+function pasteText(seenAt: number) {
+  const rec = parsePage({ text: fixture('marketplace-exchange-de.txt') }).records[0];
+  if (rec.kind !== 'marketplace') throw new Error('expected marketplace');
+  const summary = { pageType: 'marketplace' as const, source: 'text' as const, lang: 'de' as const, warnings: [], counts: {} as any, preview: [] };
+  new Store(db, { groupId: groupA, userId: carolId, timezone: 'Europe/Berlin' }, summary).record({ ...rec, seenAt });
+  return summary.counts;
+}
 
 beforeAll(async () => {
   await app.ready();
@@ -42,81 +49,63 @@ beforeAll(async () => {
 });
 
 describe('marketplace', () => {
-  it('stores the offers of a text copy and logs each one once', () => {
-    const rec = parsePage({ text: fixture('marketplace-de.txt') }).records[0];
-    if (rec.kind !== 'marketplace') throw new Error('expected marketplace');
-    for (let i = 0; i < 2; i++) {
-      const summary = { pageType: 'marketplace' as const, source: 'text' as const, lang: 'de' as const, warnings: [], counts: {}, preview: [] };
-      new Store(db, { groupId: groupA, userId: carolId, timezone: 'Europe/Berlin' }, summary).record({ ...rec, seenAt: htmlSeen + 199 + i * 20 });
-      expect(summary.counts).toMatchObject({ market_offers: { new: i ? 0 : 5, duplicate: i ? 5 : 0 }, market_trades: { new: i ? 0 : 3, duplicate: i ? 3 : 0 } });
-    }
-    // the twin offers (350.000 crystal for 999.000 metal, 29 s apart) stay two
-    expect(offers().filter((o) => o.give_amount === 350_000)).toHaveLength(2);
-    expect(logged()).toHaveLength(5);
-    expect(JSON.parse(logged()[0].data)).toMatchObject({ give: { res: 'k', amount: 1_000_000 }, want: { res: 'd', amount: 650_000 }, ratio: 1.07, ally: false });
-    // the same estimate again moves the row on instead of adding one
-    expect(rates().map((r) => r.source)).toEqual(['text']);
-  });
-
-  it('recognises the offers in the page source, takes their ids and the exact rate', async () => {
-    const res = await call('POST', '/ingest', carol, { html: fixture('marketplace-real-source.html') });
-    expect(res.statusCode).toBe(200);
-    // the history dates of the copy (Berlin time) are the source's epoch seconds
-    expect(res.json().counts).toMatchObject({ market_rates: { new: 1, duplicate: 0 }, market_offers: { new: 0, duplicate: 5 }, market_trades: { new: 0, duplicate: 2 } });
-    expect(offers().map((o) => o.offer_id)).toEqual([16395715, 16395717, 16395236, 16395238, 16395539]);
-    expect(offers()[0].ends_at).toBe(htmlSeen + 4610);
-    expect(logged()).toHaveLength(5);
-    // the estimates of the text copy minutes later give way to it
-    expect(rates()).toEqual([{ metal: 4.055148796006, crystal: 1.43283508019, source: 'source' }]);
-
-    const market = (await call('GET', '/market', carol)).json();
-    expect(market.rate).toMatchObject({ m: 4.055148796006, k: 1.43283508019, source: 'source', by: 'carol' });
-    // the text copy is the later view of the market
-    expect(market.syncedAt).toBe(htmlSeen + 219);
-    expect(market.syncedBy).toBe('carol');
-    expect(market.trades.map((x: any) => x.time)).toEqual([1793112911, localToEpoch('2026-10-27 10:17:53', 'Europe/Berlin'), 1792997617]);
-    expect(market.trades[0]).toMatchObject({ give: { res: 'k', amount: 2_000_000 }, want: { res: 'd', amount: 1_300_000 } });
-    expect((await call('GET', '/context', carol)).json().marketRate).toMatchObject({ m: 4.055148796006, source: 'source' });
-  });
-
-  it('keeps an exact rate within an hour against an estimate', () => {
-    const rec = parsePage({ text: fixture('marketplace-de.txt') }).records[0];
-    if (rec.kind !== 'marketplace') throw new Error('expected marketplace');
-    const sync = () => {
-      const summary = { pageType: 'marketplace' as const, source: 'text' as const, lang: 'de' as const, warnings: [], counts: {} as any, preview: [] };
-      new Store(db, { groupId: groupA, userId: carolId, timezone: 'Europe/Berlin' }, summary).record({ ...rec, seenAt: now() });
-      return summary.counts.market_rates;
-    };
-    db.prepare("UPDATE market_rates SET time = ? WHERE source = 'source'").run(now() - 600);
-    expect(sync()).toEqual({ new: 0, duplicate: 1 });
-    db.prepare("UPDATE market_rates SET time = ? WHERE source = 'source'").run(now() - 7200);
-    expect(sync()).toEqual({ new: 1, duplicate: 0 });
-    expect(rates().at(-1).source).toBe('text');
-  });
-
-  it('stores the rate and the trades of the anonymous exchange, bank trades marked', async () => {
-    for (const table of ['market_rates', 'market_offers', 'market_trades', 'market_syncs']) db.prepare(`DELETE FROM ${table} WHERE group_id = ?`).run(groupA);
+  it('stores rate, average, amounts on offer and trades of the exchange, bank trades marked', async () => {
     const source = await call('POST', '/ingest', carol, { html: fixture('marketplace-exchange-source.html') });
-    expect(source.json().counts).toMatchObject({ market_rates: { new: 1, duplicate: 0 }, market_trades: { new: 2, duplicate: 0 } });
+    expect(source.statusCode).toBe(200);
+    expect(source.json().counts).toEqual({ market_rates: { new: 1, duplicate: 0 }, market_trades: { new: 2, duplicate: 0 } });
     expect(source.json().preview[0]).toMatchObject({ kind: 'marketplace', trades: 2, exact: true });
-    const seen = localToEpoch('2027-01-01 13:28:36', 'Europe/Berlin');
     const market = (await call('GET', '/market', carol)).json();
-    expect(market).toMatchObject({ rate: { m: 2.0642693562886, k: 0.73723905581734, source: 'source', time: seen }, syncedAt: seen, offers: [] });
+    expect(market).toMatchObject({
+      rate: { m: 2.0642693562886, k: 0.73723905581734, source: 'source', time: SEEN, by: 'carol' },
+      syncedAt: SEEN,
+      syncedBy: 'carol',
+      reference: { m: 2.1642693562886, k: 0.83723905581734 },
+      available: { m: null, k: 1_200_000, d: null },
+    });
     expect(market.trades).toEqual([
-      { time: localToEpoch('2027-01-01 13:05:02', 'Europe/Berlin'), give: { res: 'm', amount: 1_000_000 }, want: { res: 'd', amount: 480_000 }, bank: false },
-      { time: localToEpoch('2027-01-01 12:40:07', 'Europe/Berlin'), give: { res: 'd', amount: 100_000 }, want: { res: 'k', amount: 51_606 }, bank: true },
+      { time: at('2027-01-01 13:05:02'), give: { res: 'm', amount: 1_000_000 }, want: { res: 'd', amount: 480_000 }, bank: false },
+      { time: at('2027-01-01 12:40:07'), give: { res: 'd', amount: 100_000 }, want: { res: 'k', amount: 51_606 }, bank: true },
     ]);
+    expect((await call('GET', '/context', carol)).json().marketRate).toMatchObject({ m: 2.0642693562886, source: 'source' });
+  });
 
-    // a text copy minutes later: the rounded rate gives way to the exact one, the trades are known
-    const rec = parsePage({ text: fixture('marketplace-exchange-de.txt') }).records[0];
-    if (rec.kind !== 'marketplace') throw new Error('expected marketplace');
-    const summary = { pageType: 'marketplace' as const, source: 'text' as const, lang: 'de' as const, warnings: [], counts: {}, preview: [] };
-    new Store(db, { groupId: groupA, userId: carolId, timezone: 'Europe/Berlin' }, summary).record({ ...rec, seenAt: seen + 300 });
-    expect(summary.counts).toMatchObject({ market_rates: { new: 0, duplicate: 1 }, market_trades: { new: 0, duplicate: 2 } });
+  it('fills the days without a rate with the closing rates of the game', async () => {
+    const history = async () => (await call('GET', '/market', carol)).json().history;
+    const current = { time: SEEN, m: 2.0642693562886, k: 0.73723905581734 };
+    const [d29, d31] = [{ time: at('2026-12-29 23:59:59'), m: 2.31, k: 0.91 }, { time: at('2026-12-31 23:59:59'), m: 2.12, k: 0.8 }];
+    // the days of last year; the day of the sync has its own rate
+    expect(await history()).toEqual([d29, d31, current]);
+    const add = db.prepare("INSERT INTO market_rates (group_id, time, metal, crystal, source) VALUES (?, ?, 3, 2, ?)");
+    // a day with a rate of the group keeps it alone
+    const own = at('2026-12-31 08:00:00');
+    add.run(groupA, own, 'source');
+    expect(await history()).toEqual([d29, { time: own, m: 3, k: 2 }, current]);
+    // a rate set by hand holds until the next sync
+    db.prepare('UPDATE market_rates SET source = ?, time = ? WHERE time = ?').run('manual', at('2026-12-30 08:00:00'), own);
+    expect(await history()).toEqual([d29, { time: at('2026-12-30 08:00:00'), m: 3, k: 2 }, current]);
+    db.prepare("DELETE FROM market_rates WHERE source = 'manual'").run();
+  });
+
+  it('keeps an exact rate within an hour against a rounded one', () => {
+    expect(pasteText(SEEN + 300)).toEqual({ market_rates: { new: 0, duplicate: 1 }, market_trades: { new: 0, duplicate: 2 } });
     expect(rates()).toEqual([{ metal: 2.0642693562886, crystal: 0.73723905581734, source: 'source' }]);
+    expect(pasteText(SEEN + 7200).market_rates).toEqual({ new: 1, duplicate: 0 });
+    // the same rounded rate again moves the row on instead of adding one
+    expect(pasteText(SEEN + 9000).market_rates).toEqual({ new: 0, duplicate: 1 });
+    expect(rates().map((r) => r.source)).toEqual(['source', 'text']);
+  });
+
+  it('still takes rate and trades of a stored page from before the rework, without touching the latest sync', async () => {
+    const res = await call('POST', '/ingest', carol, { html: fixture('marketplace-real-source.html') });
+    expect(res.json().counts).toEqual({ market_rates: { new: 1, duplicate: 0 }, market_trades: { new: 2, duplicate: 0 } });
+    const market = (await call('GET', '/market', carol)).json();
+    expect(market.history[0]).toEqual({ time: at('2026-10-27 21:04:11'), m: 4.055148796006, k: 1.43283508019 });
+    expect(market).toMatchObject({ rate: { source: 'text' }, syncedAt: SEEN + 9000, available: { k: 1_200_000 } });
   });
 
   it('sets the rate by hand', async () => {
+    // the copies above were "seen" hours after the page: on the day of the fixture that is later than now
+    db.prepare("DELETE FROM market_rates WHERE source = 'text'").run();
     expect((await call('PUT', '/market/rate', carol, { m: 0, k: 1.5 })).statusCode).toBe(400);
     expect((await call('PUT', '/market/rate', carol, { m: 'x', k: 1.5 })).statusCode).toBe(400);
     const res = await call('PUT', '/market/rate', carol, { m: 3.5, k: 1.5 });
@@ -125,7 +114,7 @@ describe('marketplace', () => {
     const market = (await call('GET', '/market', carol)).json();
     expect(market.rate).toMatchObject({ m: 3.5, k: 1.5, source: 'manual' });
     // the chart's history: every rate, oldest first, the one set by hand last
-    expect(market.history.length).toBe(market.rates.length);
+    expect(market.history.length).toBe(market.rates.length + 2); // the two days of the game's chart
     expect(market.history.at(-1)).toMatchObject({ m: 3.5, k: 1.5 });
     expect(market.history.map((p: any) => p.time)).toEqual([...market.history.map((p: any) => p.time)].sort((a: number, b: number) => a - b));
   });

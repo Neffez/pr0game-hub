@@ -138,7 +138,7 @@ export type PasteResult =
   | { kind: 'spy'; fleets: Fleet[]; reports: number; seen: number }
   | { kind: 'empire'; planets: PastedPlanet[]; flying: Amounts }
   /** exact: the marketplace's market rate from the page source, else rounded from copied text */
-  | { kind: 'market'; rate: Partial<Rate>; exact: boolean }
+  | { kind: 'market'; rate: Rate; exact: boolean }
   | { kind: 'none' };
 
 const units200to599 = (values: Record<number, number>, units: UnitCatalog): Amounts => {
@@ -302,11 +302,8 @@ export function fromFleetPage(page: FleetPage | null, units: UnitCatalog = activ
   }
   if (page.kind === 'marketplace') {
     const rate = page.market.rate;
-    if (!rate || (!rate.m && !rate.k)) return { kind: 'none' };
-    const out: Partial<Rate> = {};
-    if (rate.m) out.m = round2(rate.m);
-    if (rate.k) out.k = round2(rate.k);
-    return { kind: 'market', rate: out, exact: rate.exact };
+    if (!rate) return { kind: 'none' };
+    return { kind: 'market', rate: { m: round2(rate.m), k: round2(rate.k) }, exact: rate.exact };
   }
   return parsePaste(page.text, units);
 }
@@ -331,12 +328,7 @@ export function parsePaste(text: string, units: UnitCatalog = activeUnits()): Pa
   if (empire) return { kind: 'empire', ...empire };
   if (isMarketplaceText(text)) {
     const rate = parseMarketplaceText(text).rate;
-    if (rate && (rate.m || rate.k)) {
-      const out: Partial<Rate> = {};
-      if (rate.m) out.m = round2(rate.m);
-      if (rate.k) out.k = round2(rate.k);
-      return { kind: 'market', rate: out, exact: false };
-    }
+    if (rate) return { kind: 'market', rate: { m: round2(rate.m), k: round2(rate.k) }, exact: false };
   }
   const blocks = parseFleetBlocks(text, units);
   if (blocks.length) return { kind: 'fleets', fleets: blocks.map((f) => ({ ...f, name: f.name.slice(0, MAX_NAME) })) };

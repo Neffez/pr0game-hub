@@ -1,7 +1,7 @@
 import type { DB } from '../db.js';
 import { DISPLAY } from './sql.js';
 
-/** Metal and crystal per 1 deuterium; source 'source' (page source), 'text' (rounded or estimated from a copied page) or 'manual'. */
+/** Metal and crystal per 1 deuterium; source 'source' (page source), 'text' (rounded from a copied page) or 'manual'. */
 export interface MarketRate {
   m: number;
   k: number;
@@ -32,24 +32,24 @@ export interface MarketRatePoint {
 
 /**
  * The group's whole rate history for the chart, oldest first. A row's time is the last sync that still saw its rate
- * (an unchanged rate moves the newest row on), so a rate holds from just after the row before up to its own time.
+ * (an unchanged rate moves the newest row on), so a rate holds from just after the row before up to its own time. Days
+ * without a rate of the group get the game's closing rate of the day, at their end; not while a rate set by hand holds.
  */
 export function marketRateHistory(db: DB, groupId: number, limit = 5000): MarketRatePoint[] {
   const rows = db
     .prepare('SELECT time, metal AS m, crystal AS k FROM market_rates WHERE group_id = ? ORDER BY time DESC, id DESC LIMIT ?')
     .all(groupId, limit) as MarketRatePoint[];
-  return rows.reverse();
-}
-
-export interface MarketOfferRow {
-  id: number;
-  offerId: number | null;
-  give: { res: string; amount: number };
-  want: { res: string; amount: number };
-  ratio: number | null;
-  ally: boolean;
-  endsAt: number;
-  firstSeen: number;
+  if (!rows.length) return [];
+  const days = db
+    .prepare(
+      `SELECT d.day_end AS time, d.metal AS m, d.crystal AS k FROM market_daily_rates d
+        WHERE d.group_id = ? AND d.day_end < ?
+          AND NOT EXISTS (SELECT 1 FROM market_rates r WHERE r.group_id = d.group_id AND r.time BETWEEN d.day_start AND d.day_end)
+          AND COALESCE((SELECT r.source FROM market_rates r WHERE r.group_id = d.group_id AND r.time < d.day_start
+                         ORDER BY r.time DESC, r.id DESC LIMIT 1), '') <> 'manual'`,
+    )
+    .all(groupId, rows[0].time) as MarketRatePoint[];
+  return [...rows.reverse(), ...days].sort((a, b) => a.time - b.time);
 }
 
 export interface MarketTradeRow {
@@ -73,33 +73,26 @@ export function marketTrades(db: DB, groupId: number, limit = 200): MarketTradeR
   }));
 }
 
-/** The latest marketplace sync with its offers that haven't ended by `at`. */
-export function latestMarket(db: DB, groupId: number, at: number): { syncedAt: number; syncedBy: string | null; offers: MarketOfferRow[] } | null {
-  const sync = db
+/** The latest marketplace sync: the average rate of 7 days and what players offer (null: fewer than three of them). */
+export interface MarketSync {
+  syncedAt: number;
+  syncedBy: string | null;
+  reference: { m: number; k: number } | null;
+  available: { m: number | null; k: number | null; d: number | null };
+}
+
+export function latestMarket(db: DB, groupId: number): MarketSync | null {
+  const row = db
     .prepare(
-      `SELECT s.seen_at, ${DISPLAY} AS name FROM market_syncs s LEFT JOIN users u ON u.id = s.user_id
-        WHERE s.group_id = ?`,
+      `SELECT s.seen_at, s.reference_metal AS m, s.reference_crystal AS k, s.available_metal, s.available_crystal, s.available_deuterium, ${DISPLAY} AS name
+         FROM market_syncs s LEFT JOIN users u ON u.id = s.user_id WHERE s.group_id = ?`,
     )
-    .get(groupId) as { seen_at: number; name: string | null } | undefined;
-  if (!sync) return null;
-  const rows = db
-    .prepare(
-      `SELECT id, offer_id, give_res, give_amount, want_res, want_amount, ratio, ally, ends_at, first_seen FROM market_offers
-       WHERE group_id = ? AND last_seen = ? AND ends_at > ? ORDER BY ends_at`,
-    )
-    .all(groupId, sync.seen_at, at) as any[];
+    .get(groupId) as any;
+  if (!row) return null;
   return {
-    syncedAt: sync.seen_at,
-    syncedBy: sync.name,
-    offers: rows.map((r) => ({
-      id: r.id,
-      offerId: r.offer_id,
-      give: { res: r.give_res, amount: r.give_amount },
-      want: { res: r.want_res, amount: r.want_amount },
-      ratio: r.ratio,
-      ally: !!r.ally,
-      endsAt: r.ends_at,
-      firstSeen: r.first_seen,
-    })),
+    syncedAt: row.seen_at,
+    syncedBy: row.name,
+    reference: row.m != null && row.k != null ? { m: row.m, k: row.k } : null,
+    available: { m: row.available_metal, k: row.available_crystal, d: row.available_deuterium },
   };
 }

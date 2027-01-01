@@ -890,80 +890,51 @@ export class Store {
   }
 
   /**
-   * Marketplace: the rate (exact from the page source, else rounded from a copied page or, on pages from before the
-   * market's rework, estimated from the offers of plain text; such a rate and an exact or hand-set one within an hour of
-   * each other: the latter wins; a resource the estimate can't tell keeps the current value; the same rate again only
-   * moves the newest row on in time) and, before the rework, the open offers. Offers are recognised by the game's id,
-   * else (text copy) by resources, amounts and end within 90 s, one to one; a new one is logged as activity. The trade
-   * history is collected.
+   * Marketplace: the rate (exact from the page source, else rounded from a copied page; a rounded one gives way to an
+   * exact or hand-set one within an hour, and the same rate again only moves the newest row on in time), the closing
+   * rates of the last days, the average and the amounts on offer as of the latest sync, and the trade history, collected
+   * over the syncs.
    */
   private marketplace(r: MarketplaceRecord) {
     const db = this.db;
     const g = this.t.groupId;
     const seen = this.epoch(r.pageTime) ?? r.seenAt ?? now();
+    const by = this.t.syncedBy ?? this.t.userId;
     if (r.rate) {
       const source = r.rate.exact ? 'source' : 'text';
       const latest = db.prepare('SELECT id, time, metal, crystal, source FROM market_rates WHERE group_id = ? ORDER BY time DESC, id DESC LIMIT 1').get(g) as
         | { id: number; time: number; metal: number; crystal: number; source: string }
         | undefined;
-      const m = r.rate.m ?? latest?.metal;
-      const k = r.rate.k ?? latest?.crystal;
-      // an estimate from text yields to any rate within the hour that is not an estimate itself: the exact one of the
-      // page source and one set by hand
+      const { m, k } = r.rate;
+      // a rounded rate yields to any other within the hour: the exact one of the page source and one set by hand
       const exactNear =
         !r.rate.exact &&
         db.prepare("SELECT 1 FROM market_rates WHERE group_id = ? AND source <> 'text' AND ABS(time - ?) < 3600").get(g, seen);
       const known = db.prepare('SELECT 1 FROM market_rates WHERE group_id = ? AND time = ? AND source = ?').get(g, seen, source);
       // the same rate seen again: the newest row only moves on in time
-      const same = latest && latest.source === source && latest.time <= seen && Math.abs(latest.metal - m!) < 1e-9 && Math.abs(latest.crystal - k!) < 1e-9;
-      const by = this.t.syncedBy ?? this.t.userId;
+      const same = latest && latest.source === source && latest.time <= seen && Math.abs(latest.metal - m) < 1e-9 && Math.abs(latest.crystal - k) < 1e-9;
       if (same && !known) db.prepare('UPDATE market_rates SET time = ?, user_id = ? WHERE id = ?').run(seen, by, latest.id);
-      const isNew = !!m && !!k && !exactNear && !known && !same;
+      const isNew = !exactNear && !known && !same;
       if (isNew) {
         db.prepare('INSERT INTO market_rates (group_id, time, metal, crystal, source, user_id) VALUES (?, ?, ?, ?, ?, ?)').run(g, seen, m, k, source, by);
-        // the exact rate replaces the estimates around it
+        // the exact rate replaces the rounded ones around it
         if (r.rate.exact) db.prepare("DELETE FROM market_rates WHERE group_id = ? AND source = 'text' AND ABS(time - ?) < 3600").run(g, seen);
       }
       this.count('market_rates', isNew);
     }
 
-    type Row = { id: number; offer_id: number | null; give_res: string; give_amount: number; want_res: string; want_amount: number; ends_at: number };
-    const open = db.prepare('SELECT id, offer_id, give_res, give_amount, want_res, want_amount, ends_at FROM market_offers WHERE group_id = ? AND ends_at > ?').all(g, seen - 300) as Row[];
-    const claimed = new Set<number>();
-    const update = db.prepare(
-      `UPDATE market_offers SET last_seen = MAX(last_seen, ?), offer_id = COALESCE(offer_id, ?), ratio = COALESCE(?, ratio), ally = MAX(ally, ?) WHERE id = ?`,
+    const daily = db.prepare(
+      `INSERT INTO market_daily_rates (group_id, day_start, day_end, metal, crystal) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (group_id, day_start) DO UPDATE SET metal = excluded.metal, crystal = excluded.crystal`,
     );
-    const insert = db.prepare(
-      `INSERT INTO market_offers (group_id, offer_id, give_res, give_amount, want_res, want_amount, ratio, ally, ends_at, first_seen, last_seen)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    );
-    for (const o of r.offers) {
-      const endsAt = seen + o.endsIn;
-      let match = o.id != null ? open.find((x) => x.offer_id === o.id) : undefined;
-      if (!match) {
-        let best = 91;
-        for (const x of open) {
-          const d = Math.abs(x.ends_at - endsAt);
-          if (claimed.has(x.id) || (o.id != null && x.offer_id != null) || d >= best) continue;
-          if (x.give_res !== o.give.res || x.give_amount !== o.give.amount || x.want_res !== o.want.res || x.want_amount !== o.want.amount) continue;
-          match = x;
-          best = d;
-        }
+    const year = new Date(seen * 1000).getUTCFullYear();
+    for (const d of r.days) {
+      // the page names day and month only; the day of the sync is not over, its rate may still change
+      for (const y of [year, year - 1]) {
+        const end = this.epoch(`${y}-${d.day} 23:59:59`)!;
+        if (end < seen && end > seen - 30 * 86400) daily.run(g, this.epoch(`${y}-${d.day} 00:00:00`), end, d.m, d.k);
       }
-      if (match) {
-        claimed.add(match.id);
-        update.run(seen, o.id, o.ratio, o.ally ? 1 : 0, match.id);
-        this.count('market_offers', false);
-        continue;
-      }
-      const id = Number(
-        insert.run(g, o.id, o.give.res, o.give.amount, o.want.res, o.want.amount, o.ratio, o.ally ? 1 : 0, endsAt, seen, seen).lastInsertRowid,
-      );
-      claimed.add(id);
-      this.log('market_offer', seen, null, null, null, { give: o.give, want: o.want, ratio: o.ratio, endsAt, ally: o.ally }, `market_offer:${id}`);
-      this.count('market_offers', true);
     }
-    db.prepare('DELETE FROM market_offers WHERE group_id = ? AND ends_at < ?').run(g, seen - 7 * 86400);
 
     const trade = db.prepare(
       'INSERT OR IGNORE INTO market_trades (group_id, time, give_res, give_amount, want_res, want_amount, bank) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -974,9 +945,13 @@ export class Store {
       this.count('market_trades', trade.run(g, time, x.give.res, x.give.amount, x.want.res, x.want.amount, x.bank ? 1 : 0).changes > 0);
     }
     db.prepare(
-      `INSERT INTO market_syncs (group_id, seen_at, user_id) VALUES (?, ?, ?)
-       ON CONFLICT (group_id) DO UPDATE SET seen_at = excluded.seen_at, user_id = excluded.user_id WHERE excluded.seen_at >= market_syncs.seen_at`,
-    ).run(g, seen, this.t.syncedBy ?? this.t.userId);
+      `INSERT INTO market_syncs (group_id, seen_at, user_id, reference_metal, reference_crystal, available_metal, available_crystal, available_deuterium)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (group_id) DO UPDATE SET seen_at = excluded.seen_at, user_id = excluded.user_id,
+         reference_metal = excluded.reference_metal, reference_crystal = excluded.reference_crystal, available_metal = excluded.available_metal,
+         available_crystal = excluded.available_crystal, available_deuterium = excluded.available_deuterium
+       WHERE excluded.seen_at >= market_syncs.seen_at`,
+    ).run(g, seen, by, r.reference?.m ?? null, r.reference?.k ?? null, r.available.m, r.available.k, r.available.d);
   }
 
   /**

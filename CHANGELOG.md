@@ -4,6 +4,17 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2027-01-01
 
+- Marketplace: more of the game's new exchange is read, the code for offers of other players is gone.
+  - New card "Exchange in the game": the average of the last 7 days, the current rate against it, and the amounts on offer
+    (the game shows 0 with fewer than three players offering a resource; that is read as "not told").
+  - Rate history: days without a rate of the group get the game's closing rate of the day from the page's chart (two
+    decimals, last 14 days, table `market_daily_rates`, migration 125), except while a rate set by hand holds.
+  - `GET /api/{uni}/market`: `reference` and `available` are new, `offers` is removed.
+  - Migration 125 drops the table `market_offers`. Offers already noted in the activity log stay there; the feed of what
+    members did in the hub counts new market trades instead of offers.
+  - Parser: no offers and no rate estimated from them any more (`MarketOffer`, `estimateMarketRate`). Stored pages from
+    before the rework still give their trades and, as page source, their rate.
+
 - Marketplace: the page is read again after the game's rework into an anonymous exchange (no offers of other players, other
   layout).
   - Rate: exact from the page source (`marketRates` in its script). A copied page only has it rounded, in units of the

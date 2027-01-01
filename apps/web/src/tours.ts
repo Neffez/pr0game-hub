@@ -155,6 +155,7 @@ export const TOURS = {
       { key: 'rate', el: 'market-rate', side: 'bottom' },
       { key: 'set', el: 'market-set', side: 'bottom' },
       { key: 'chart', el: 'market-chart', side: 'top' },
+      { key: 'exchange', el: 'market-exchange', side: 'top' },
       { key: 'trades', el: 'market-trades', side: 'top' },
     ],
   },

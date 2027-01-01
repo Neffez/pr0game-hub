@@ -38,8 +38,8 @@ Bank ?
 Die Bank übernimmt diese Order nicht.
 Haltezeit ?	
 Rohstoff	Aktueller Kurs ?	Ø 7 Tage ?	Verfügbar ?
-Metall	2,06	2,06	0
-Kristall	0,74	0,74	0
+Metall	2,06	2,16	0
+Kristall	0,74	0,84	1.200.000
 Deuterium	1,00	1,00	0
 So viel entspricht 1 Deuterium.
 Marktkurs M : K : D: 2,06 : 0,74 : 1,00
@@ -47,7 +47,7 @@ Kaufen ?
 Festpreis ?	D/K
 = D
 aktuell ?	1,356 D/K
-Referenz ?	1,356 D/K
+Referenz ?	1,194 D/K
 beliebig ?
 Gib eine Menge ein, dann zeigt die Ampel, wer deine Order voraussichtlich bedient.
 Erweitert

@@ -480,20 +480,6 @@ export interface BattleHallRecord {
 
 export type MarketRes = 'm' | 'k' | 'd';
 
-/** One open offer of the resource market before its rework of January 2027: `give` is offered for `want`. */
-export interface MarketOffer {
-  /** the game's offer id (page source only) */
-  id: number | null;
-  give: { res: MarketRes; amount: number };
-  want: { res: MarketRes; amount: number };
-  /** exchange rate at the reference rate (offered value / asked value in deuterium), null when not shown */
-  ratio: number | null;
-  /** seconds until the offer ends, from the page time */
-  endsIn: number;
-  /** offered by the own alliance or one with an accepted pact up to trade alliance (game class `trade-ally`) */
-  ally: boolean;
-}
-
 /** One resource trade of the market history (the game lists the universe's last 20 trades, before its rework 40). */
 export interface MarketTrade {
   /** when it was made: epoch seconds from the page source (before the rework), else the shown date */
@@ -505,14 +491,19 @@ export interface MarketTrade {
   bank: boolean;
 }
 
-/**
- * Metal and crystal per 1 deuterium; exact from the page source, else rounded as a copied page shows it or, before the
- * market's rework, estimated from the offers (null when unknown).
- */
+/** Metal and crystal per 1 deuterium; exact from the page source, else rounded as a copied page shows it. */
 export interface MarketRate {
-  m: number | null;
-  k: number | null;
+  m: number;
+  k: number;
   exact: boolean;
+}
+
+/** Closing rate of one day (metal and crystal per 1 deuterium); today's is still moving. */
+export interface MarketDay {
+  /** "MM-DD": the page shows no year */
+  day: string;
+  m: number;
+  k: number;
 }
 
 /**
@@ -526,12 +517,17 @@ export interface RecordsRecord {
   levels: Record<number, number>;
 }
 
-/** Marketplace page: the market rate, the trade history and, before the market's rework, the open resource offers. */
+/** Marketplace page: the market rate and what the game shows around it. */
 export interface MarketplaceRecord {
   kind: 'marketplace';
   rate: MarketRate | null;
+  /** average of the last 7 days' closing rates, null on pages from before the market's rework */
+  reference: { m: number; k: number } | null;
+  /** what players offer in open orders; null while fewer than three offer the resource (the game tells no amount then) */
+  available: Record<MarketRes, number | null>;
+  /** closing rates of the last 14 days, oldest first; only from the page's HTML */
+  days: MarketDay[];
   pageTime: LocalDateTime | null;
-  offers: MarketOffer[];
   /** trade history (newest first) */
   trades: MarketTrade[];
   /** when the page was seen (epoch seconds) when the page carries no server time; default: time of the paste */

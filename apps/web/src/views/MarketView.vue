@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { useAutoTour } from '../tours';
-import { nowSec } from '../clock';
 import PageHeader from '../components/PageHeader.vue';
 import Section from '../components/Section.vue';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { readError, uniApi } from '../api';
 import type { ApiResponse, Schema } from '../apiTypes';
@@ -12,17 +11,13 @@ import Icon from '../components/Icon.vue';
 import MarketChart from '../components/MarketChart.vue';
 import { useLoader, useUni, vStack, type MarketRate } from '../composables';
 import { tables, useLiveReload } from '../live';
-import { clockTime, dateTime, duration, fmt, name, rateText, timeWithAge } from '../format';
+import { dateTime, fmt, name, rateText, timeWithAge } from '../format';
 import { toast } from '../toast';
 
-/**
- * Resource market: the group's rate (synced or set by hand) and the synced trades. Open offers only from syncs before
- * the game's market became anonymous (January 2027), until they end.
- */
+/** Resource market: the group's rate (synced or set by hand), what the game's exchange showed in the latest sync and the synced trades. */
 type Market = ApiResponse<'/api/{uni}/market'>;
-type Offer = Market['offers'][number];
 type Trade = Market['trades'][number];
-type Res = Offer['give']['res'];
+type Res = Trade['give']['res'];
 
 const RES_ID: Record<Res, number> = { m: 901, k: 902, d: 903 };
 
@@ -32,12 +27,7 @@ const { data, error, load } = useLoader(() =>
   uniApi<ApiResponse<'/api/{uni}/market'>>(uni.value, '/market'),
 );
 onMounted(load);
-useLiveReload(load, tables('market_rates', 'market_offers', 'market_trades'));
-
-/** countdowns of the offers */
-const now = ref(nowSec());
-const timer = setInterval(() => (now.value = nowSec()), 1000);
-onBeforeUnmount(() => clearInterval(timer));
+useLiveReload(load, tables('market_rates', 'market_trades'));
 
 const m = ref<number | null>(null);
 const k = ref<number | null>(null);
@@ -68,21 +58,32 @@ async function save() {
 
 const sourceLabel = (r: MarketRate) => t(`market.source.${r.source}`);
 const resName = (res: Res) => name(RES_ID[res]);
-/** exchange rate at the current rate (offered value / asked value in deuterium) */
-function ratio(o: Offer | Trade): number | null {
+/** exchange rate at the current rate (given value / received value in deuterium) */
+function ratio(x: Trade): number | null {
   const r = data.value?.rate;
-  if (!r) return 'ratio' in o ? o.ratio : null;
+  if (!r) return null;
   const per: Record<Res, number> = { m: r.m, k: r.k, d: 1 };
-  return o.give.amount / per[o.give.res] / (o.want.amount / per[o.want.res]);
+  return x.give.amount / per[x.give.res] / (x.want.amount / per[x.want.res]);
 }
 /** green above, red below the market rate, by the shown two decimals */
-function tone(o: Offer | Trade) {
-  const r = ratio(o);
+function tone(x: Trade) {
+  const r = ratio(x);
   if (r == null) return '';
   const shown = Math.round(r * 100);
   return shown > 100 ? 'pos' : shown < 100 ? 'neg' : '';
 }
-const offers = computed(() => (data.value?.offers ?? []).filter((o) => o.endsAt > now.value));
+/** Average of 7 days per resource, the current rate against it in percent, and the amount on offer. */
+const exchange = computed(() => {
+  const { reference, rate, available } = data.value ?? {};
+  if (!reference || !available) return [];
+  return (['m', 'k', 'd'] as const).map((res) => ({
+    res,
+    average: res === 'd' ? 1 : reference[res],
+    change: res === 'd' || !rate ? null : (rate[res] / reference[res] - 1) * 100,
+    available: available[res],
+  }));
+});
+const percent = (n: number | null) => (n == null ? '–' : `${Math.round(n * 10) > 0 ? '+' : ''}${fmt(n, 1)} %`);
 useAutoTour('market', () => !!data.value);
 </script>
 
@@ -135,38 +136,35 @@ useAutoTour('market', () => !!data.value);
       <MarketChart :history="data.history" />
     </div>
 
-    <div v-if="offers.length" class="card">
-      <h2 class="mt-0">{{ t('market.offers') }}</h2>
+    <div v-if="exchange.length" class="card" data-tour="market-exchange">
+      <h2 class="mt-0">{{ t('market.exchange') }}</h2>
       <p v-if="data.syncedAt" class="muted small">{{ t('market.syncedAt', { time: timeWithAge(data.syncedAt), by: data.syncedBy ?? '?' }) }}</p>
-      <div class="table-wrap flat offers">
-        <table v-stack="3" class="data">
+      <div class="table-wrap flat fit">
+        <table class="data">
           <thead>
             <tr>
-              <th class="num">{{ t('market.give') }}</th>
-              <th />
-              <th class="num">{{ t('market.want') }}</th>
-              <th class="num">{{ t('market.ratio') }}</th>
-              <th>{{ t('market.ends') }}</th>
-              <th />
+              <th>{{ t('market.resource') }}</th>
+              <th class="num">{{ t('market.average') }}</th>
+              <th class="num">{{ t('market.change') }}</th>
+              <th class="num">{{ t('market.available') }}</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="o in offers" :key="o.id">
-              <td class="num">{{ fmt(o.give.amount) }} {{ resName(o.give.res) }}</td>
-              <td class="faint"><Icon name="arrowRight" :size="12" /></td>
-              <td class="num">{{ fmt(o.want.amount) }} {{ resName(o.want.res) }}</td>
-              <td class="num" :class="tone(o)">{{ fmt(ratio(o), 2) }}</td>
-              <td class="small nowrap">{{ clockTime(new Date(o.endsAt * 1000)) }} <span class="muted">({{ duration(o.endsAt - now) }})</span></td>
-              <td class="small muted">{{ o.ally ? t('market.ally') : '' }}</td>
+            <tr v-for="x in exchange" :key="x.res">
+              <td>{{ resName(x.res) }}</td>
+              <td class="num">{{ fmt(x.average, 2) }}</td>
+              <td class="num">{{ percent(x.change) }}</td>
+              <td class="num">{{ fmt(x.available) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p class="muted small note">{{ t('market.exchangeHint') }}</p>
     </div>
 
     <Section v-if="data.trades.length" data-tour="market-trades" :title="t('market.trades')" :count="data.trades.length" store-key="market.trades" :default-open="false">
       <p class="muted small mt-0">{{ t('market.tradesHint') }}</p>
-      <div class="table-wrap flat offers">
+      <div class="table-wrap flat fit">
         <table v-stack="3" class="data">
           <thead>
             <tr>
@@ -199,6 +197,7 @@ useAutoTour('market', () => !!data.value);
 .set input { width: 90px; }
 .history { margin-top: 12px; }
 .history table { margin-top: 6px; }
-.offers { width: fit-content; max-width: 100%; }
-.offers table { width: auto; }
+.fit { width: fit-content; max-width: 100%; }
+.fit table { width: auto; }
+.note { margin: 8px 0 0; max-width: 70ch; }
 </style>
