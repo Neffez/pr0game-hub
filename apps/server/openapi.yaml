@@ -582,7 +582,7 @@ components:
     SettlementSources:
       type: object
       description: Where the hub took the values of a settlement draft from (participant and person ids as in `LootState`)
-      required: [battles, returnLoot, returnSource, flightDeut, flightDeutFrom, recDeut, missiles, recycling]
+      required: [battles, returnLoot, returnSource, flightDeut, flightDeutFrom, recDeut, missiles, recycling, names]
       properties:
         battles:
           type: array
@@ -628,6 +628,10 @@ components:
             properties:
               by: { type: string }
               time: { type: [integer, 'null'] }
+        names:
+          type: object
+          description: 'Name in battle reports (lower case: in-game, hub and user name) -> participant id'
+          additionalProperties: { type: string }
     LootRes:
       type: object
       description: Metal, crystal and deuterium

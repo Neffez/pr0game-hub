@@ -53,6 +53,8 @@ export interface DraftSources {
   missiles: Record<string, number>;
   /** recycling reports taken (id of the person, time) */
   recycling: { by: string; time: number | null }[];
+  /** name in battle reports (lower case: in-game, hub and user name) -> participant id, for reports pasted in the web view */
+  names: Record<string, string>;
 }
 
 /** A fleet's start planet in an archived combat report (`CombatFrom` of the store). */
@@ -87,7 +89,7 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
   }
   const hold = plan.mission === 'hold';
   const sources: DraftSources = {
-    battles: [], returnLoot: {}, returnSource: {}, flightDeut: {}, flightDeutFrom: {}, recDeut: {}, missiles: {}, recycling: [],
+    battles: [], returnLoot: {}, returnSource: {}, flightDeut: {}, flightDeutFrom: {}, recDeut: {}, missiles: {}, recycling: [], names: {},
   };
   const fleets = db
     .prepare(
@@ -194,7 +196,7 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     sumFlights();
   }
 
-  if (plan.g == null) return { state, sources };
+  if (plan.g == null) return { state, sources: { ...sources, names: Object.fromEntries(names) } };
   const window = plan.time_precision === 'day' ? 86400 : plan.time_precision === 'hour' ? 3600 : 0;
   const since = plan.target_time - BATTLE_SLACK;
   // later waves belong to the plan as long as each follows the previous battle within the slack, up to the next plan
@@ -536,7 +538,7 @@ function draftOf(db: DB, ctx: GroupContext, plan: PlanRow & { time_precision: st
     sources.recDeut[id] = (sources.recDeut[id] ?? 0) + deut;
   }
   for (const p of [...state.participants, ...state.helpers]) if (sources.recDeut[p.id] != null) p.recDeut = sources.recDeut[p.id];
-  return { state: cleanState(state), sources };
+  return { state: cleanState(state), sources: { ...sources, names: Object.fromEntries(names) } };
 }
 
 /**

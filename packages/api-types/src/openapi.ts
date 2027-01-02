@@ -3706,6 +3706,10 @@ export type components = {
                 by: string;
                 time: number | null;
             }[];
+            /** @description Name in battle reports (lower case: in-game, hub and user name) -> participant id */
+            names: {
+                [key: string]: string;
+            };
         };
         /** @description Metal, crystal and deuterium */
         LootRes: {

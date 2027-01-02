@@ -16,6 +16,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: '2027-01-02',
+    items: [
+      {
+        kind: 'fix',
+        de: 'Raid-Abrechnung: Ein eingefügter Kampfbericht zählt bei einem Halten nicht mehr automatisch auch als Halten. Der Hub erkennt an den Teilnehmern, ob es ein Angriff oder ein Halten war, und du kannst es selbst wählen. Mitglieder werden dabei auch über ihren Ingame-Namen gefunden. Ersetzt du einen Kampf, verschwinden Gäste, die nur darin vorkamen.',
+        en: 'Raid settlement: a battle report pasted into a hold no longer counts as a hold automatically. The hub tells by the participants whether it was an attack or a hold, and you can choose it yourself. Members are now also found by their in-game name. When you replace a battle, guests who were only in it are removed.',
+      },
+    ],
+  },
+  {
     date: '2027-01-01',
     items: [
       {

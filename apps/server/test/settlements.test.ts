@@ -523,6 +523,8 @@ describe('raid settlements', () => {
         end: {}, // all destroyed
       },
     ]);
+    // names of battle reports for reports pasted in the web view: in-game names too
+    expect(draft.draft.sources.names).toMatchObject({ hustensaftdealer: `u${ids.erin}`, dave: `u${ids.dave}` });
     // the attacked member may save it (participant of the hold)
     expect((await call('PUT', `/plans/${id}/settlement`, as.erin, { state, base: null })).statusCode).toBe(200);
     // saving on top of an older state than the one saved since: refused, so the corrections saved are not lost

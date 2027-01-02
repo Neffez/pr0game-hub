@@ -2,6 +2,16 @@
 
 Every commit adds its changes here, newest first, grouped by date.
 
+## 2027-01-02
+
+- Loot settlement: a battle report pasted into a hold is no longer always settled as a hold (e.g. a hold, then an attack on
+  the attacker's recyclers), nor one pasted into an attack always as an attack.
+  - The side is the one the settlement's participants fought on (`reportSide` of `@pr0hub/loot`); the plan's mission only
+    decides when that is neither or both. It can also be chosen next to the paste field.
+  - Members are found by their in-game name too, instead of joining a second time as a guest: `draft.sources.names` is new in
+    `GET /api/{uni}/plans/{id}/settlement`.
+  - Replacing a battle removes guests who were only in the replaced one.
+
 ## 2027-01-01
 
 - Marketplace: more of the game's new exchange is read, the code for offers of other players is gone.

@@ -51,19 +51,52 @@ const addShips = (a: Ships, b: Ships): Ships => {
   return out;
 };
 
+/** Names in battle reports (lower case) -> participant id, e.g. the in-game names the hub knows of its members. */
+export type ReportNames = ReadonlyMap<string, string>;
+
+/**
+ * Side of the settling players in a report: the one with fleets of `known` people. `fallback` when that is neither or
+ * both. A settlement can mix both, e.g. a hold followed by an attack on the attacker's recyclers.
+ */
+export function reportSide(report: Pick<ReportInput, 'fleets'>, known: ReportNames, fallback: ReportSide): ReportSide {
+  const fought = (side: ReportSide) => report.fleets.some((f) => f.side === side && known.has(f.name.toLowerCase()));
+  const attacked = fought('attacker');
+  return attacked === fought('defender') ? fallback : attacked ? 'attacker' : 'defender';
+}
+
+/**
+ * Removes the participants of a battle that was replaced (`was`) who are in no other battle, recycling row or transfer
+ * any more, except those in `keep`.
+ */
+export function dropUnused(state: LootState, was: Battle, keep: ReadonlySet<string>): void {
+  const used = new Set([
+    ...keep,
+    ...state.battles.flatMap((b) => b.fleets.map((f) => f.participant)),
+    ...state.recycling.map((r) => r.by),
+    ...(state.transfers ?? []).flatMap((x) => [x.from, x.to]),
+  ]);
+  const gone = new Set(was.fleets.map((f) => f.participant).filter((id) => !used.has(id)));
+  if (gone.size) state.participants = state.participants.filter((p) => !gone.has(p.id));
+}
+
 /**
  * Takes a battle report into the state: the fleets of `side` (attackers, or the defenders of a hold) are matched to
- * participants by name (case-insensitive; new ones are added with an id `<prefix><n>` up to the ACS limit, an unnamed
+ * participants by name or `names` (case-insensitive; new ones are added with an id `<prefix><n>` up to the ACS limit, an unnamed
  * participant row is filled first), several fleets of one player are summed up. Defenders count with their ships
  * only and capture no loot (only the debris is shared). Changes only `state.participants`; the caller puts the
  * returned battle in place.
  */
 export function battleFromReport(
   state: LootState, report: ReportInput, toEpoch = localEpoch, prefix = 'p', side: ReportSide = 'attacker',
+  names: ReportNames = new Map(),
 ): ReportResult {
   const added: string[] = [];
   const skipped: string[] = [];
-  const byName = new Map(state.participants.filter((p) => p.name).map((p) => [p.name.toLowerCase(), p.id]));
+  const ids = new Set(state.participants.map((p) => p.id));
+  const byName = new Map([
+    ...state.participants.filter((p) => p.name).map((p): [string, string] => [p.name.toLowerCase(), p.id]),
+    ...[...names].filter(([, id]) => ids.has(id)),
+  ]);
   const fleets = new Map<string, { start: Ships; end: Ships }>();
   for (const f of report.fleets) {
     if (f.side !== side) continue;

@@ -10,8 +10,8 @@ import { useRoute } from 'vue-router';
 import { localToEpoch, parseCombatReportText, parseRecycleReportsText } from '@pr0hub/core/combat';
 import { units } from '../units';
 import {
-  adoptKeys, applyOverrides, battleFromReport, cleanState, debrisSummary, decodeShare, diffOverrides, lootShares, marketRates, MAX_HELPER_KEEP,
-  mergeOverrides, overriddenPaths, profitPercents, settle, type Battle, type Overrides, type Participant, type LootState, type Res,
+  adoptKeys, applyOverrides, battleFromReport, cleanState, debrisSummary, decodeShare, diffOverrides, dropUnused, lootShares, marketRates, MAX_HELPER_KEEP,
+  mergeOverrides, overriddenPaths, profitPercents, reportSide, settle, type Battle, type Overrides, type Participant, type LootState, type ReportSide, type Res,
   type SettlementResult, type TransferInput,
 } from '@pr0hub/loot';
 import { ApiError, readError, uniApi } from '../api';
@@ -232,23 +232,29 @@ const gameEpoch = (local: string | null) => (local ? localToEpoch(local, ctx.val
 const reportText = ref('');
 /** battle to replace (index), -1: add a new battle */
 const reportTarget = ref(-1);
+/** whether the settling players attacked or defended in the pasted battle; auto: the side they are found on */
+const pastedSide = ref<'auto' | ReportSide>('auto');
 function applyReport() {
   const report = parseCombatReportText(reportText.value, null);
   if (!report || !state.value) {
     error.value = t('loot.pasteFailed');
     return;
   }
-  // attackers without a hub account join as guests ("g<n>"), as on plans
-  // a hold: the defenders settle (no loot of theirs, the debris covers their losses)
-  const side = data.value?.plan.mission === 'hold' ? 'defender' : 'attacker';
-  const { battle, skipped } = battleFromReport(state.value, report, gameEpoch, 'g', side);
+  // in a hold the defenders settle (no loot of theirs, the debris covers their losses); a battle added to a hold can
+  // be an attack and the other way round, the plan's mission only decides when the names do not tell
+  const names = new Map(Object.entries(sources.value?.names ?? {}));
+  const side = pastedSide.value === 'auto' ? reportSide(report, names, data.value?.plan.mission === 'hold' ? 'defender' : 'attacker') : pastedSide.value;
+  // players without a hub account join as guests ("g<n>"), as on plans
+  const { battle, skipped } = battleFromReport(state.value, report, gameEpoch, 'g', side, names);
   const i = reportTarget.value >= 0 && reportTarget.value < state.value.battles.length ? reportTarget.value : state.value.battles.length;
   // replacing a battle of the hub: a correction of that battle
-  const key = state.value.battles[i]?.key;
-  state.value.battles[i] = key ? { ...battle, key } : battle;
+  const was = state.value.battles[i];
+  state.value.battles[i] = was?.key ? { ...battle, key: was.key } : battle;
+  if (was) dropUnused(state.value, was, new Set(draftState.value?.participants.map((p) => p.id)));
   pasted.value = new Set([...pasted.value, i]);
   reportText.value = '';
   reportTarget.value = -1;
+  pastedSide.value = 'auto';
   error.value = skipped.length ? t('loot.pasteSkipped', { names: skipped.join(', ') }) : '';
 }
 
@@ -551,6 +557,11 @@ const pct = (n: number) => `${Math.round(n * 1000) / 10} %`;
             <select v-model.number="reportTarget">
               <option :value="-1">{{ t('loot.newBattle') }}</option>
               <option v-for="(_, i) in state.battles" :key="i" :value="i">{{ t('loot.replaceBattle', { n: i + 1 }) }}</option>
+            </select>
+            <select v-model="pastedSide" :aria-label="t('loot.pasteSide')" :title="t('loot.pasteSide')">
+              <option value="auto">{{ t('loot.pasteSideAuto') }}</option>
+              <option value="attacker">{{ t('loot.attack') }}</option>
+              <option value="defender">{{ t('hold.badge') }}</option>
             </select>
             <button :disabled="!reportText.trim()" @click="applyReport">{{ t('common.apply') }}</button>
           </div>

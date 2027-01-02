@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseCombatReportText } from '@pr0hub/core/combat';
 import { describe, expect, it } from 'vitest';
-import { battleFromReport, emptyState, localEpoch, lootShares } from '../src/index.js';
+import { battleFromReport, dropUnused, emptyState, localEpoch, lootShares, reportSide, type LootState } from '../src/index.js';
 
 const text = readFileSync(new URL('../../parser/test/fixtures/combat-report-de.txt', import.meta.url), 'utf8');
 
@@ -54,5 +54,44 @@ describe('hold with defence', () => {
     // 12 light lasers destroyed, 9 repaired: 3 lost; the bunker repaired
     expect(owner.start).toEqual({ 212: 12, 401: 1, 402: 74, 404: 4, 412: 8 });
     expect(owner.end).toEqual({ 212: 12, 401: 1, 402: 71, 404: 4, 412: 8 });
+  });
+});
+
+describe('side of a pasted report', () => {
+  const report = parseCombatReportText(text, null)!; // rudolf and CVXII attack Hustensaftdealer
+
+  it('is the side the known people fought on, whatever the plan was', () => {
+    expect(reportSide(report, new Map([['rudolf', 'u1']]), 'defender')).toBe('attacker');
+    expect(reportSide(report, new Map([['hustensaftdealer', 'u1']]), 'attacker')).toBe('defender');
+  });
+
+  it('falls back when nobody or both sides are known', () => {
+    const both = new Map([['rudolf', 'u1'], ['hustensaftdealer', 'u2']]);
+    for (const side of ['attacker', 'defender'] as const) {
+      expect(reportSide(report, new Map(), side)).toBe(side);
+      expect(reportSide(report, both, side)).toBe(side);
+    }
+  });
+
+  it('replaces an attack once taken as a hold: loot, the member by in-game name, the enemy gone', () => {
+    const state: LootState = emptyState();
+    state.participants.push({ id: 'u1', name: 'Ares' }, { id: 'g1', name: 'Thorv' });
+    state.battles.push({ key: 'hold', time: 1, loot: { m: 0, k: 0, d: 0 }, fleets: [{ participant: 'u1', start: { 207: 1 }, end: {} }] });
+    state.battles.push(battleFromReport(state, report, () => 2, 'g', 'defender').battle);
+    expect(state.participants.map((p) => p.name)).toEqual(['Ares', 'Thorv', 'Hustensaftdealer']);
+
+    const names = new Map([['ares', 'u1'], ['rudolf', 'u1'], ['thorv', 'g1']]);
+    const was = state.battles[1];
+    state.battles[1] = battleFromReport(state, report, () => 2, 'g', reportSide(report, names, 'defender'), names).battle;
+    dropUnused(state, was, new Set(['u1', 'g1']));
+    expect(state.participants.map((p) => p.name)).toEqual(['Ares', 'Thorv', 'CVXII']);
+    expect(state.battles[1].loot).toEqual({ m: 0, k: 1343846, d: 690373 });
+    expect(state.battles[1].fleets.map((f) => f.participant)).toContain('u1');
+  });
+
+  it('ignores names of people who are not in the settlement', () => {
+    const state = emptyState();
+    battleFromReport(state, report, () => 1, 'g', 'attacker', new Map([['rudolf', 'u9']]));
+    expect(state.participants.map((p) => p.name)).toEqual(['CVXII', 'Rudolf']);
   });
 });
