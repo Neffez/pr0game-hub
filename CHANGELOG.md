@@ -4,6 +4,9 @@ Every commit adds its changes here, newest first, grouped by date.
 
 ## 2027-01-02
 
+- Raids on mobile: the page no longer scrolls sideways since the pirate base tab. The tab bars of pages (`.tab-seg`) take the
+  whole width below 800 px and wrap when the tabs do not fit.
+
 - Loot settlement: a battle report pasted into a hold is no longer always settled as a hold (e.g. a hold, then an attack on
   the attacker's recyclers), nor one pasted into an attack always as an attack.
   - The side is the one the settlement's participants fought on (`reportSide` of `@pr0hub/loot`); the plan's mission only

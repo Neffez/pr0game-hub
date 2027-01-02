@@ -360,6 +360,9 @@ button.chip:hover { border-color: var(--accent); }
   .icon-btn { width: 36px; height: 36px; }
   .icon-btn.small { width: 30px; height: 30px; }
   .seg button { min-height: 30px; }
+  /* the tabs of a page: the whole width, on a second line rather than wider than the screen */
+  .tab-seg { display: flex; flex-wrap: wrap; }
+  .tab-seg button { flex: 1 1 auto; padding-inline: 3px; }
   .chip { min-height: 28px; }
   .field > .lbl { flex-basis: 100%; min-width: 0; }
   .section.card > .section-body { padding: 2px 12px 12px; }
